@@ -15,6 +15,7 @@ import {
 	toTodayValue,
 } from '../model/getMonthGrid'
 import { buildGroupToneMap, buildLegendItems } from './groupTones'
+import { CalendarPaymentBadge } from './CalendarPaymentBadge'
 import styles from './CalendarMonth.module.scss'
 
 const EVENT_TONES = [
@@ -41,6 +42,14 @@ type CalendarMonthProps = {
 	weekDate: string
 	calendar: CalendarModel
 	basePath: string
+	/** Показывать уроки и старты групп. По умолчанию true. */
+	showLessons?: boolean
+	/** Показывать плановые оплаты. По умолчанию true. */
+	showPayments?: boolean
+	/** Доп. query (например layers), сохраняются при навигации. */
+	queryExtras?: Record<string, string>
+	/** Базовый путь профиля студента — для ссылки в карточке оплаты. */
+	studentProfileBasePath?: string
 }
 
 type DayItem = {
@@ -70,13 +79,24 @@ function ClockIcon() {
 	)
 }
 
-function buildHref(basePath: string, state: QueryState): string {
+function buildHref(
+	basePath: string,
+	state: QueryState,
+	queryExtras?: Record<string, string>,
+): string {
 	const params = new URLSearchParams({
 		view: state.view,
 		year: String(state.year),
 		month: String(state.month),
 		date: state.date,
 	})
+
+	if (queryExtras) {
+		for (const [key, value] of Object.entries(queryExtras)) {
+			if (value) params.set(key, value)
+		}
+	}
+
 	return `${basePath}?${params.toString()}`
 }
 
@@ -115,10 +135,17 @@ function buildDayItems(
 	dayData: CalendarDay | undefined,
 	toneMap: Map<string, number>,
 	maxVisible: number,
+	options: {
+		showLessons: boolean
+		showPayments: boolean
+		studentProfileBasePath?: string
+	},
 ): { visible: DayItem[]; hiddenCount: number } {
-	const lessons = sortLessons(dayData?.lessons ?? [])
-	const groupStarts = dayData?.groupStarts ?? []
-	const payments = dayData?.payments ?? []
+	const lessons = options.showLessons
+		? sortLessons(dayData?.lessons ?? [])
+		: []
+	const groupStarts = options.showLessons ? (dayData?.groupStarts ?? []) : []
+	const payments = options.showPayments ? (dayData?.payments ?? []) : []
 
 	const items: DayItem[] = [
 		...groupStarts.map(start => ({
@@ -150,9 +177,14 @@ function buildDayItems(
 		...payments.map(payment => ({
 			key: `pay-${payment.studentId}-${payment.plannedDate}`,
 			node: (
-				<div className={styles.paymentBadge} title={payment.studentName}>
-					Оплата · {payment.studentName}
-				</div>
+				<CalendarPaymentBadge
+					payment={payment}
+					studentHref={
+						options.studentProfileBasePath
+							? `${options.studentProfileBasePath}/${payment.studentId}`
+							: undefined
+					}
+				/>
 			),
 		})),
 	]
@@ -170,16 +202,23 @@ export function CalendarMonth({
 	weekDate,
 	calendar,
 	basePath,
+	showLessons = true,
+	showPayments = true,
+	queryExtras,
+	studentProfileBasePath,
 }: CalendarMonthProps) {
 	const today = toTodayValue()
 	const todayDate = new Date()
 	const todayWeekdayIndex = (todayDate.getDay() + 6) % 7
 	const weekdays = getCalendarWeekdayLabels()
-	const groups = collectGroups(calendar)
+	const groups = showLessons ? collectGroups(calendar) : []
 	const toneMap = buildGroupToneMap(groups)
 	const legendItems = buildLegendItems(groups)
-	const hasStarts = calendar.days.some(day => day.groupStarts.length > 0)
-	const hasPayments = calendar.days.some(day => day.payments.length > 0)
+	const hasStarts =
+		showLessons && calendar.days.some(day => day.groupStarts.length > 0)
+	const hasPaymentsVisible =
+		showPayments && calendar.days.some(day => day.payments.length > 0)
+	const layerOptions = { showLessons, showPayments, studentProfileBasePath }
 
 	const currentState: QueryState = {
 		view: mode,
@@ -200,6 +239,8 @@ export function CalendarMonth({
 		calendar.days.map(day => [day.date, day]),
 	)
 
+	const href = (state: QueryState) => buildHref(basePath, state, queryExtras)
+
 	let periodLabel = getCalendarMonthLabel(year, month)
 	let prevHref = ''
 	let nextHref = ''
@@ -208,13 +249,13 @@ export function CalendarMonth({
 		const prev = shiftMonth(year, month, -1)
 		const next = shiftMonth(year, month, 1)
 		periodLabel = getCalendarMonthLabel(year, month)
-		prevHref = buildHref(basePath, {
+		prevHref = href({
 			...currentState,
 			year: prev.year,
 			month: prev.month,
 			date: `${prev.year}-${String(prev.month).padStart(2, '0')}-01`,
 		})
-		nextHref = buildHref(basePath, {
+		nextHref = href({
 			...currentState,
 			year: next.year,
 			month: next.month,
@@ -227,13 +268,13 @@ export function CalendarMonth({
 		const nextDate = shiftWeek(weekDate, 1)
 		const [prevYear, prevMonth] = prevDate.split('-').map(Number)
 		const [nextYear, nextMonth] = nextDate.split('-').map(Number)
-		prevHref = buildHref(basePath, {
+		prevHref = href({
 			view: 'week',
 			year: prevYear,
 			month: prevMonth,
 			date: prevDate,
 		})
-		nextHref = buildHref(basePath, {
+		nextHref = href({
 			view: 'week',
 			year: nextYear,
 			month: nextMonth,
@@ -241,13 +282,13 @@ export function CalendarMonth({
 		})
 	} else {
 		periodLabel = String(year)
-		prevHref = buildHref(basePath, {
+		prevHref = href({
 			view: 'year',
 			year: shiftYear(year, -1),
 			month,
 			date: `${shiftYear(year, -1)}-01-01`,
 		})
-		nextHref = buildHref(basePath, {
+		nextHref = href({
 			view: 'year',
 			year: shiftYear(year, 1),
 			month,
@@ -269,7 +310,8 @@ export function CalendarMonth({
 						{modeLinks.map(item => (
 							<Link
 								key={item.mode}
-								href={buildHref(basePath, {
+								scroll={false}
+								href={href({
 									...currentState,
 									view: item.mode,
 									date:
@@ -292,7 +334,11 @@ export function CalendarMonth({
 						))}
 					</div>
 
-					<Link href={buildHref(basePath, todayState)} className={styles.todayButton}>
+					<Link
+						href={href(todayState)}
+						scroll={false}
+						className={styles.todayButton}
+					>
 						Сегодня
 					</Link>
 				</div>
@@ -314,7 +360,7 @@ export function CalendarMonth({
 							Старт группы
 						</span>
 					) : null}
-					{hasPayments ? (
+					{hasPaymentsVisible ? (
 						<span className={styles.legendItem}>
 							<span
 								className={[styles.legendSwatch, styles.legendSwatchPayment].join(
@@ -333,6 +379,7 @@ export function CalendarMonth({
 				<div className={styles.monthNav}>
 					<Link
 						href={prevHref}
+						scroll={false}
 						className={styles.navButton}
 						aria-label='Назад'
 					>
@@ -341,6 +388,7 @@ export function CalendarMonth({
 					<p className={styles.monthLabel}>{periodLabel}</p>
 					<Link
 						href={nextHref}
+						scroll={false}
 						className={styles.navButton}
 						aria-label='Вперёд'
 					>
@@ -361,7 +409,8 @@ export function CalendarMonth({
 							return (
 								<Link
 									key={monthNumber}
-									href={buildHref(basePath, {
+									scroll={false}
+									href={href({
 										view: 'month',
 										year,
 										month: monthNumber,
@@ -380,10 +429,14 @@ export function CalendarMonth({
 									<div className={styles.yearMonthDays}>
 										{monthCells.map(cell => {
 											const dayData = daysByDate.get(cell.date)
-											const firstLesson = sortLessons(dayData?.lessons ?? [])[0]
+											const firstLesson = showLessons
+												? sortLessons(dayData?.lessons ?? [])[0]
+												: undefined
 											const toneIndex = firstLesson
 												? (toneMap.get(firstLesson.groupId) ?? 0)
 												: null
+											const hasPaymentMark =
+												showPayments && (dayData?.payments.length ?? 0) > 0
 											const isToday = cell.date === today
 
 											return (
@@ -395,6 +448,9 @@ export function CalendarMonth({
 														isToday ? styles.yearDayToday : '',
 														toneIndex !== null ? styles.yearDayHasLessons : '',
 														toneIndex !== null ? EVENT_TONES[toneIndex] : '',
+														hasPaymentMark && toneIndex === null
+															? styles.yearDayHasPayment
+															: '',
 													]
 														.filter(Boolean)
 														.join(' ')}
@@ -436,6 +492,7 @@ export function CalendarMonth({
 								daysByDate.get(cell.date),
 								toneMap,
 								3,
+								layerOptions,
 							)
 
 							return (
@@ -500,6 +557,7 @@ export function CalendarMonth({
 								daysByDate.get(cell.date),
 								toneMap,
 								12,
+								layerOptions,
 							)
 
 							return (

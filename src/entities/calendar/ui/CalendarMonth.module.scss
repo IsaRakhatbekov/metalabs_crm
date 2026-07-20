@@ -170,7 +170,7 @@
 }
 
 .board {
-	overflow: hidden;
+	overflow: visible;
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius-xl);
 	background: var(--color-surface);
@@ -213,6 +213,7 @@
 }
 
 .cell {
+	position: relative;
 	min-height: 128px;
 	padding: 10px;
 	border-right: 1px solid var(--color-border);
@@ -225,6 +226,10 @@
 
 	&:nth-last-child(-n + 7) {
 		border-bottom: none;
+	}
+
+	&:hover {
+		z-index: 2;
 	}
 }
 
@@ -374,16 +379,69 @@
 }
 
 .paymentBadge {
+	display: block;
 	padding: 6px 8px;
 	border-radius: 10px;
 	background: #fff7ed;
 	color: #9a3412;
-	font-size: 11px;
+	font-size: 14px;
 	font-weight: 600;
 	line-height: 1.3;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	text-decoration: none;
+	cursor: default;
+}
+
+.paymentCursorPopover {
+	position: fixed;
+	z-index: 1000;
+	min-width: 220px;
+	max-width: 280px;
+	padding: 12px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-md);
+	pointer-events: none;
+}
+
+.paymentPopoverName {
+	margin: 0 0 10px;
+	font-size: 15px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	color: var(--color-text);
+}
+
+.paymentPopoverList {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+
+	div {
+		display: grid;
+		grid-template-columns: 72px 1fr;
+		gap: 8px;
+		align-items: baseline;
+	}
+
+	dt {
+		margin: 0;
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--color-text-secondary);
+	}
+
+	dd {
+		margin: 0;
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--color-text);
+	}
 }
 
 .more {
@@ -471,5 +529,11 @@
 
 .yearDayHasLessons {
 	color: #fff;
+	font-weight: 700;
+}
+
+.yearDayHasPayment {
+	background: #fff7ed;
+	color: #c2410c;
 	font-weight: 700;
 }

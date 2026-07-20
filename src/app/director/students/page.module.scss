@@ -1,0 +1,300 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.title {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+}
+
+.count {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 28px;
+	height: 26px;
+	padding: 0 10px;
+	border-radius: var(--radius-pill);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--color-text-secondary);
+}
+
+.summaryGrid {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 12px;
+
+	@media (max-width: 1100px) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	@media (max-width: 640px) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.summaryCard {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	padding: 14px 16px;
+	border-radius: 12px;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	box-shadow: var(--shadow-card);
+}
+
+.summaryLabel {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.summaryValue {
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1.1;
+	color: var(--color-text);
+}
+
+.debtorsSection {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 20px 22px;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+}
+
+.debtorsHead {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.debtorsTitle {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.debtorsCount {
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.tableFrame {
+	overflow-x: auto;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+}
+
+.tableIndex {
+	width: 48px;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-text-secondary);
+	font-weight: 600;
+}
+
+.debtorsTable {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+
+	th,
+	td {
+		padding: 12px 10px;
+		text-align: left;
+		border-bottom: 1px solid var(--color-border);
+		vertical-align: middle;
+	}
+
+	th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--color-text-secondary);
+		white-space: nowrap;
+		background: var(--color-surface);
+	}
+
+	td {
+		color: var(--color-text);
+	}
+
+	tbody tr:last-child td {
+		border-bottom: none;
+	}
+}
+
+.debtorNameLink {
+	color: inherit;
+	font-weight: 600;
+	text-decoration: none;
+
+	&:hover {
+		color: var(--color-primary);
+	}
+}
+
+.debtorCellLink {
+	color: inherit;
+	text-decoration: none;
+}
+
+.debtorBadge {
+	display: inline-flex;
+	align-items: center;
+	min-height: 28px;
+	padding: 0 10px;
+	border-radius: var(--radius-pill);
+	background: #fde8e8;
+	color: #b42318;
+	font-size: 14px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.empty {
+	margin: 0;
+	font-size: 15px;
+	color: var(--color-text-secondary);
+}
+
+.riskSection {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 20px 22px;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+}
+
+.riskHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.riskTitle {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.riskMeta {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.riskMetaCritical,
+.riskMetaStruggling {
+	display: inline-flex;
+	align-items: center;
+	min-height: 28px;
+	padding: 0 10px;
+	border-radius: var(--radius-pill);
+	font-size: 14px;
+	font-weight: 700;
+}
+
+.riskMetaCritical {
+	background: #fde8e8;
+	color: #b42318;
+}
+
+.riskMetaStruggling {
+	background: #fff4e5;
+	color: #b54708;
+}
+
+.riskTable {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+
+	th,
+	td {
+		padding: 12px 10px;
+		text-align: left;
+		border-bottom: 1px solid var(--color-border);
+		vertical-align: middle;
+	}
+
+	th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--color-text-secondary);
+		white-space: nowrap;
+		background: var(--color-surface);
+	}
+
+	td {
+		color: var(--color-text);
+	}
+
+	tbody tr:last-child td {
+		border-bottom: none;
+	}
+}
+
+.riskNameLink {
+	color: inherit;
+	font-weight: 600;
+	text-decoration: none;
+
+	&:hover {
+		color: var(--color-primary);
+	}
+}
+
+.riskBadge {
+	display: inline-flex;
+	align-items: center;
+	min-height: 28px;
+	padding: 0 10px;
+	border-radius: var(--radius-pill);
+	font-size: 14px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.riskBadgeCritical {
+	background: #fde8e8;
+	color: #b42318;
+}
+
+.riskBadgeStruggling {
+	background: #fff4e5;
+	color: #b54708;
+}

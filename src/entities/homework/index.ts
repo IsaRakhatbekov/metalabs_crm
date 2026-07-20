@@ -40,6 +40,10 @@ export {
 	calcAdmissionIndicators,
 	DEFAULT_ADMISSION_THRESHOLD,
 } from './model/calcAdmissionIndicators'
+export {
+	calcStudentStudyRisk,
+	type StudyRiskLevel,
+} from './model/calcStudentStudyRisk'
 export { calcMissedHomework } from './model/calcMissedHomework'
 export { calcReturnedHomework } from './model/calcReturnedHomework'
 export { calcSubmittedHomework } from './model/calcSubmittedHomework'

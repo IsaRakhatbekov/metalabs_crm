@@ -1,23 +1,18 @@
 'use client'
 
 /**
- * Финансовый обзор директора — стиль Soft UI analytics.
- * Данные только из сущностей payment (план / факт / статусы / history).
+ * Финансовый обзор директора.
+ * KPI + динамика поступлений + таблица студентов из calcMonthPaymentBuckets.
+ * Статус оплаты — не поле студента, а корзина месяца (history / nextPlannedDate).
  */
 
+import type { MonthPaymentKind } from '@/entities/payment'
 import { Chart } from '@/shared/ui/Chart'
+import { SearchField } from '@/shared/ui/SearchField'
 import type { EChartsOption } from 'echarts'
-import type { ReactNode } from 'react'
+import Link from 'next/link'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './page.module.scss'
-
-export type PaymentListItem = {
-	id: string
-	studentName: string
-	dateLabel: string
-	amountLabel: string
-	status: 'due' | 'overdue'
-	statusLabel: string
-}
 
 export type MonthlyIncomePoint = {
 	key: string
@@ -25,33 +20,49 @@ export type MonthlyIncomePoint = {
 	amount: number
 }
 
+export type PaymentStudentRow = {
+	paymentId: string
+	studentId: string
+	fullName: string
+	phone: string
+	kind: MonthPaymentKind
+	/** YYYY-MM-DD — факт оплаты или срок nextPlannedDate */
+	date: string
+}
+
+type FilterKey = 'all' | MonthPaymentKind
+
 type DirectorPaymentsChartsProps = {
-	incomePlan: number
-	incomeFact: number
-	overdueSum: number
-	dueSum: number
-	overdueCount: number
-	dueCount: number
-	statusPaidCount: number
-	statusDueCount: number
-	statusOverdueCount: number
-	paidStudentsCount: number
-	profilesCount: number
 	monthLabel: string
+	paidStudentCount: number
+	paidAmountSum: number
+	awaitingStudentCount: number
+	awaitingAmountSum: number
+	overdueStudentCount: number
+	overdueAmountSum: number
+	incomePlan: number
 	monthlyIncome: MonthlyIncomePoint[]
-	dueItems: PaymentListItem[]
-	overdueItems: PaymentListItem[]
+	students: PaymentStudentRow[]
 }
 
 const COLOR = {
-	blue: '#2B69F3',
-	green: '#12B76A',
-	orange: '#F79009',
-	purple: '#7A5AF8',
-	red: '#F04438',
+	income: '#2B69F3',
 	axis: '#98A2B3',
 	grid: '#F2F4F7',
 } as const
+
+const KIND_LABEL: Record<MonthPaymentKind, string> = {
+	paid: 'Оплатил',
+	awaiting: 'Ожидается',
+	overdue: 'Должен',
+}
+
+const FILTERS: { key: FilterKey; label: string }[] = [
+	{ key: 'all', label: 'Все' },
+	{ key: 'paid', label: 'Оплатил' },
+	{ key: 'awaiting', label: 'Ожидается' },
+	{ key: 'overdue', label: 'Должен' },
+]
 
 function formatMoney(amount: number): string {
 	return `${amount.toLocaleString('ru-RU')} сом`
@@ -59,7 +70,9 @@ function formatMoney(amount: number): string {
 
 function formatCompact(amount: number): string {
 	if (amount >= 1_000_000) {
-		return `${(amount / 1_000_000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}M`
+		return `${(amount / 1_000_000).toLocaleString('ru-RU', {
+			maximumFractionDigits: 1,
+		})}M`
 	}
 	if (amount >= 1000) {
 		return `${Math.round(amount / 1000)}K`
@@ -67,102 +80,150 @@ function formatCompact(amount: number): string {
 	return String(amount)
 }
 
-function peopleLabel(count: number): string {
-	const mod10 = count % 10
-	const mod100 = count % 100
-	if (mod10 === 1 && mod100 !== 11) return `${count} человек`
-	if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-		return `${count} человека`
-	}
-	return `${count} человек`
+function formatRuDate(value: string): string {
+	const [year, month, day] = value.split('-')
+	if (!year || !month || !day) return value
+	return `${day}.${month}.${year}`
 }
 
-function sparklineOption(values: number[], color: string): EChartsOption {
-	return {
-		animation: false,
-		grid: { left: 0, right: 0, top: 8, bottom: 0 },
-		xAxis: {
-			type: 'category',
-			show: false,
-			data: values.map((_, i) => String(i)),
-		},
-		yAxis: { type: 'value', show: false, min: 'dataMin', max: 'dataMax' },
-		series: [
-			{
-				type: 'line',
-				data: values,
-				smooth: 0.35,
-				symbol: 'none',
-				lineStyle: { width: 2.5, color },
-				areaStyle: {
-					color: {
-						type: 'linear',
-						x: 0,
-						y: 0,
-						x2: 0,
-						y2: 1,
-						colorStops: [
-							{ offset: 0, color: `${color}40` },
-							{ offset: 1, color: `${color}00` },
-						],
-					},
-				},
-			},
-		],
+function studentsLabel(count: number): string {
+	const mod10 = count % 10
+	const mod100 = count % 100
+	if (mod10 === 1 && mod100 !== 11) return `${count} студент`
+	if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+		return `${count} студента`
 	}
+	return `${count} студентов`
+}
+
+function getInitials(fullName: string): string {
+	return fullName
+		.split(/\s+/)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map(part => part[0]?.toUpperCase() ?? '')
+		.join('')
 }
 
 function MetricIcon({
 	tone,
 	children,
 }: {
-	tone: 'blue' | 'green' | 'orange' | 'purple'
+	tone: 'green' | 'orange' | 'purple'
 	children: ReactNode
 }) {
 	return (
-		<span className={`${styles.metricIcon} ${styles[`metricIcon_${tone}`]}`} aria-hidden>
+		<span
+			className={`${styles.metricIcon} ${styles[`metricIcon_${tone}`]}`}
+			aria-hidden
+		>
 			{children}
 		</span>
 	)
 }
 
+function statusClass(kind: MonthPaymentKind): string {
+	if (kind === 'paid') return styles.payBadgePaid
+	if (kind === 'awaiting') return styles.payBadgeAwaiting
+	return styles.payBadgeOverdue
+}
+
 export function DirectorPaymentsCharts({
-	incomePlan,
-	incomeFact,
-	overdueSum,
-	dueSum,
-	overdueCount,
-	dueCount,
-	statusPaidCount,
-	statusDueCount,
-	statusOverdueCount,
-	paidStudentsCount,
-	profilesCount,
 	monthLabel,
+	paidStudentCount,
+	paidAmountSum,
+	awaitingStudentCount,
+	awaitingAmountSum,
+	overdueStudentCount,
+	overdueAmountSum,
+	incomePlan,
 	monthlyIncome,
-	dueItems,
-	overdueItems,
+	students,
 }: DirectorPaymentsChartsProps) {
-	const sparkValues = monthlyIncome.map(point => point.amount)
-	const hasSpark = sparkValues.some(v => v > 0)
+	const [filter, setFilter] = useState<FilterKey>('all')
+	const [query, setQuery] = useState('')
+	const [debouncedQuery, setDebouncedQuery] = useState('')
+	const [showScrollTop, setShowScrollTop] = useState(false)
+	const [highlightTable, setHighlightTable] = useState(false)
+	const tableRef = useRef<HTMLDivElement>(null)
+	const tableSectionRef = useRef<HTMLDivElement>(null)
+	const highlightTimerRef = useRef<number | null>(null)
+
+	useEffect(() => {
+		const timeoutId = window.setTimeout(() => {
+			setDebouncedQuery(query)
+		}, 300)
+
+		return () => window.clearTimeout(timeoutId)
+	}, [query])
+
+	useEffect(() => {
+		return () => {
+			if (highlightTimerRef.current !== null) {
+				window.clearTimeout(highlightTimerRef.current)
+			}
+		}
+	}, [])
+
+	const selectFilterAndScroll = (next: MonthPaymentKind) => {
+		setFilter(next)
+		setQuery('')
+		setDebouncedQuery('')
+		tableRef.current?.scrollTo({ top: 0, behavior: 'auto' })
+
+		if (highlightTimerRef.current !== null) {
+			window.clearTimeout(highlightTimerRef.current)
+		}
+		setHighlightTable(true)
+		highlightTimerRef.current = window.setTimeout(() => {
+			setHighlightTable(false)
+			highlightTimerRef.current = null
+		}, 2500)
+
+		window.requestAnimationFrame(() => {
+			tableSectionRef.current?.scrollIntoView({
+				behavior: 'smooth',
+				block: 'start',
+			})
+		})
+	}
+
 	const thisMonthPoint = monthlyIncome[monthlyIncome.length - 1]
 	const prevMonthPoint = monthlyIncome[monthlyIncome.length - 2]
 	const thisMonthAmount = thisMonthPoint?.amount ?? 0
 	const prevMonthAmount = prevMonthPoint?.amount ?? 0
-	const incomeDeltaPct =
-		prevMonthAmount > 0
-			? Math.round(((thisMonthAmount - prevMonthAmount) / prevMonthAmount) * 100)
-			: null
-	const incomeTrendUp = incomeDeltaPct !== null && incomeDeltaPct >= 0
 
 	const collectionPct =
-		incomePlan > 0 ? Math.min(100, Math.round((incomeFact / incomePlan) * 100)) : 0
-	const overduePctOfPlan =
-		incomePlan > 0 ? Math.round((overdueSum / incomePlan) * 100) : 0
-	const overdueAlert = overduePctOfPlan > 5
+		incomePlan > 0
+			? Math.min(100, Math.round((paidAmountSum / incomePlan) * 100))
+			: 0
+
+	const normalizedQuery = debouncedQuery.trim().toLowerCase()
+
+	const filteredStudents = students.filter(row => {
+		if (filter !== 'all' && row.kind !== filter) return false
+		if (!normalizedQuery) return true
+		return (
+			row.fullName.toLowerCase().includes(normalizedQuery) ||
+			row.phone.toLowerCase().includes(normalizedQuery)
+		)
+	})
+
+	useEffect(() => {
+		const list = tableRef.current
+		if (!list) return
+
+		const onScroll = () => {
+			setShowScrollTop(list.scrollTop > 100)
+		}
+
+		onScroll()
+		list.addEventListener('scroll', onScroll, { passive: true })
+		return () => list.removeEventListener('scroll', onScroll)
+	}, [filteredStudents.length])
 
 	const areaOption: EChartsOption = {
-		color: [COLOR.purple],
+		color: [COLOR.income],
 		tooltip: {
 			trigger: 'axis',
 			valueFormatter: value => formatMoney(Number(value)),
@@ -193,8 +254,8 @@ export function DirectorPaymentsCharts({
 				smooth: 0.2,
 				symbol: 'circle',
 				symbolSize: 6,
-				lineStyle: { width: 2.5, color: COLOR.purple },
-				itemStyle: { color: COLOR.purple },
+				lineStyle: { width: 2.5, color: COLOR.income },
+				itemStyle: { color: COLOR.income },
 				areaStyle: {
 					color: {
 						type: 'linear',
@@ -203,81 +264,14 @@ export function DirectorPaymentsCharts({
 						x2: 0,
 						y2: 1,
 						colorStops: [
-							{ offset: 0, color: `${COLOR.purple}33` },
-							{ offset: 1, color: `${COLOR.purple}05` },
+							{ offset: 0, color: `${COLOR.income}33` },
+							{ offset: 1, color: `${COLOR.income}05` },
 						],
 					},
 				},
 			},
 		],
 	}
-
-	const snapshotBars = [
-		{ label: 'План', value: incomePlan, color: COLOR.blue },
-		{ label: 'Поступило', value: incomeFact, color: COLOR.green },
-		{ label: 'К оплате', value: dueSum, color: COLOR.purple },
-		{ label: 'Просрочено', value: overdueSum, color: COLOR.orange },
-	]
-
-	const barOption: EChartsOption = {
-		tooltip: {
-			trigger: 'axis',
-			axisPointer: { type: 'shadow' },
-			valueFormatter: value => formatMoney(Number(value)),
-		},
-		grid: { left: 8, right: 12, top: 24, bottom: 8, containLabel: true },
-		xAxis: {
-			type: 'category',
-			data: snapshotBars.map(item => item.label),
-			axisTick: { show: false },
-			axisLine: { show: false },
-			axisLabel: { color: COLOR.axis, fontSize: 12, fontWeight: 500 },
-		},
-		yAxis: {
-			type: 'value',
-			splitLine: { lineStyle: { color: COLOR.grid } },
-			axisLabel: {
-				color: COLOR.axis,
-				fontSize: 12,
-				formatter: (value: number) => formatCompact(value),
-			},
-		},
-		series: [
-			{
-				type: 'bar',
-				name: 'Сумма',
-				data: snapshotBars.map(item => ({
-					value: item.value,
-					itemStyle: {
-						color: item.color,
-						borderRadius: [6, 6, 0, 0],
-					},
-				})),
-				barWidth: '42%',
-			},
-		],
-	}
-
-	const statusOption: EChartsOption = {
-		color: [COLOR.green, COLOR.orange, COLOR.red],
-		tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-		series: [
-			{
-				type: 'pie',
-				radius: ['62%', '82%'],
-				center: ['50%', '50%'],
-				avoidLabelOverlap: true,
-				label: { show: false },
-				data: [
-					{ name: 'Оплачено', value: statusPaidCount },
-					{ name: 'К оплате', value: statusDueCount },
-					{ name: 'Просрочено', value: statusOverdueCount },
-				].filter(item => item.value > 0),
-			},
-		],
-	}
-
-	const debtList = [...overdueItems, ...dueItems].slice(0, 10)
 
 	return (
 		<section className={styles.financeSection}>
@@ -287,33 +281,16 @@ export function DirectorPaymentsCharts({
 					<p className={styles.sectionMeta}>
 						{monthLabel}
 						{incomePlan > 0 ? ` · собрано ${collectionPct}% плана` : ''}
-						{` · оплатили ${paidStudentsCount} из ${profilesCount}`}
 					</p>
 				</div>
 			</header>
 
 			<div className={styles.metricGrid}>
-				<article className={styles.metricCard}>
-					<div className={styles.metricTop}>
-						<MetricIcon tone='blue'>
-							<svg width='18' height='18' viewBox='0 0 24 24' fill='none'>
-								<path
-									d='M4 19V5M4 19h16M8 15v-4M12 15V7M16 15v-6'
-									stroke='currentColor'
-									strokeWidth='1.8'
-									strokeLinecap='round'
-								/>
-							</svg>
-						</MetricIcon>
-						<span className={styles.metricLabel}>План / месяц</span>
-					</div>
-					<p className={`${styles.metricValue} ${styles.metricValueBlue}`}>
-						{formatMoney(incomePlan)}
-					</p>
-					<p className={styles.metricHint}>Сумма всех профилей оплаты</p>
-				</article>
-
-				<article className={styles.metricCard}>
+				<button
+					type='button'
+					className={[styles.metricCard, styles.metricCardButton].join(' ')}
+					onClick={() => selectFilterAndScroll('paid')}
+				>
 					<div className={styles.metricTop}>
 						<MetricIcon tone='green'>
 							<svg width='18' height='18' viewBox='0 0 24 24' fill='none'>
@@ -326,34 +303,21 @@ export function DirectorPaymentsCharts({
 								/>
 							</svg>
 						</MetricIcon>
-						<span className={styles.metricLabel}>Поступило</span>
+						<span className={styles.metricLabel}>Оплатили</span>
 					</div>
 					<p className={`${styles.metricValue} ${styles.metricValueGreen}`}>
-						{formatMoney(incomeFact)}
+						{formatMoney(paidAmountSum)}
 					</p>
-					{incomeDeltaPct === null ? (
-						<p className={styles.metricHint}>
-							За месяц · {formatMoney(thisMonthAmount)}
-						</p>
-					) : (
-						<p className={styles.metricCompare}>
-							<span className={incomeTrendUp ? styles.deltaUp : styles.deltaDown}>
-								{incomeTrendUp ? '↑' : '↓'} {Math.abs(incomeDeltaPct)}%
-							</span>
-							<span>к прошлому месяцу</span>
-						</p>
-					)}
-					{hasSpark ? (
-						<div className={styles.metricSpark}>
-							<Chart
-								option={sparklineOption(sparkValues, COLOR.green)}
-								height={56}
-							/>
-						</div>
-					) : null}
-				</article>
+					<p className={styles.metricHint}>
+						{studentsLabel(paidStudentCount)}
+					</p>
+				</button>
 
-				<article className={styles.metricCard}>
+				<button
+					type='button'
+					className={[styles.metricCard, styles.metricCardButton].join(' ')}
+					onClick={() => selectFilterAndScroll('awaiting')}
+				>
 					<div className={styles.metricTop}>
 						<MetricIcon tone='purple'>
 							<svg width='18' height='18' viewBox='0 0 24 24' fill='none'>
@@ -374,141 +338,230 @@ export function DirectorPaymentsCharts({
 								/>
 							</svg>
 						</MetricIcon>
-						<span className={styles.metricLabel}>К оплате</span>
+						<span className={styles.metricLabel}>Ожидается</span>
 					</div>
 					<p className={`${styles.metricValue} ${styles.metricValuePurple}`}>
-						{formatMoney(dueSum)}
+						{formatMoney(awaitingAmountSum)}
 					</p>
 					<p className={styles.metricHint}>
-						{peopleLabel(dueCount)} в этом месяце
+						{studentsLabel(awaitingStudentCount)} · день оплаты ещё не
+						прошёл
 					</p>
-				</article>
+				</button>
+
+				<button
+					type='button'
+					className={[styles.metricCard, styles.metricCardButton].join(' ')}
+					onClick={() => selectFilterAndScroll('overdue')}
+				>
+					<div className={styles.metricTop}>
+						<MetricIcon tone='orange'>
+							<svg width='18' height='18' viewBox='0 0 24 24' fill='none'>
+								<circle
+									cx='12'
+									cy='12'
+									r='9'
+									stroke='currentColor'
+									strokeWidth='1.8'
+								/>
+								<path
+									d='M12 7v6l3 2'
+									stroke='currentColor'
+									strokeWidth='1.8'
+									strokeLinecap='round'
+								/>
+							</svg>
+						</MetricIcon>
+						<span className={styles.metricLabel}>Долг</span>
+					</div>
+					<p className={`${styles.metricValue} ${styles.metricValueOrange}`}>
+						{formatMoney(overdueAmountSum)}
+					</p>
+					<p className={styles.metricHint}>
+						{studentsLabel(overdueStudentCount)} · не оплатили за прошлый
+						месяц
+					</p>
+				</button>
 			</div>
 
-			<article className={`${styles.metricCard} ${styles.metricCardWide}`}>
-				<div className={styles.metricWideLayout}>
-					<div className={styles.metricWideMain}>
-						<div className={styles.metricTop}>
-							<MetricIcon tone='orange'>
-								<svg width='18' height='18' viewBox='0 0 24 24' fill='none'>
-									<circle
-										cx='12'
-										cy='12'
-										r='9'
-										stroke='currentColor'
-										strokeWidth='1.8'
-									/>
-									<path
-										d='M12 7v6l3 2'
-										stroke='currentColor'
-										strokeWidth='1.8'
-										strokeLinecap='round'
-									/>
-								</svg>
-							</MetricIcon>
-							<span className={styles.metricLabel}>Просрочено</span>
-						</div>
-						<p className={`${styles.metricValue} ${styles.metricValueOrange}`}>
-							{formatMoney(overdueSum)}
-							{incomePlan > 0 ? (
-								<span className={styles.metricPct}> ({overduePctOfPlan}%)</span>
-							) : null}
+			<article className={styles.panel}>
+				<header className={styles.panelHead}>
+					<h3 className={styles.panelTitle}>Поступления по месяцам</h3>
+					{prevMonthPoint ? (
+						<p className={styles.panelMeta}>
+							{thisMonthPoint?.label}: {formatMoney(thisMonthAmount)} ·{' '}
+							{prevMonthPoint.label}: {formatMoney(prevMonthAmount)}
 						</p>
-						<p
-							className={`${styles.metricHint} ${overdueAlert ? styles.metricAlert : ''}`}
-						>
-							{peopleLabel(overdueCount)}
-							{overdueAlert ? ' · выше 5% плана' : ''}
-						</p>
-					</div>
-				</div>
+					) : null}
+				</header>
+				<Chart option={areaOption} height={260} />
 			</article>
 
-			<div className={styles.financeCharts}>
-				<article className={styles.panel}>
-					<header className={styles.panelHead}>
-						<h3 className={styles.panelTitle}>Поступления по месяцам</h3>
-						{prevMonthPoint ? (
-							<p className={styles.panelMeta}>
-								{thisMonthPoint?.label}: {formatMoney(thisMonthAmount)} ·{' '}
-								{prevMonthPoint.label}: {formatMoney(prevMonthAmount)}
-							</p>
-						) : null}
-					</header>
-					<Chart option={areaOption} height={260} />
-				</article>
+			<div ref={tableSectionRef} className={styles.payToolbar}>
+				<div
+					className={styles.payFilter}
+					role='tablist'
+					aria-label='Статус оплаты'
+				>
+					{FILTERS.map(item => {
+						const count =
+							item.key === 'all'
+								? students.length
+								: item.key === 'paid'
+									? paidStudentCount
+									: item.key === 'awaiting'
+										? awaitingStudentCount
+										: overdueStudentCount
 
-				<article className={styles.panel}>
-					<header className={styles.panelHead}>
-						<h3 className={styles.panelTitle}>Срез месяца</h3>
-						<p className={styles.panelMeta}>План · факт · ожидание · долг</p>
-					</header>
-					<Chart option={barOption} height={260} />
-				</article>
+						return (
+							<button
+								key={item.key}
+								type='button'
+								role='tab'
+								aria-selected={filter === item.key}
+								className={[
+									styles.payFilterTab,
+									filter === item.key ? styles.payFilterTabActive : '',
+								]
+									.filter(Boolean)
+									.join(' ')}
+								onClick={() => setFilter(item.key)}
+							>
+								{item.label} · {count}
+							</button>
+						)
+					})}
+					<SearchField
+						value={query}
+						onChange={setQuery}
+						placeholder='Имя или телефон'
+						aria-label='Поиск студентов'
+						className={styles.paySearch}
+					/>
+				</div>
 			</div>
 
-			<div className={styles.financeBottom}>
-				<article className={styles.panel}>
-					<header className={styles.panelHead}>
-						<h3 className={styles.panelTitle}>Статусы оплат</h3>
-					</header>
-					<div className={styles.donutRow}>
-						<div className={styles.donutWrap}>
-							<Chart option={statusOption} height={180} />
-							<div className={styles.donutCenter}>
-								<span className={styles.donutValue}>{profilesCount}</span>
-								<span className={styles.donutLabel}>профилей</span>
-							</div>
-						</div>
-						<ul className={styles.dotLegend}>
-							<li>
-								<i style={{ background: COLOR.green }} />
-								Оплачено — {statusPaidCount}
-							</li>
-							<li>
-								<i style={{ background: COLOR.orange }} />
-								К оплате — {statusDueCount}
-							</li>
-							<li>
-								<i style={{ background: COLOR.red }} />
-								Просрочено — {statusOverdueCount}
-							</li>
-						</ul>
-					</div>
-				</article>
-
-				<article className={styles.panel}>
-					<header className={styles.panelHead}>
-						<h3 className={styles.panelTitle}>Долги и ожидание</h3>
-						<p className={styles.panelMeta}>
-							Просрочено и к оплате · {debtList.length}
+			<div className={styles.payTableShell}>
+				<div
+					ref={tableRef}
+					className={[
+						styles.payTableWrap,
+						highlightTable ? styles.payTableWrapHighlight : '',
+					]
+						.filter(Boolean)
+						.join(' ')}
+				>
+					{filteredStudents.length === 0 ? (
+						<p className={styles.payTableEmpty}>
+							<svg
+								className={styles.payTableEmptyIcon}
+								viewBox='0 0 32 32'
+								fill='none'
+								aria-hidden
+							>
+								<path
+									fill='currentColor'
+									d='M16-0.034C7.159-0.034-0.035,7.158-0.035,16S7.159,32.034,16,32.034S32.035,24.842,32.035,16 S24.841-0.034,16-0.034z M16,30.966C7.748,30.966,1.035,24.252,1.035,16S7.748,1.034,16,1.034S30.965,7.748,30.965,16 S24.252,30.966,16,30.966z'
+								/>
+								<path
+									fill='currentColor'
+									d='M16.163,19.823c-2.789,0-5.477,1.179-7.374,3.235c-0.2,0.217-0.187,0.555,0.031,0.755 c0.216,0.2,0.554,0.188,0.755-0.03c1.695-1.838,4.096-2.892,6.587-2.892c2.529,0,4.956,1.081,6.656,2.967 c0.105,0.116,0.251,0.176,0.397,0.176c0.128,0,0.256-0.045,0.358-0.138c0.219-0.197,0.237-0.535,0.039-0.755 C21.709,21.032,18.994,19.823,16.163,19.823z'
+								/>
+								<path
+									fill='currentColor'
+									d='M10.5,16.5c1.103,0,2-0.897,2-2s-0.897-2-2-2s-2,0.897-2,2S9.397,16.5,10.5,16.5z M10.5,13.5 c0.551,0,1,0.448,1,1s-0.449,1-1,1s-1-0.448-1-1S9.949,13.5,10.5,13.5z'
+								/>
+								<path
+									fill='currentColor'
+									d='M21.5,16.5c1.103,0,2-0.897,2-2s-0.897-2-2-2s-2,0.897-2,2S20.397,16.5,21.5,16.5z M21.5,13.5 c0.551,0,1,0.448,1,1s-0.449,1-1,1s-1-0.448-1-1S20.949,13.5,21.5,13.5z'
+								/>
+							</svg>
+							<span>
+								{normalizedQuery ? 'Студент не найден' : 'Нет студентов'}
+							</span>
 						</p>
-					</header>
-					{debtList.length === 0 ? (
-						<p className={styles.empty}>Нет</p>
 					) : (
-						<ol className={styles.rankList}>
-							{debtList.map((item, index) => (
-								<li key={item.id}>
-									<span className={styles.rankIndex}>{index + 1}</span>
-									<span className={styles.rankName}>{item.studentName}</span>
-									<span className={styles.rankMeta}>
-										{item.dateLabel} · {item.amountLabel}
-									</span>
-									<span
-										className={
-											item.status === 'overdue'
-												? styles.rankBadgeDanger
-												: styles.rankBadgeWarn
-										}
-									>
-										{item.statusLabel}
-									</span>
-								</li>
-							))}
-						</ol>
+						<table className={styles.payTable}>
+							<thead>
+								<tr>
+									<th scope='col'>Имя</th>
+									<th scope='col'>Телефон</th>
+									<th scope='col'>Статус оплаты</th>
+									<th scope='col'>Дата оплаты</th>
+								</tr>
+							</thead>
+							<tbody>
+								{filteredStudents.map(row => (
+									<tr key={row.paymentId} className={styles.payRow}>
+										<td>
+											<Link
+												href={`/director/students/${row.studentId}`}
+												className={styles.payNameCell}
+											>
+												<span className={styles.payAvatar} aria-hidden>
+													{getInitials(row.fullName)}
+												</span>
+												<span className={styles.payName}>{row.fullName}</span>
+											</Link>
+										</td>
+										<td className={styles.payPhone}>
+											<Link
+												href={`/director/students/${row.studentId}`}
+												className={styles.payCellLink}
+											>
+												{row.phone}
+											</Link>
+										</td>
+										<td>
+											<Link
+												href={`/director/students/${row.studentId}`}
+												className={styles.payCellLink}
+											>
+												<span
+													className={[
+														styles.payBadge,
+														statusClass(row.kind),
+													].join(' ')}
+												>
+													{KIND_LABEL[row.kind]}
+												</span>
+											</Link>
+										</td>
+										<td className={styles.payDate}>
+											<Link
+												href={`/director/students/${row.studentId}`}
+												className={styles.payCellLink}
+											>
+												{formatRuDate(row.date)}
+											</Link>
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
 					)}
-				</article>
+				</div>
+
+				{showScrollTop ? (
+					<button
+						type='button'
+						className={styles.payScrollTop}
+						aria-label='Наверх списка'
+						onClick={() => {
+							tableRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+						}}
+					>
+						<svg viewBox='0 0 20 20' fill='none' aria-hidden>
+							<path
+								d='M10 4.5v11M5.5 9 10 4.5 14.5 9'
+								stroke='currentColor'
+								strokeWidth='2'
+								strokeLinecap='round'
+								strokeLinejoin='round'
+							/>
+						</svg>
+					</button>
+				) : null}
 			</div>
 		</section>
 	)

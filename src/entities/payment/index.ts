@@ -10,6 +10,15 @@ export type {
 	UpdatePaymentInput,
 } from './model/types'
 
+export type {
+	MonthPaymentBucket,
+	MonthPaymentBuckets,
+	MonthPaymentKind,
+	MonthPaymentRow,
+} from './model/calcMonthPaymentBuckets'
+
+export { calcMonthPaymentBuckets } from './model/calcMonthPaymentBuckets'
+
 export type { GetPaymentsParams } from './api/paymentApi'
 
 export {

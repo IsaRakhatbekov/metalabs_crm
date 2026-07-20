@@ -5,9 +5,9 @@
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	min-height: 186px;
+	min-height: 200px;
 	margin-top: 16px;
-	padding: 20px 18px 16px;
+	padding: 22px 20px 18px;
 	border: none;
 	border-radius: 0 20px 20px 20px;
 	background: var(--folder-bg);
@@ -40,11 +40,11 @@
 .status {
 	display: inline-flex;
 	align-items: center;
-	padding: 4px 10px;
+	padding: 5px 12px;
 	border-radius: var(--radius-pill);
 	background: rgb(255 255 255 / 58%);
 	color: var(--color-text-secondary);
-	font-size: 11px;
+	font-size: 14px;
 	font-weight: 600;
 	letter-spacing: 0.01em;
 }
@@ -52,11 +52,11 @@
 .code {
 	display: inline-flex;
 	align-items: center;
-	padding: 4px 10px;
+	padding: 5px 12px;
 	border-radius: var(--radius-pill);
 	background: rgb(255 255 255 / 72%);
 	color: var(--color-text);
-	font-size: 11px;
+	font-size: 14px;
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	font-variant-numeric: tabular-nums;
@@ -64,7 +64,7 @@
 
 .name {
 	margin: 0 0 8px;
-	font-size: 18px;
+	font-size: 22px;
 	font-weight: 700;
 	line-height: 1.25;
 	letter-spacing: -0.02em;
@@ -73,7 +73,7 @@
 
 .schedule {
 	margin: 0;
-	font-size: 13px;
+	font-size: 15px;
 	color: var(--color-text-secondary);
 	line-height: 1.4;
 }
@@ -96,13 +96,13 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 28px;
-	height: 28px;
+	width: 34px;
+	height: 34px;
 	border-radius: 50%;
 	border: 2px solid rgb(255 255 255 / 85%);
 	background: rgb(255 255 255 / 75%);
 	color: var(--color-text);
-	font-size: 10px;
+	font-size: 14px;
 	font-weight: 700;
 	letter-spacing: 0.02em;
 }
@@ -114,12 +114,12 @@
 }
 
 .avatarMore {
-	font-size: 10px;
+	font-size: 14px;
 	color: var(--color-text-secondary);
 }
 
 .count {
-	font-size: 12px;
+	font-size: 14px;
 	font-weight: 600;
 	color: var(--color-text-secondary);
 	white-space: nowrap;

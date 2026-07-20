@@ -35,6 +35,10 @@ export type CalendarPaymentItem = {
 	studentName: string
 	plannedDate: string
 	status: 'paid' | 'due' | 'overdue'
+	/** Плановая сумма за месяц (KGS) */
+	amount: number
+	/** Название группы студента */
+	groupName: string
 }
 
 export type CalendarDay = {

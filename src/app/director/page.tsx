@@ -20,13 +20,16 @@ import {
 	type LessonFull,
 } from '@/entities/lesson'
 import {
+	calcMonthPaymentBuckets,
 	getPayments,
 	type PaymentStatus,
 } from '@/entities/payment'
 import { getPortfolios, type PortfolioFull } from '@/entities/portfolio'
 import { getStudents, type StudentFull, type StudentStatus } from '@/entities/student'
+import { DirectorAttendanceChart } from './DirectorAttendanceChart'
 import { DirectorPaymentsCharts } from './DirectorPaymentsCharts'
 import { DirectorSchoolCharts } from './DirectorSchoolCharts'
+import { DirectorStudentsChart } from './DirectorStudentsChart'
 import styles from './page.module.scss'
 
 /** ДЗ на проверке дольше этого числа дней попадает в блок контроля. */
@@ -87,10 +90,6 @@ function todayValue(): string {
 
 function monthPrefix(date: string): string {
 	return date.slice(0, 7)
-}
-
-function formatMoney(amount: number): string {
-	return `${amount.toLocaleString('ru-RU')} сом`
 }
 
 function formatRuDate(value: string): string {
@@ -322,39 +321,9 @@ export default async function DirectorPage() {
 
 	const employeeLoads = buildEmployeeLoads(employees, groups)
 
-	const paymentsDueThisMonth = payments
-		.filter(
-			payment =>
-				payment.status === 'due' &&
-				monthPrefix(payment.nextPlannedDate) === currentMonth,
-		)
-		.sort((a, b) => a.nextPlannedDate.localeCompare(b.nextPlannedDate))
+	const paymentBuckets = calcMonthPaymentBuckets(payments, today)
 
-	const paymentsOverdue = payments
-		.filter(payment => payment.status === 'overdue')
-		.sort((a, b) => a.nextPlannedDate.localeCompare(b.nextPlannedDate))
-
-	const paidThisMonthRecords = payments.flatMap(payment =>
-		payment.history
-			.filter(record => monthPrefix(record.paidAt) === currentMonth)
-			.map(record => ({ payment, record })),
-	)
-	const paidStudentsThisMonth = new Set(
-		paidThisMonthRecords.map(item => item.payment.studentId),
-	)
-	const incomeFact = paidThisMonthRecords.reduce(
-		(sum, item) => sum + item.record.amount,
-		0,
-	)
 	const incomePlan = payments.reduce((sum, payment) => sum + payment.amount, 0)
-	const overdueSum = paymentsOverdue.reduce(
-		(sum, payment) => sum + payment.amount,
-		0,
-	)
-	const dueSum = paymentsDueThisMonth.reduce(
-		(sum, payment) => sum + payment.amount,
-		0,
-	)
 
 	const month = buildMonthGrid(today)
 	const paymentByDate = new Map<string, PaymentStatus[]>()
@@ -394,10 +363,6 @@ export default async function DirectorPage() {
 	})
 
 	const portfolioByGroup = buildPortfolioByGroup(groups, portfolios)
-
-	function studentName(studentId: string): string {
-		return studentsById.get(studentId)?.fullName ?? studentId
-	}
 
 	const monthTitle = `${currentMonth.slice(5)}.${currentMonth.slice(0, 4)}`
 	const activeBase = Math.max(1, activeStudents.length)
@@ -442,6 +407,20 @@ export default async function DirectorPage() {
 		},
 	]
 
+	const attendanceLessons = lessons
+		.filter(lesson => lesson.attendance.length > 0)
+		.map(lesson => ({
+			date: lesson.date,
+			groupId: lesson.groupId,
+			present: lesson.attendance.filter(item => item.status === 'present').length,
+			absent: lesson.attendance.filter(item => item.status === 'absent').length,
+		}))
+
+	const attendanceGroups = groups
+		.filter(group => group.status !== 'archived')
+		.map(group => ({ id: group.id, name: group.name }))
+		.sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+
 	return (
 		<div className={styles.page}>
 			<header className={styles.header}>
@@ -450,34 +429,40 @@ export default async function DirectorPage() {
 			</header>
 
 			<DirectorPaymentsCharts
-				incomePlan={incomePlan}
-				incomeFact={incomeFact}
-				overdueSum={overdueSum}
-				dueSum={dueSum}
-				overdueCount={paymentsOverdue.length}
-				dueCount={paymentsDueThisMonth.length}
-				statusPaidCount={payments.filter(p => p.status === 'paid').length}
-				statusDueCount={payments.filter(p => p.status === 'due').length}
-				statusOverdueCount={payments.filter(p => p.status === 'overdue').length}
-				paidStudentsCount={paidStudentsThisMonth.size}
-				profilesCount={payments.length}
 				monthLabel={monthTitle}
+				paidStudentCount={paymentBuckets.paid.studentCount}
+				paidAmountSum={paymentBuckets.paid.amountSum}
+				awaitingStudentCount={paymentBuckets.awaiting.studentCount}
+				awaitingAmountSum={paymentBuckets.awaiting.amountSum}
+				overdueStudentCount={paymentBuckets.overdue.studentCount}
+				overdueAmountSum={paymentBuckets.overdue.amountSum}
+				incomePlan={incomePlan}
 				monthlyIncome={monthlyIncome}
-				dueItems={paymentsDueThisMonth.map(payment => ({
-					id: payment.id,
-					studentName: studentName(payment.studentId),
-					dateLabel: formatRuDate(payment.nextPlannedDate),
-					amountLabel: formatMoney(payment.amount),
-					status: 'due' as const,
-					statusLabel: PAYMENT_STATUS_LABEL.due,
-				}))}
-				overdueItems={paymentsOverdue.map(payment => ({
-					id: payment.id,
-					studentName: studentName(payment.studentId),
-					dateLabel: formatRuDate(payment.nextPlannedDate),
-					amountLabel: formatMoney(payment.amount),
-					status: 'overdue' as const,
-					statusLabel: PAYMENT_STATUS_LABEL.overdue,
+				students={paymentBuckets.rows.map(row => {
+					const student = studentsById.get(row.studentId)
+					return {
+						paymentId: row.paymentId,
+						studentId: row.studentId,
+						fullName: student?.fullName ?? row.studentId,
+						phone: student?.phone ?? '—',
+						kind: row.kind,
+						date: row.date,
+					}
+				})}
+			/>
+
+			<DirectorAttendanceChart
+				today={today}
+				lessons={attendanceLessons}
+				groups={attendanceGroups}
+			/>
+
+			<DirectorStudentsChart
+				today={today}
+				students={students.map(student => ({
+					enrolledAt: student.enrolledAt,
+					status: student.status,
+					statusChangedAt: student.statusChangedAt,
 				}))}
 			/>
 

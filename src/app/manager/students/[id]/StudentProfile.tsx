@@ -41,6 +41,10 @@ type StudentProfileProps = {
 	groups: GroupOption[]
 	courseProgress: number
 	attendancePercent: number
+	/** Базовый путь группы, напр. /manager/groups. null — только название. */
+	groupBasePath?: string | null
+	/** Куда вести после удаления */
+	studentsListPath?: string
 }
 
 function getInitials(fullName: string) {
@@ -57,6 +61,8 @@ export function StudentProfile({
 	groups,
 	courseProgress,
 	attendancePercent,
+	groupBasePath = '/manager/groups',
+	studentsListPath = '/manager/students',
 }: StudentProfileProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -125,7 +131,7 @@ export function StudentProfile({
 			}
 
 			setIsDeleteOpen(false)
-			router.push('/manager/students')
+			router.push(studentsListPath)
 			router.refresh()
 		})
 	}
@@ -269,12 +275,16 @@ export function StudentProfile({
 
 			<div className={styles.card}>
 				<h2 className={styles.cardTitle}>Группа</h2>
-				<Link
-					href={`/manager/groups/${student.groupId}`}
-					className={styles.groupLink}
-				>
-					{groupName}
-				</Link>
+				{groupBasePath ? (
+					<Link
+						href={`${groupBasePath}/${student.groupId}`}
+						className={styles.groupLink}
+					>
+						{groupName}
+					</Link>
+				) : (
+					<span className={styles.groupLink}>{groupName}</span>
+				)}
 			</div>
 
 			<div className={styles.card}>

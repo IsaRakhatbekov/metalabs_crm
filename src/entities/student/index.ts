@@ -6,6 +6,18 @@ export type {
 	UpdateStudentInput,
 } from './model/types'
 
+export type {
+	EnrollmentPeriod,
+	EnrollmentSeriesPoint,
+	EnrollmentSeriesResult,
+	EnrollmentSeriesTotals,
+} from './model/calcStudentEnrollmentSeries'
+
+export {
+	calcStudentEnrollmentSeries,
+	isStudentActiveOn,
+} from './model/calcStudentEnrollmentSeries'
+
 export {
 	createStudent,
 	deleteStudent,

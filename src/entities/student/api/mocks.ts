@@ -1,5 +1,9 @@
 import type { StudentFull } from '../model/types'
 
+/**
+ * Моки студентов.
+ * enrolledAt — около старта группы; statusChangedAt — только у completed/expelled.
+ */
 export const studentsMock: StudentFull[] = [
 	{
 		id: 'user-st1',
@@ -10,6 +14,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'nurlan.asanov',
 		groupId: 'group-1',
 		status: 'active',
+		enrolledAt: '2026-02-01',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st2',
@@ -20,6 +26,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'aigerim.bekova',
 		groupId: 'group-1',
 		status: 'active',
+		enrolledAt: '2026-02-03',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st3',
@@ -30,6 +38,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'daniyar.osmonov',
 		groupId: 'group-1',
 		status: 'active',
+		enrolledAt: '2026-02-05',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st4',
@@ -40,6 +50,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'bekzat.sadykov',
 		groupId: 'group-2',
 		status: 'active',
+		enrolledAt: '2026-07-01',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st5',
@@ -50,6 +62,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'zhanna.turdubekova',
 		groupId: 'group-2',
 		status: 'active',
+		enrolledAt: '2026-07-02',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st6',
@@ -60,6 +74,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'timur.karimov',
 		groupId: 'group-3',
 		status: 'completed',
+		enrolledAt: '2025-09-01',
+		statusChangedAt: '2026-02-28',
 	},
 	{
 		id: 'user-st7',
@@ -70,6 +86,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'ainura.seitbekova',
 		groupId: 'group-3',
 		status: 'completed',
+		enrolledAt: '2025-09-02',
+		statusChangedAt: '2026-02-28',
 	},
 	{
 		id: 'user-st8',
@@ -80,6 +98,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'oleg.smirnov',
 		groupId: 'group-3',
 		status: 'completed',
+		enrolledAt: '2025-09-03',
+		statusChangedAt: '2026-02-27',
 	},
 	{
 		id: 'user-st9',
@@ -90,6 +110,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'kamila.yusupova',
 		groupId: 'group-3',
 		status: 'completed',
+		enrolledAt: '2025-09-04',
+		statusChangedAt: '2026-02-26',
 	},
 	{
 		id: 'user-st10',
@@ -100,6 +122,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'elmira.zhakshylykova',
 		groupId: 'group-1',
 		status: 'active',
+		enrolledAt: '2026-02-08',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st11',
@@ -110,6 +134,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'arsen.mamatov',
 		groupId: 'group-1',
 		status: 'active',
+		enrolledAt: '2026-02-10',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st12',
@@ -120,6 +146,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'mira.kubanychbekova',
 		groupId: 'group-2',
 		status: 'active',
+		enrolledAt: '2026-07-03',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st13',
@@ -130,6 +158,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'sanzhar.ibraimov',
 		groupId: 'group-2',
 		status: 'active',
+		enrolledAt: '2026-07-05',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st14',
@@ -140,6 +170,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'leila.abdyrazakova',
 		groupId: 'group-3',
 		status: 'completed',
+		enrolledAt: '2025-09-05',
+		statusChangedAt: '2026-02-25',
 	},
 	{
 		id: 'user-st15',
@@ -150,6 +182,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'dastan.cholponbaev',
 		groupId: 'group-3',
 		status: 'completed',
+		enrolledAt: '2025-09-08',
+		statusChangedAt: '2026-02-28',
 	},
 	{
 		id: 'user-st16',
@@ -160,6 +194,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'aizada.nurbekova',
 		groupId: 'group-4',
 		status: 'active',
+		enrolledAt: '2026-06-01',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st17',
@@ -170,6 +206,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'maxim.petrov',
 		groupId: 'group-4',
 		status: 'active',
+		enrolledAt: '2026-06-02',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st18',
@@ -180,6 +218,8 @@ export const studentsMock: StudentFull[] = [
 		login: 'alina.sadykova',
 		groupId: 'group-4',
 		status: 'active',
+		enrolledAt: '2026-06-04',
+		statusChangedAt: null,
 	},
 	{
 		id: 'user-st19',
@@ -190,5 +230,7 @@ export const studentsMock: StudentFull[] = [
 		login: 'emir.toktogulov',
 		groupId: 'group-4',
 		status: 'active',
+		enrolledAt: '2026-06-05',
+		statusChangedAt: null,
 	},
 ]

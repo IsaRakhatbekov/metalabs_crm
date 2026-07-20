@@ -5,6 +5,159 @@
 	max-width: 1280px;
 }
 
+/* —— attendance mix-line-bar —— */
+
+.attendanceSection {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 20px 22px;
+	border-radius: 14px;
+	background: #fff;
+	border: 1px solid #ededed;
+}
+
+.attendanceHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+
+.attendanceStats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	width: 100%;
+
+	@media (max-width: 720px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.attendanceStat {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	padding: 14px 16px;
+	border-radius: 12px;
+	background: #f8f9fb;
+	border: 1px solid #f0f1f3;
+}
+
+.attendanceStatTitle {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.attendanceStatValue {
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1.1;
+	color: var(--color-text);
+}
+
+.attendanceStatCompare {
+	margin-top: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.attendanceMeta {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--color-text-secondary);
+}
+
+.periodTabs,
+.groupTabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.periodTab,
+.groupTab {
+	appearance: none;
+	margin: 0;
+	padding: 8px 12px;
+	border-radius: 10px;
+	border: 1px solid #e4e7ec;
+	background: #fff;
+	color: #475467;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.periodTab:hover,
+.groupTab:hover {
+	border-color: #d0d5dd;
+	background: #f8f9fb;
+}
+
+.periodTabActive,
+.groupTabActive {
+	border-color: #2b69f3;
+	background: #eaf1fe;
+	color: #2b69f3;
+}
+
+.studentStats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	width: 100%;
+
+	@media (max-width: 720px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.studentStat {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	padding: 14px 16px;
+	border-radius: 12px;
+	background: #f8f9fb;
+	border: 1px solid #f0f1f3;
+}
+
+.studentStatTitle {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.studentStatValue {
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1.1;
+	color: var(--color-text);
+}
+
+.studentStatHint {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--color-text-secondary);
+}
+
+.studentStatCompare {
+	margin-top: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
 .header {
 	display: flex;
 	align-items: baseline;
@@ -58,6 +211,247 @@
 	font-weight: 500;
 	line-height: 1.4;
 	color: var(--color-text-secondary);
+}
+
+/* —— payment students table —— */
+
+.payToolbar {
+	display: block;
+	scroll-margin-top: 350px;
+}
+
+.payFilter {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 8px;
+	overflow-x: auto;
+
+	.paySearch {
+		flex: 0 0 350px;
+		width: 350px;
+		max-width: 350px;
+		min-width: 350px;
+
+		input:focus {
+			border-color: #2b69f3;
+		}
+	}
+}
+
+.paySearch {
+	flex: 0 0 350px;
+	width: 350px;
+}
+
+.payFilterTab {
+	appearance: none;
+	margin: 0;
+	padding: 8px 12px;
+	border-radius: 10px;
+	border: 1px solid #e4e7ec;
+	background: #fff;
+	color: #475467;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.payFilterTab:hover {
+	border-color: #d0d5dd;
+}
+
+.payFilterTabActive {
+	border-color: #2b69f3;
+	background: #eaf1fe;
+	color: #2b69f3;
+}
+
+.payTableShell {
+	position: relative;
+}
+
+.payTableWrap {
+	display: flex;
+	flex-direction: column;
+	min-height: 420px;
+	max-height: 420px;
+	overflow: auto;
+	border-radius: 14px;
+	border: 1px solid #ededed;
+	background: #fff;
+	transition: border-color 0.35s ease;
+}
+
+.payTableWrapHighlight {
+	border-color: #2b69f3;
+	animation: payTablePulse 2.5s ease;
+}
+
+@keyframes payTablePulse {
+	0% {
+		border-color: #ededed;
+	}
+	15% {
+		border-color: #2b69f3;
+	}
+	100% {
+		border-color: #2b69f3;
+	}
+}
+
+.payScrollTop {
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: 1px solid var(--color-border);
+	border-radius: 50%;
+	background: var(--color-surface);
+	color: var(--color-text);
+	cursor: pointer;
+
+	svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	&:hover {
+		border-color: #2b69f3;
+		background: #eaf1fe;
+		color: #2b69f3;
+	}
+}
+
+.payTableEmpty {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	margin: 0;
+	padding: 24px;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--color-text-secondary);
+}
+
+.payTableEmptyIcon {
+	width: 40px;
+	height: 40px;
+	color: #828282;
+}
+
+.payTable {
+	width: 100%;
+	border-collapse: collapse;
+	min-width: 640px;
+}
+
+.payTable th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding: 14px 18px;
+	background: #f8f9fb;
+	border-bottom: 1px solid #ededed;
+	font-size: 13px;
+	font-weight: 600;
+	color: #667085;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.payTable td {
+	padding: 14px 18px;
+	border-bottom: 1px solid #f0f1f3;
+	vertical-align: middle;
+	font-size: 14px;
+	color: #344054;
+}
+
+.payTable tbody tr:last-child td {
+	border-bottom: none;
+}
+
+.payNameCell {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	text-decoration: none;
+	color: inherit;
+}
+
+.payRow:hover {
+	background: #fafbfc;
+}
+
+.payCellLink {
+	display: inline-flex;
+	align-items: center;
+	min-height: 100%;
+	text-decoration: none;
+	color: inherit;
+}
+
+.payAvatar {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	background: #eaf1fe;
+	color: #2b69f3;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.payName {
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.payPhone,
+.payDate {
+	font-weight: 500;
+	color: #475467;
+	white-space: nowrap;
+}
+
+.payBadge {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+
+.payBadgePaid {
+	background: #e8f8ef;
+	color: #12b76a;
+}
+
+.payBadgeAwaiting {
+	background: #f1edfe;
+	color: #7a5af8;
+}
+
+.payBadgeOverdue {
+	background: #fef4e6;
+	color: #f79009;
 }
 
 /* —— panels / cards —— */
@@ -114,6 +508,26 @@
 	border-radius: 14px;
 	background: #fff;
 	border: 1px solid #ededed;
+}
+
+.metricCardButton {
+	appearance: none;
+	margin: 0;
+	width: 100%;
+	text-align: left;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	transition: border-color 0.15s ease;
+
+	&:hover {
+		border-color: #d0d5dd;
+	}
+
+	&:focus-visible {
+		outline: 2px solid #2b69f3;
+		outline-offset: 2px;
+	}
 }
 
 .metricCardWide {
@@ -255,8 +669,12 @@
 	font-weight: 700;
 }
 
+.deltaNeutral {
+	color: var(--color-text-secondary);
+	font-weight: 700;
+}
+
 .financeCharts,
-.financeBottom,
 .schoolGrid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,0 +1,45 @@
+.group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 4px;
+}
+
+.item {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 6px 10px;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	color: #475467;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.item:hover {
+	background: #f8f9fb;
+}
+
+.itemOn .label {
+	color: var(--color-text);
+}
+
+.box {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	border-radius: 4px;
+	border: 1.5px solid #d0d5dd;
+	background: #fff;
+	flex-shrink: 0;
+}
+
+.label {
+	line-height: 1;
+}

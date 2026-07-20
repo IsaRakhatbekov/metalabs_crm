@@ -1,0 +1,28 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	max-width: 1280px;
+}
+
+.header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.title {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+}
+
+.month {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}

@@ -2,11 +2,47 @@ import { groupsMock } from '@/entities/group'
 import type {
 	CreateStudentInput,
 	StudentFull,
+	StudentStatus,
 	UpdateStudentInput,
 } from '../model/types'
 import { studentsMock } from './mocks'
 
 /** Пока бэка нет — работаем с моками. Потом заменить на fetch. */
+
+function todayValue(): string {
+	const now = new Date()
+	const y = now.getFullYear()
+	const m = String(now.getMonth() + 1).padStart(2, '0')
+	const d = String(now.getDate()).padStart(2, '0')
+	return `${y}-${m}-${d}`
+}
+
+/**
+ * Дата смены статуса:
+ * - active → null
+ * - переход в completed / expelled → сегодня
+ * - явный statusChangedAt в input важнее автологики
+ */
+function resolveStatusChangedAt(
+	previous: StudentFull,
+	input: UpdateStudentInput,
+): string | null {
+	if (input.statusChangedAt !== undefined) {
+		return input.statusChangedAt
+	}
+
+	const nextStatus: StudentStatus = input.status ?? previous.status
+
+	if (nextStatus === previous.status) {
+		return previous.statusChangedAt
+	}
+
+	if (nextStatus === 'active') {
+		return null
+	}
+
+	return todayValue()
+}
 
 export async function getStudents(groupId?: string): Promise<StudentFull[]> {
 	if (!groupId) {
@@ -26,6 +62,8 @@ export async function createStudent(
 	const student: StudentFull = {
 		id: `user-st-${Date.now()}`,
 		...input,
+		enrolledAt: todayValue(),
+		statusChangedAt: null,
 	}
 
 	studentsMock.push(student)
@@ -52,6 +90,7 @@ export async function updateStudent(
 			...previous.parentContacts,
 			...input.parentContacts,
 		},
+		statusChangedAt: resolveStatusChangedAt(previous, input),
 	}
 
 	studentsMock[index] = updated

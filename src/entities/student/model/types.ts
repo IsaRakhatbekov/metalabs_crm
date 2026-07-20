@@ -15,8 +15,23 @@ export type StudentFull = {
 	login: string
 	groupId: string
 	status: StudentStatus
+	/** Дата поступления YYYY-MM-DD */
+	enrolledAt: string
+	/**
+	 * Дата смены статуса на completed / expelled (YYYY-MM-DD).
+	 * Пока status === 'active' — null.
+	 */
+	statusChangedAt: string | null
 }
 
-export type CreateStudentInput = Omit<StudentFull, 'id'>
+/**
+ * Создание: id, enrolledAt и statusChangedAt выдаёт API/мок
+ * (как createdAt у урока).
+ */
+export type CreateStudentInput = Omit<
+	StudentFull,
+	'id' | 'enrolledAt' | 'statusChangedAt'
+>
 
+/** login не меняем через update */
 export type UpdateStudentInput = Partial<Omit<StudentFull, 'id' | 'login'>>
