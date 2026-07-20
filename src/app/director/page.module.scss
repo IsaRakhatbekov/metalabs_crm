@@ -1,0 +1,694 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	max-width: 1280px;
+}
+
+.header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.pageTitle {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	color: var(--color-text);
+}
+
+.pageDate {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+/* —— sections —— */
+
+.financeSection,
+.schoolSection {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.sectionHead {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.sectionTitle {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	color: var(--color-text);
+}
+
+.sectionMeta,
+.panelMeta {
+	margin: 6px 0 0;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--color-text-secondary);
+}
+
+/* —— panels / cards —— */
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+	padding: 20px 22px;
+	border-radius: 14px;
+	background: #fff;
+	border: 1px solid #ededed;
+	box-shadow: none;
+}
+
+.panelWide {
+	grid-column: 1 / -1;
+}
+
+.panelHead {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.panelTitle {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	color: var(--color-text);
+}
+
+/* —— finance metrics —— */
+
+.metricGrid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px;
+
+	@media (max-width: 980px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.metricCard {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+	padding: 18px 20px 14px;
+	border-radius: 14px;
+	background: #fff;
+	border: 1px solid #ededed;
+}
+
+.metricCardWide {
+	padding-bottom: 10px;
+}
+
+.metricTop {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.metricIcon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 10px;
+	flex-shrink: 0;
+}
+
+.metricIcon_blue {
+	color: #2b69f3;
+	background: #eaf1fe;
+}
+
+.metricIcon_green {
+	color: #12b76a;
+	background: #e8f8ef;
+}
+
+.metricIcon_orange {
+	color: #f79009;
+	background: #fef4e6;
+}
+
+.metricIcon_purple {
+	color: #7a5af8;
+	background: #f1edfe;
+}
+
+.metricLabel {
+	font-size: 14px;
+	font-weight: 600;
+	color: #475467;
+}
+
+.metricValue {
+	margin: 4px 0 0;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1.15;
+	word-break: break-word;
+}
+
+.metricValueBlue {
+	color: #2b69f3;
+}
+
+.metricValueGreen {
+	color: #12b76a;
+}
+
+.metricValuePurple {
+	color: #7a5af8;
+}
+
+.metricValueOrange {
+	color: #f79009;
+}
+
+.metricPct {
+	font-size: 0.72em;
+	font-weight: 700;
+}
+
+.metricHint {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--color-text-secondary);
+}
+
+.metricAlert {
+	color: #f04438;
+	font-weight: 600;
+}
+
+.metricCompare {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	margin: 0;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--color-text-secondary);
+}
+
+.metricSpark,
+.metricSparkWide {
+	margin-top: 4px;
+	margin-left: -4px;
+	margin-right: -4px;
+}
+
+.metricWideLayout {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.metricWideMain {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+
+.metricWideTrend {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+	text-align: right;
+}
+
+.deltaUp {
+	color: #12b76a;
+	font-weight: 700;
+}
+
+.deltaDown {
+	color: #f04438;
+	font-weight: 700;
+}
+
+.financeCharts,
+.financeBottom,
+.schoolGrid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+
+	@media (max-width: 980px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* —— donut —— */
+
+.donutRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1.1fr) minmax(140px, 0.9fr);
+	gap: 12px;
+	align-items: center;
+
+	@media (max-width: 640px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.donutWrap {
+	position: relative;
+	min-width: 0;
+}
+
+.donutCenter {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.donutValue {
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1;
+}
+
+.donutLabel {
+	margin-top: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.dotLegend {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	font-size: 13px;
+	font-weight: 600;
+	color: #475467;
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	i {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		flex-shrink: 0;
+	}
+}
+
+/* —— rank list (geography style) —— */
+
+.rankList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.rankList li {
+	display: grid;
+	grid-template-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) auto;
+	gap: 10px 12px;
+	align-items: center;
+	padding: 12px 0;
+	border-bottom: 1px solid #f0f1f3;
+	font-size: 13px;
+
+	&:last-child {
+		border-bottom: none;
+		padding-bottom: 0;
+	}
+
+	@media (max-width: 720px) {
+		grid-template-columns: 24px minmax(0, 1fr) auto;
+		grid-template-areas:
+			'index name badge'
+			'index meta meta';
+
+		.rankIndex {
+			grid-area: index;
+		}
+
+		.rankName {
+			grid-area: name;
+		}
+
+		.rankMeta {
+			grid-area: meta;
+		}
+
+		.rankValue,
+		.rankBadgeDanger,
+		.rankBadgeWarn {
+			grid-area: badge;
+		}
+	}
+}
+
+.rankIndex {
+	font-weight: 700;
+	color: #98a2b3;
+}
+
+.rankName {
+	font-weight: 700;
+	color: var(--color-text);
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rankMeta {
+	color: var(--color-text-secondary);
+	font-weight: 500;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rankValue {
+	font-weight: 700;
+	color: #344054;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.rankBadgeDanger,
+.rankBadgeWarn {
+	justify-self: end;
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.rankBadgeDanger {
+	color: #f04438;
+}
+
+.rankBadgeWarn {
+	color: #f79009;
+}
+
+/* —— horizontal bars —— */
+
+.hBarList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.hBarList li {
+	display: grid;
+	grid-template-columns: minmax(88px, 140px) minmax(0, 1fr) 36px;
+	gap: 10px;
+	align-items: center;
+}
+
+.hBarLabel {
+	font-size: 13px;
+	font-weight: 600;
+	color: #344054;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hBarTrack {
+	height: 8px;
+	border-radius: 999px;
+	background: #eef0f4;
+	overflow: hidden;
+}
+
+.hBarFill {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	min-width: 0;
+}
+
+.hBarValue {
+	font-size: 13px;
+	font-weight: 700;
+	text-align: right;
+	color: #344054;
+}
+
+/* —— admission funnel + mini kpi —— */
+
+.kpiMiniRow {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+
+	@media (max-width: 720px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.kpiMini {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 14px 16px;
+	border-radius: 12px;
+	background: #f8f9fb;
+	border: 1px solid #f0f1f3;
+}
+
+.kpiMiniLabel {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.kpiMiniValue {
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1.1;
+}
+
+.kpiMiniNeutral {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.funnel {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 4px;
+}
+
+.funnelRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1.4fr) minmax(110px, 0.9fr) 52px;
+	gap: 12px;
+	align-items: center;
+
+	@media (max-width: 640px) {
+		grid-template-columns: minmax(0, 1fr) 48px;
+		grid-template-areas:
+			'bar pct'
+			'label pct';
+
+		.funnelBar {
+			grid-area: bar;
+		}
+
+		.funnelLabel {
+			grid-area: label;
+		}
+
+		.funnelPct {
+			grid-area: pct;
+		}
+	}
+}
+
+.funnelBar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 34px;
+	padding: 0 12px;
+	border-radius: 10px;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+	justify-self: center;
+	max-width: 100%;
+}
+
+.funnelLabel {
+	font-size: 13px;
+	font-weight: 600;
+	color: #344054;
+}
+
+.funnelPct {
+	font-size: 13px;
+	font-weight: 700;
+	text-align: right;
+	color: var(--color-text);
+}
+
+.empty {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--color-text-secondary);
+}
+
+/* —— calendar —— */
+
+.calendarSection {
+	gap: 14px;
+}
+
+.calendarHead {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+
+.weekdayRow {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 6px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--color-text-secondary);
+	text-align: center;
+}
+
+.monthGrid {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 6px;
+}
+
+.dayEmpty {
+	min-height: 40px;
+}
+
+.dayCell {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	border-radius: 10px;
+	font-size: 14px;
+	font-weight: 700;
+	background: #f8f9fb;
+	color: var(--color-text);
+}
+
+.dayToday {
+	outline: 2px solid #2b69f3;
+	outline-offset: 1px;
+}
+
+.dayDue {
+	background: #fef4e6;
+	color: #b54708;
+}
+
+.dayOverdue {
+	background: #fef3f2;
+	color: #b42318;
+}
+
+.dayPaid {
+	background: #e8f8ef;
+	color: #027a48;
+}
+
+.legend {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 18px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+
+	li {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	i {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		display: inline-block;
+	}
+}
+
+.dotDue {
+	background: #f79009;
+}
+
+.dotOverdue {
+	background: #f04438;
+}
+
+.dotPaid {
+	background: #12b76a;
+}
+
+.dotToday {
+	background: #2b69f3;
+}

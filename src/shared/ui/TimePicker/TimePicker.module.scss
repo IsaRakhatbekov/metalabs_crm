@@ -1,0 +1,123 @@
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 100%;
+	max-width: 220px;
+}
+
+.label {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.selectedValue {
+	font-weight: 500;
+	color: var(--color-text-muted);
+}
+
+.picker {
+	display: flex;
+	align-items: stretch;
+	gap: 8px;
+	padding: 12px;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	box-shadow: var(--shadow-card);
+}
+
+.picker.invalid {
+	outline: 2px solid var(--color-danger);
+	outline-offset: 2px;
+}
+
+.column {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.columnTitle {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+	text-align: center;
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	max-height: 220px;
+	overflow-y: auto;
+	padding-right: 2px;
+
+	&::-webkit-scrollbar {
+		width: 4px;
+	}
+
+	&::-webkit-scrollbar-thumb {
+		border-radius: 999px;
+		background: var(--color-border-strong);
+	}
+}
+
+.divider {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding-top: 22px;
+	color: var(--color-text-muted);
+	font-size: 18px;
+	font-weight: 600;
+}
+
+.option {
+	height: 36px;
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	background: var(--color-surface-muted);
+	color: var(--color-text-secondary);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background 0.12s ease,
+		border-color 0.12s ease,
+		color 0.12s ease;
+
+	&:hover:not(:disabled):not(.optionSelected) {
+		background: var(--color-primary-soft);
+		border-color: var(--color-primary-muted);
+		color: var(--color-primary);
+	}
+
+	&:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+}
+
+.optionSelected {
+	background: var(--color-primary);
+	border-color: var(--color-primary);
+	color: #fff;
+	box-shadow: 0 4px 10px rgb(124 77 255 / 24%);
+}
+
+.error {
+	font-size: 12px;
+	color: var(--color-danger);
+}
+
+.hint {
+	font-size: 12px;
+	color: var(--color-text-muted);
+}

@@ -1,0 +1,26 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	min-width: 0;
+}
+
+.header {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.title {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+}
+
+.subtitle {
+	margin: 6px 0 0;
+	font-size: 14px;
+	color: var(--color-text-secondary);
+}

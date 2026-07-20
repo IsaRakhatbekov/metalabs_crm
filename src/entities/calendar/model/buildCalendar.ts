@@ -1,0 +1,130 @@
+/** Собирает CalendarModel из уроков, групп и (опционально) оплат. */
+
+import type { GroupFull } from '@/entities/group'
+import type { LessonFull } from '@/entities/lesson'
+import type {
+	CalendarDay,
+	CalendarGroupStart,
+	CalendarLessonItem,
+	CalendarModel,
+	CalendarPaymentItem,
+	CalendarViewMode,
+} from './types'
+
+export type BuildCalendarInput = {
+	mode: CalendarViewMode
+	range: {
+		from: string
+		to: string
+	}
+	lessons: LessonFull[]
+	groups: GroupFull[]
+	payments?: CalendarPaymentItem[]
+}
+
+function parseDate(value: string): Date {
+	const [year, month, day] = value.split('-').map(Number)
+	return new Date(year, month - 1, day)
+}
+
+function formatDate(date: Date): string {
+	const y = date.getFullYear()
+	const m = String(date.getMonth() + 1).padStart(2, '0')
+	const d = String(date.getDate()).padStart(2, '0')
+	return `${y}-${m}-${d}`
+}
+
+function eachDateInRange(from: string, to: string): string[] {
+	const start = parseDate(from)
+	const end = parseDate(to)
+
+	if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
+		return []
+	}
+
+	const dates: string[] = []
+	const cursor = new Date(start)
+
+	while (cursor <= end) {
+		dates.push(formatDate(cursor))
+		cursor.setDate(cursor.getDate() + 1)
+	}
+
+	return dates
+}
+
+function inRange(date: string, from: string, to: string): boolean {
+	return date >= from && date <= to
+}
+
+function toLessonItem(
+	lesson: LessonFull,
+	group: GroupFull | undefined,
+): CalendarLessonItem {
+	return {
+		id: lesson.id,
+		date: lesson.date,
+		timeStart: lesson.timeStart,
+		timeEnd: lesson.timeEnd,
+		topic: lesson.topic,
+		groupId: lesson.groupId,
+		groupName: group?.name ?? 'Без группы',
+		mentorName: group?.mentor.name ?? 'Не назначен',
+		supportName: group?.support.name ?? 'Не назначен',
+	}
+}
+
+export function buildCalendar(input: BuildCalendarInput): CalendarModel {
+	const { mode, range, lessons, groups, payments = [] } = input
+	const groupsById = new Map(groups.map(group => [group.id, group]))
+
+	const lessonsByDate = new Map<string, CalendarLessonItem[]>()
+	for (const lesson of lessons) {
+		if (!inRange(lesson.date, range.from, range.to)) continue
+		if (!groupsById.has(lesson.groupId)) continue
+
+		const item = toLessonItem(lesson, groupsById.get(lesson.groupId))
+		const bucket = lessonsByDate.get(lesson.date) ?? []
+		bucket.push(item)
+		lessonsByDate.set(lesson.date, bucket)
+	}
+
+	const groupStartsByDate = new Map<string, CalendarGroupStart[]>()
+	for (const group of groups) {
+		const startDate = group.dates.start
+		if (!inRange(startDate, range.from, range.to)) continue
+
+		const item: CalendarGroupStart = {
+			groupId: group.id,
+			groupName: group.name,
+			date: startDate,
+		}
+		const bucket = groupStartsByDate.get(startDate) ?? []
+		bucket.push(item)
+		groupStartsByDate.set(startDate, bucket)
+	}
+
+	const paymentsByDate = new Map<string, CalendarPaymentItem[]>()
+	for (const payment of payments) {
+		if (!inRange(payment.plannedDate, range.from, range.to)) continue
+
+		const bucket = paymentsByDate.get(payment.plannedDate) ?? []
+		bucket.push(payment)
+		paymentsByDate.set(payment.plannedDate, bucket)
+	}
+
+	const days: CalendarDay[] = eachDateInRange(range.from, range.to).map(date => ({
+		date,
+		lessons: (lessonsByDate.get(date) ?? []).sort((a, b) =>
+			a.timeStart.localeCompare(b.timeStart),
+		),
+		groupStarts: groupStartsByDate.get(date) ?? [],
+		payments: paymentsByDate.get(date) ?? [],
+	}))
+
+	return {
+		mode,
+		range,
+		days,
+	}
+}

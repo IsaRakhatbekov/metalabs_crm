@@ -1,0 +1,169 @@
+.card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 160px 150px;
+	align-items: center;
+	gap: 14px 24px;
+	padding: 18px 20px;
+	border-bottom: 1px solid var(--color-border);
+	border-left: 3px solid transparent;
+	background: transparent;
+	transition:
+		background 0.15s ease,
+		border-color 0.15s ease;
+
+	&:hover {
+		background: var(--color-surface-muted);
+	}
+
+	@media (max-width: 640px) {
+		grid-template-columns: 1fr;
+		align-items: start;
+	}
+}
+
+.toneTodo {
+	border-left-color: var(--color-primary);
+	background: rgb(124 77 255 / 6%);
+}
+
+.toneOverdue {
+	border-left-color: var(--color-danger);
+	background: rgb(239 68 68 / 6%);
+}
+
+.toneReturned {
+	border-left-color: #d97706;
+	background: rgb(217 119 6 / 7%);
+}
+
+.toneDone {
+	border-left-color: #059669;
+	background: rgb(5 150 105 / 8%);
+}
+
+.toneNone {
+	border-left-color: transparent;
+}
+
+.identity {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+}
+
+.identityText {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.avatar {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	background: var(--color-surface-muted);
+	color: var(--color-text-secondary);
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+
+.topic {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.35;
+	color: var(--color-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.attendance {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--color-text-muted);
+}
+
+.cell {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.cellLabel {
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+
+	@media (min-width: 641px) {
+		display: none;
+	}
+}
+
+.cellValue {
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.statusWrap {
+	display: flex;
+	justify-content: flex-end;
+
+	@media (max-width: 640px) {
+		justify-content: flex-start;
+	}
+}
+
+.status {
+	display: inline-flex;
+	align-items: center;
+	padding: 7px 14px;
+	border-radius: var(--radius-pill);
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.2;
+	white-space: nowrap;
+	cursor: inherit;
+	user-select: none;
+}
+
+.hwTodo {
+	background: var(--color-primary);
+	color: #fff;
+}
+
+.hwOverdue {
+	background: var(--color-danger);
+	color: #fff;
+}
+
+.hwReturned {
+	background: #d97706;
+	color: #fff;
+}
+
+.hwDone {
+	background: #059669;
+	color: #fff;
+}
+
+.hwNone {
+	background: transparent;
+	color: var(--color-text-muted);
+	font-weight: 600;
+	padding-left: 0;
+	padding-right: 0;
+}

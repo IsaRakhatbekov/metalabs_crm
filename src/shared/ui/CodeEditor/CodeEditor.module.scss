@@ -1,0 +1,51 @@
+.root {
+	overflow: hidden;
+	width: 100%;
+	min-height: 280px;
+	border: 1px solid var(--color-border-strong);
+	border-radius: var(--radius-lg);
+	background: #1e1e2e;
+}
+
+/* Скругление внутренних слоёв Monaco, иначе углы выглядят острыми */
+.root :global(.monaco-editor),
+.root :global(.overflow-guard),
+.root :global(.monaco-editor-background),
+.root :global(.monaco-scrollable-element) {
+	border-radius: var(--radius-lg);
+}
+
+.loading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 280px;
+	padding: 24px;
+	color: var(--color-text-muted);
+	font-size: 14px;
+}
+
+/*
+  Корень для suggest/hover Monaco на document.body.
+  Класс monaco-editor vs-dark вешается в JS.
+*/
+.overflowRoot {
+	position: fixed !important;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+	z-index: 10000;
+	pointer-events: none;
+}
+
+.overflowRoot :global(.suggest-widget),
+.overflowRoot :global(.monaco-hover),
+.overflowRoot :global(.parameter-hints-widget),
+.overflowRoot :global(.editor-widget) {
+	pointer-events: auto;
+	z-index: 10001;
+}

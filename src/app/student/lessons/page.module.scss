@@ -1,0 +1,359 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	width: 100%;
+}
+
+.header {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.eyebrow {
+	margin: 0 0 4px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--color-text-muted);
+}
+
+.title {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	color: var(--color-text);
+}
+
+.subtitle {
+	margin: 6px 0 0;
+	font-size: 14px;
+	color: var(--color-text-secondary);
+}
+
+.layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 320px;
+	align-items: start;
+	gap: 20px;
+
+	@media (max-width: 1100px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.board {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	max-height: calc(100vh - 180px);
+	padding: 8px 8px 0;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+	overflow: hidden;
+}
+
+.boardHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	flex-shrink: 0;
+	padding: 16px 14px 12px;
+}
+
+.boardTitle {
+	margin: 0 0 4px;
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.boardHint {
+	margin: 0;
+	font-size: 15px;
+	color: var(--color-text-secondary);
+}
+
+.listScrollWrap {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.listScroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border-top: 1px solid var(--color-border);
+	/* запас снизу, чтобы последняя строка не упиралась в радиус */
+	padding-bottom: 28px;
+}
+
+.listEdgeFade {
+	position: absolute;
+	/* До краёв .board, а не только контента с padding — закрывает фиолетовую полоску у радиуса */
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 3;
+	height: 56px;
+	pointer-events: none;
+	border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+	background: linear-gradient(
+		to top,
+		#fff 0%,
+		rgb(255 255 255 / 92%) 28%,
+		rgb(255 255 255 / 55%) 58%,
+		rgb(255 255 255 / 0%) 100%
+	);
+	box-shadow: inset 0 -24px 32px -8px #fff;
+}
+
+.tableHead {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 160px 150px;
+	gap: 14px 24px;
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding: 12px 20px;
+	border-bottom: 1px solid var(--color-border);
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+	background: var(--color-surface-muted);
+
+	span:last-child {
+		text-align: right;
+	}
+
+	@media (max-width: 640px) {
+		display: none;
+	}
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li:last-child :global(article) {
+		border-bottom: none;
+	}
+}
+
+.cardLink {
+	display: block;
+	color: inherit;
+	text-decoration: none;
+	border-radius: inherit;
+}
+
+.empty {
+	margin: 0;
+	padding: 28px 20px;
+	color: var(--color-text-secondary);
+	text-align: center;
+}
+
+.aside {
+	position: sticky;
+	top: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+
+	@media (max-width: 1100px) {
+		position: static;
+	}
+}
+
+.reminder {
+	padding: 22px 20px;
+	border-radius: var(--radius-xl);
+	background: linear-gradient(145deg, #6a3de8 0%, #7c4dff 45%, #9b7bff 100%);
+	color: #fff;
+	box-shadow: 0 12px 28px rgb(124 77 255 / 28%);
+}
+
+.reminderEyebrow {
+	margin: 0 0 6px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	opacity: 0.8;
+}
+
+.reminderTitle {
+	margin: 0 0 8px;
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.2;
+}
+
+.reminderText {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	opacity: 0.92;
+}
+
+.reminderDeadline {
+	margin: 12px 0 0;
+	padding-top: 12px;
+	border-top: 1px solid rgb(255 255 255 / 22%);
+	font-size: 13px;
+	font-weight: 600;
+	opacity: 0.95;
+}
+
+.filterList {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.filterRow {
+	display: grid;
+	grid-template-columns: 52px minmax(0, 1fr);
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 14px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-sm);
+	text-align: left;
+	cursor: pointer;
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease,
+		transform 0.15s ease,
+		background 0.15s ease;
+
+	&:hover {
+		transform: translateY(-1px);
+		box-shadow: var(--shadow-card);
+		border-color: var(--color-primary-muted);
+	}
+}
+
+.filterRowActive {
+	border-color: var(--color-primary);
+	box-shadow: 0 8px 20px rgb(124 77 255 / 16%);
+	background: var(--color-primary-soft);
+}
+
+.filterValue {
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1;
+	color: var(--color-text);
+}
+
+.filterTodo .filterValue {
+	color: var(--color-primary);
+}
+
+.filterOverdue .filterValue {
+	color: var(--color-danger);
+}
+
+.filterReturned .filterValue {
+	color: #d97706;
+}
+
+.filterDone .filterValue {
+	color: #059669;
+}
+
+.filterMeta {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.filterLabel {
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.filterHint {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--color-text-secondary);
+}
+
+.attendanceCard {
+	padding: 16px 14px 8px;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+}
+
+.attendanceEyebrow {
+	margin: 0 0 6px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+}
+
+.attendanceValue {
+	margin: 0 0 4px;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	color: var(--color-text);
+}
+
+.attendanceText {
+	margin: 0 0 4px;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--color-text-secondary);
+}
+
+.clearFilter {
+	flex-shrink: 0;
+	margin: 0;
+	padding: 10px 16px;
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-md);
+	background: var(--color-primary-soft);
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--color-primary);
+	cursor: pointer;
+	text-decoration: none;
+	transition:
+		background 0.15s ease,
+		border-color 0.15s ease,
+		color 0.15s ease;
+
+	&:hover {
+		background: var(--color-primary);
+		border-color: var(--color-primary);
+		color: #fff;
+	}
+}

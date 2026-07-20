@@ -1,0 +1,232 @@
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 100%;
+	max-width: 400px;
+	box-sizing: border-box;
+	flex-shrink: 0;
+}
+
+.label {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.selectedValue {
+	font-weight: 500;
+	color: var(--color-text-muted);
+}
+
+.calendar {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 14px;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	box-shadow: var(--shadow-card);
+}
+
+.calendar.invalid {
+	outline: 2px solid var(--color-danger);
+	outline-offset: 2px;
+}
+
+.toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.navButton {
+	width: 32px;
+	height: 32px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	background: var(--color-surface-muted);
+	color: var(--color-text);
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+	transition: background 0.15s ease;
+
+	&:hover:not(:disabled) {
+		background: var(--color-primary-soft);
+		border-color: var(--color-primary-muted);
+		color: var(--color-primary);
+	}
+
+	&:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+}
+
+.selectors {
+	display: flex;
+	gap: 8px;
+}
+
+.selectWrap {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	height: 32px;
+	padding: 0 12px;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-border);
+	background: var(--color-surface-muted);
+	color: var(--color-text);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.select {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
+	border: none;
+	background: transparent;
+}
+
+.weekdays {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+	margin-bottom: 6px;
+	width: 100%;
+}
+
+.weekday {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	height: 32px;
+	border-radius: var(--radius-md);
+	background: var(--color-surface-muted);
+	color: var(--color-text-muted);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+
+.weekdayToday {
+	color: var(--color-primary);
+	background: var(--color-primary-soft);
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+	width: 100%;
+}
+
+.empty {
+	min-height: 44px;
+	border-radius: 12px;
+	background: var(--color-surface-muted);
+	opacity: 0.45;
+}
+
+.day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	width: 100%;
+	min-height: 44px;
+	padding: 5px 2px;
+	border: 1px solid transparent;
+	border-radius: 12px;
+	background: var(--color-surface-muted);
+	color: var(--color-text);
+	font: inherit;
+	cursor: pointer;
+	transition:
+		background 0.12s ease,
+		border-color 0.12s ease,
+		color 0.12s ease;
+
+	&:hover:not(:disabled):not(.selected):not(.today) {
+		background: var(--color-primary-soft);
+		color: var(--color-primary);
+	}
+
+	&:disabled {
+		cursor: not-allowed;
+	}
+}
+
+.dayNumber {
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.today {
+	background: var(--color-primary-soft);
+	border-color: var(--color-primary-muted);
+	color: var(--color-primary);
+
+	.dayNumber {
+		font-weight: 700;
+		font-size: 14px;
+	}
+
+	&::before {
+		content: 'сегодня';
+		display: block;
+		font-size: 8px;
+		font-weight: 700;
+		letter-spacing: 0;
+		text-transform: lowercase;
+		color: var(--color-primary);
+		text-align: center;
+		line-height: 1;
+		white-space: nowrap;
+	}
+}
+
+.selected {
+	background: var(--color-primary);
+	border-color: var(--color-primary);
+	color: #fff;
+	box-shadow: 0 4px 12px rgb(124 77 255 / 28%);
+
+	.dayNumber {
+		font-weight: 700;
+	}
+
+	&::before {
+		color: rgb(255 255 255 / 85%);
+	}
+}
+
+.selected.today {
+	background: var(--color-primary);
+	border-color: var(--color-primary);
+	color: #fff;
+
+	&::before {
+		color: rgb(255 255 255 / 85%);
+	}
+}
+
+.error {
+	font-size: 12px;
+	color: var(--color-danger);
+}
+
+.hint {
+	font-size: 12px;
+	color: var(--color-text-muted);
+}

@@ -1,0 +1,55 @@
+/**
+ * Календарь (§3.6) — не хранимая сущность, а view-модель поверх Урока,
+ * старта Группы и (для директора/менеджера) Оплаты.
+ * Праздники — отдельный справочник, пока не входят в модель.
+ */
+
+export type CalendarViewMode = 'year' | 'month' | 'week'
+
+/** Срез урока для ячейки календаря */
+export type CalendarLessonItem = {
+	id: string
+	date: string
+	timeStart: string
+	timeEnd: string
+	topic: string
+	groupId: string
+	groupName: string
+	mentorName: string
+	supportName: string
+}
+
+/** Отметка старта новой группы на календаре */
+export type CalendarGroupStart = {
+	groupId: string
+	groupName: string
+	date: string
+}
+
+/**
+ * Плановая оплата на календаре.
+ * Передаётся только в срезах директора и менеджера; у остальных ролей — пустой массив.
+ */
+export type CalendarPaymentItem = {
+	studentId: string
+	studentName: string
+	plannedDate: string
+	status: 'paid' | 'due' | 'overdue'
+}
+
+export type CalendarDay = {
+	date: string
+	lessons: CalendarLessonItem[]
+	groupStarts: CalendarGroupStart[]
+	payments: CalendarPaymentItem[]
+}
+
+/** Базовая модель календаря — один контракт на все роли */
+export type CalendarModel = {
+	mode: CalendarViewMode
+	range: {
+		from: string
+		to: string
+	}
+	days: CalendarDay[]
+}

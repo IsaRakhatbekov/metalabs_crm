@@ -1,0 +1,37 @@
+/** Публичное API view-модели Календарь (§3.6). */
+
+export type {
+	CalendarDay,
+	CalendarGroupStart,
+	CalendarLessonItem,
+	CalendarModel,
+	CalendarPaymentItem,
+	CalendarViewMode,
+} from './model/types'
+
+export type { BuildCalendarInput } from './model/buildCalendar'
+export { buildCalendar } from './model/buildCalendar'
+
+export type { MonthGridCell, WeekGridCell } from './model/getMonthGrid'
+export {
+	formatTodayLabel,
+	getCalendarMonthLabel,
+	getCalendarMonthLabels,
+	getCalendarMonthShortLabel,
+	getCalendarWeekLabel,
+	getCalendarWeekdayLabels,
+	getMonthGrid,
+	getMonthRange,
+	getWeekGrid,
+	getWeekRange,
+	getYearRange,
+	shiftMonth,
+	shiftWeek,
+	shiftYear,
+	toTodayValue,
+} from './model/getMonthGrid'
+
+export type { GetCalendarParams } from './api/calendarApi'
+export { getCalendar } from './api/calendarApi'
+
+export { CalendarMonth } from './ui/CalendarMonth'

@@ -1,0 +1,138 @@
+.field {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+}
+
+.label {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.trigger {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	color: var(--color-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	box-sizing: border-box;
+	box-shadow: var(--shadow-sm);
+	transition:
+		border-color 0.15s ease,
+		background 0.15s ease,
+		box-shadow 0.15s ease;
+
+	&:hover:not(:disabled) {
+		background: var(--color-surface-muted);
+		border-color: var(--color-border-strong);
+	}
+
+	&:focus {
+		outline: none;
+		border-color: var(--color-primary);
+		box-shadow: var(--shadow-focus);
+	}
+
+	&:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+}
+
+.triggerOpen {
+	background: var(--color-surface);
+	border-color: var(--color-primary);
+	box-shadow: var(--shadow-focus);
+}
+
+.placeholder {
+	color: var(--color-text-muted);
+}
+
+.triggerText {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chevron {
+	flex-shrink: 0;
+	font-size: 11px;
+	color: var(--color-text-muted);
+	transition: transform 0.15s ease;
+
+	.triggerOpen & {
+		transform: rotate(180deg);
+	}
+}
+
+.dropdown {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	right: 0;
+	z-index: 30;
+	margin: 0;
+	padding: 6px;
+	list-style: none;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-md);
+	max-height: 240px;
+	overflow-y: auto;
+}
+
+.option {
+	width: 100%;
+	padding: 10px 12px;
+	border: none;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--color-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition: background 0.12s ease;
+
+	&:hover:not(:disabled):not(.optionSelected) {
+		background: var(--color-surface-muted);
+	}
+
+	&:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+}
+
+.optionSelected {
+	background: var(--color-primary-soft);
+	color: var(--color-primary);
+	font-weight: 600;
+}
+
+.invalid {
+	border-color: var(--color-danger);
+}
+
+.error {
+	font-size: 12px;
+	color: var(--color-danger);
+}
+
+.hint {
+	font-size: 12px;
+	color: var(--color-text-muted);
+}

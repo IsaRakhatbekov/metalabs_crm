@@ -1,0 +1,118 @@
+/** Моки групп, пока бэк не готов. */
+
+import { calcPlannedLessonsCount } from '@/entities/lesson'
+import type { GroupFull } from '../model/types'
+
+export const groupsMock: GroupFull[] = [
+	{
+		id: 'group-1',
+		name: 'Frontend JS-01',
+		code: 'JS01K7',
+		dates: {
+			start: '2026-02-01',
+			end: '2026-09-30',
+		},
+		status: 'active',
+		mentor: { id: 'user-m1', name: 'Айбек Токтосунов' },
+		support: { id: 'user-s1', name: 'Алина Ким' },
+		students: [
+			{ id: 'user-st1', name: 'Нурлан Асанов' },
+			{ id: 'user-st2', name: 'Айгерим Бекова' },
+			{ id: 'user-st3', name: 'Данияр Осмонов' },
+			{ id: 'user-st10', name: 'Эльмира Жакшылыкова' },
+			{ id: 'user-st11', name: 'Арсен Маматов' },
+		],
+		schedule: {
+			days: ['mon', 'wed', 'fri'],
+			time: '18:00-19:30',
+		},
+		plannedLessonsCount: calcPlannedLessonsCount(
+			'2026-02-01',
+			'2026-09-30',
+			['mon', 'wed', 'fri'],
+		),
+	},
+	{
+		id: 'group-2',
+		name: 'Python PY-03',
+		code: 'PY03M2',
+		dates: {
+			start: '2026-07-01',
+			end: '2026-12-15',
+		},
+		status: 'active',
+		mentor: { id: 'user-m2', name: 'Эрлан Жумабеков' },
+		support: { id: 'user-s2', name: 'Мария Иванова' },
+		students: [
+			{ id: 'user-st4', name: 'Бекзат Садыков' },
+			{ id: 'user-st5', name: 'Жанна Турдубекова' },
+			{ id: 'user-st12', name: 'Мира Кубанычбекова' },
+			{ id: 'user-st13', name: 'Санжар Ибраимов' },
+		],
+		schedule: {
+			days: ['tue', 'thu', 'sat'],
+			time: '10:00-11:30',
+		},
+		plannedLessonsCount: calcPlannedLessonsCount(
+			'2026-07-01',
+			'2026-12-15',
+			['tue', 'thu', 'sat'],
+		),
+	},
+	{
+		id: 'group-3',
+		name: 'UX/UI Design-02',
+		code: 'UX02R9',
+		dates: {
+			start: '2025-09-01',
+			end: '2026-02-28',
+		},
+		status: 'completed',
+		mentor: { id: 'user-m3', name: 'Сара Абдылдаева' },
+		support: { id: 'user-s1', name: 'Алина Ким' },
+		students: [
+			{ id: 'user-st6', name: 'Тимур Каримов' },
+			{ id: 'user-st7', name: 'Айнура Сейтбекова' },
+			{ id: 'user-st8', name: 'Олег Смирнов' },
+			{ id: 'user-st9', name: 'Камила Юсупова' },
+			{ id: 'user-st14', name: 'Лейла Абдыразакова' },
+			{ id: 'user-st15', name: 'Дастан Чолпонбаев' },
+		],
+		schedule: {
+			days: ['mon', 'wed'],
+			time: '14:00-15:30',
+		},
+		plannedLessonsCount: calcPlannedLessonsCount(
+			'2025-09-01',
+			'2026-02-28',
+			['mon', 'wed'],
+		),
+	},
+	{
+		id: 'group-4',
+		name: 'Frontend React-04',
+		code: 'RE04N3',
+		dates: {
+			start: '2026-06-01',
+			end: '2026-11-30',
+		},
+		status: 'active',
+		mentor: { id: 'user-m1', name: 'Айбек Токтосунов' },
+		support: { id: 'user-s1', name: 'Алина Ким' },
+		students: [
+			{ id: 'user-st16', name: 'Айзада Нурбекова' },
+			{ id: 'user-st17', name: 'Максим Петров' },
+			{ id: 'user-st18', name: 'Алина Садыкова' },
+			{ id: 'user-st19', name: 'Эмир Токтогулов' },
+		],
+		schedule: {
+			days: ['tue', 'thu', 'sat'],
+			time: '16:00-17:30',
+		},
+		plannedLessonsCount: calcPlannedLessonsCount(
+			'2026-06-01',
+			'2026-11-30',
+			['tue', 'thu', 'sat'],
+		),
+	},
+]

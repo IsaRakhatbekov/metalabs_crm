@@ -1,0 +1,42 @@
+.root {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+}
+
+.label {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.track {
+	flex: 1;
+	height: 8px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--color-surface-muted);
+}
+
+.fill {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--color-primary);
+}
+
+.value {
+	flex-shrink: 0;
+	min-width: 36px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--color-text);
+	text-align: right;
+}
