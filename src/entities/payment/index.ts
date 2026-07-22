@@ -31,4 +31,8 @@ export {
 	updatePayment,
 } from './api/paymentApi'
 
+export { updatePaymentAction } from './api/updatePaymentAction'
+
+export { addPaymentRecordAction } from './api/addPaymentRecordAction'
+
 export { paymentsMock } from './api/mocks'

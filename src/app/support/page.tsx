@@ -4,7 +4,7 @@
 
 import Link from 'next/link'
 import { getEmployeeById } from '@/entities/employee'
-import { getGroups, type GroupFull, type GroupStatus } from '@/entities/group'
+import { getGroups, GroupStatusBadge, type GroupFull } from '@/entities/group'
 import {
 	calcMissedHomework,
 	calcReturnedHomework,
@@ -30,13 +30,6 @@ const CURRENT_SUPPORT_ID = 'user-s1'
 
 /** Ниже этого % посещаемости — в блок «нужно внимание». */
 const LOW_ATTENDANCE_PERCENT = 80
-
-const STATUS_LABEL: Record<GroupStatus, string> = {
-	planned: 'Запланирована',
-	active: 'Активна',
-	completed: 'Завершена',
-	archived: 'Архив',
-}
 
 const EMPLOYEE_STATUS_LABEL = {
 	active: 'Активен',
@@ -647,11 +640,13 @@ export default async function SupportPage() {
 							{myGroups.slice(0, 3).map(group => (
 								<li key={group.id}>
 									<span>{group.name}</span>
-									<strong>
-										{STATUS_LABEL[group.status]} ·{' '}
-										{group.schedule.days
-											.map(day => DAY_LABEL[day] ?? day)
-											.join(', ')}
+									<strong className={styles.groupStatusMeta}>
+										<GroupStatusBadge status={group.status} />
+										<span>
+											{group.schedule.days
+												.map(day => DAY_LABEL[day] ?? day)
+												.join(', ')}
+										</span>
 									</strong>
 								</li>
 							))}

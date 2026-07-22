@@ -1,15 +1,9 @@
-import type { GroupFull, GroupStatus } from '../model/types'
+import type { GroupFull } from '../model/types'
+import { GroupStatusBadge } from './GroupStatusBadge'
 import styles from './GroupCard.module.scss'
 
 type GroupCardProps = {
 	group: GroupFull
-}
-
-const STATUS_LABEL: Record<GroupStatus, string> = {
-	planned: 'Запланирована',
-	active: 'Активна',
-	completed: 'Завершена',
-	archived: 'Архив',
 }
 
 const DAY_LABEL: Record<string, string> = {
@@ -58,7 +52,7 @@ export function GroupCard({ group }: GroupCardProps) {
 	return (
 		<article className={[styles.card, styles[palette]].join(' ')}>
 			<div className={styles.top}>
-				<span className={styles.status}>{STATUS_LABEL[group.status]}</span>
+				<GroupStatusBadge status={group.status} />
 				<span className={styles.code} title='Код группы'>
 					{group.code}
 				</span>

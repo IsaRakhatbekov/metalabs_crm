@@ -1,29 +1,21 @@
-/** Таблица риска по учёбе. */
+/** Таблица риска по учёбе для раздела студентов. */
 
 import Link from 'next/link'
-import styles from './page.module.scss'
+import type { StudentsRiskRow } from '../model/buildStudentsDashboard'
+import styles from './StudentsRiskTable.module.scss'
 
-export type DirectorRiskTableRow = {
-	studentId: string
-	fullName: string
-	groupName: string
-	attendancePercent: number
-	homeworkPercent: number
-	examPercent: number
-	level: 'struggling' | 'critical'
-	levelLabel: string
+type StudentsRiskTableProps = {
+	rows: StudentsRiskRow[]
+	studentProfileBasePath: string
 }
 
-type DirectorStudentsRiskTableProps = {
-	rows: DirectorRiskTableRow[]
-}
-
-export function DirectorStudentsRiskTable({
+export function StudentsRiskTable({
 	rows,
-}: DirectorStudentsRiskTableProps) {
+	studentProfileBasePath,
+}: StudentsRiskTableProps) {
 	return (
 		<div className={styles.tableFrame}>
-			<table className={styles.riskTable}>
+			<table className={styles.table}>
 				<thead>
 					<tr>
 						<th scope='col'>№</th>
@@ -41,8 +33,8 @@ export function DirectorStudentsRiskTable({
 							<td className={styles.tableIndex}>{index + 1}</td>
 							<td>
 								<Link
-									href={`/director/students/${row.studentId}`}
-									className={styles.riskNameLink}
+									href={`${studentProfileBasePath}/${row.studentId}`}
+									className={styles.nameLink}
 								>
 									{row.fullName}
 								</Link>
@@ -54,10 +46,10 @@ export function DirectorStudentsRiskTable({
 							<td>
 								<span
 									className={[
-										styles.riskBadge,
+										styles.badge,
 										row.level === 'critical'
-											? styles.riskBadgeCritical
-											: styles.riskBadgeStruggling,
+											? styles.badgeCritical
+											: styles.badgeStruggling,
 									].join(' ')}
 								>
 									{row.levelLabel}

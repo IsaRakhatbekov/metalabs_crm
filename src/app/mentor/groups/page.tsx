@@ -15,6 +15,7 @@ export default async function MentorGroupsPage() {
 		<div>
 			<header className={styles.header}>
 				<h1 className={styles.title}>Группы</h1>
+				<span className={styles.count}>{myGroups.length}</span>
 			</header>
 
 			{myGroups.length === 0 ? (

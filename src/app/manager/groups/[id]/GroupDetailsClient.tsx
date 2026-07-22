@@ -1,25 +1,27 @@
 'use client'
 
-/** Деталка группы: просмотр, редактирование, прогресс курса. */
+/** Деталка группы менеджера: общий view + edit/delete. */
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import {
+	GROUP_STATUS_OPTIONS,
+	GroupDetailView,
 	calcGroupEndDate,
 	deleteGroupAction,
 	type GroupFull,
+	type GroupMonthLessonPoint,
 	type GroupStatus,
+	type GroupStudentRow,
 	updateGroup,
 } from '@/entities/group'
-import { type StudentFull, StudentCard } from '@/entities/student'
+import { type StudentFull } from '@/entities/student'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
-import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { Select } from '@/shared/ui/Select'
 import { TimePicker } from '@/shared/ui/TimePicker'
 import formStyles from '../page.module.scss'
@@ -42,12 +44,7 @@ const WEEKDAY_PATTERNS: Record<string, string[]> = {
 	tue: ['tue', 'thu', 'sat'],
 }
 
-const STATUS_OPTIONS = [
-	{ value: 'planned', label: 'Запланирована' },
-	{ value: 'active', label: 'Активна' },
-	{ value: 'completed', label: 'Завершена' },
-	{ value: 'archived', label: 'В архиве' },
-]
+const STATUS_OPTIONS = GROUP_STATUS_OPTIONS
 
 function formatDisplayDate(value: string): string {
 	if (!value) return ''
@@ -76,20 +73,22 @@ function normalizeTime(value: string): string {
 	return value.split('-')[0]?.trim() || value
 }
 
-function getStatusLabel(status: GroupStatus): string {
-	return STATUS_OPTIONS.find(option => option.value === status)?.label ?? status
-}
-
 type GroupDetailsClientProps = {
 	group: GroupFull
 	students: StudentFull[]
 	courseProgress: number
+	monthLabel: string
+	monthPoints: GroupMonthLessonPoint[]
+	studentRows: GroupStudentRow[]
 }
 
 export function GroupDetailsClient({
 	group: initialGroup,
 	students,
 	courseProgress,
+	monthLabel,
+	monthPoints,
+	studentRows,
 }: GroupDetailsClientProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -116,7 +115,6 @@ export function GroupDetailsClient({
 		initialGroup.support.id === 'unassigned' ? '' : initialGroup.support.id,
 	)
 	const [hoveredDay, setHoveredDay] = useState<string | null>(null)
-	const [codeCopied, setCodeCopied] = useState(false)
 
 	const previewDays = hoveredDay ? WEEKDAY_PATTERNS[hoveredDay] : null
 	const endDate =
@@ -140,16 +138,6 @@ export function GroupDetailsClient({
 	const handleCancelEdit = () => {
 		fillFromGroup(group)
 		setIsEditing(false)
-	}
-
-	const handleCopyCode = async () => {
-		try {
-			await navigator.clipboard.writeText(group.code)
-			setCodeCopied(true)
-			window.setTimeout(() => setCodeCopied(false), 1600)
-		} catch {
-			setCodeCopied(false)
-		}
 	}
 
 	const handleSave = async () => {
@@ -248,249 +236,207 @@ export function GroupDetailsClient({
 		)
 	}
 
+	if (!isEditing) {
+		return (
+			<>
+				<GroupDetailView
+					group={group}
+					studentsCount={students.length}
+					courseProgress={courseProgress}
+					backHref='/manager/groups'
+					studentsBasePath='/manager/students'
+					monthLabel={monthLabel}
+					monthPoints={monthPoints}
+					studentRows={studentRows}
+					headerActions={
+						<div className={styles.headerActions}>
+							<Button onClick={() => setIsEditing(true)}>Редактировать</Button>
+							<DeleteButton
+								onClick={() => {
+									setDeleteError('')
+									setIsDeleteOpen(true)
+								}}
+								disabled={isPending}
+							/>
+						</div>
+					}
+				/>
+
+				<Modal
+					open={isDeleteOpen}
+					onClose={() => {
+						if (!isPending) setIsDeleteOpen(false)
+					}}
+					title='Удалить группу?'
+				>
+					<p className={styles.modalText}>
+						Вы точно хотите удалить группу «{group.name}»? Это действие нельзя
+						отменить.
+					</p>
+					{deleteError ? (
+						<p className={styles.formError}>{deleteError}</p>
+					) : null}
+					<div className={styles.modalActions}>
+						<Button
+							variant='secondary'
+							onClick={() => setIsDeleteOpen(false)}
+							disabled={isPending}
+						>
+							Отмена
+						</Button>
+						<DeleteButton onClick={handleDelete} disabled={isPending}>
+							{isPending ? 'Удаление…' : 'Удалить'}
+						</DeleteButton>
+					</div>
+				</Modal>
+			</>
+		)
+	}
+
 	return (
 		<section className={styles.section}>
 			<BackLink href='/manager/groups'>К списку групп</BackLink>
 
-			{isEditing ? (
-				<div className={formStyles.createForm}>
-					<Input
-						label='Название'
-						name='name'
-						value={name}
-						onChange={event => setName(event.target.value)}
-					/>
+			<div className={formStyles.createForm}>
+				<Input
+					label='Название'
+					name='name'
+					value={name}
+					onChange={event => setName(event.target.value)}
+				/>
 
-					<Select
-						label='Статус'
-						name='status'
-						value={status}
-						onChange={value => setStatus(value as GroupStatus)}
-						options={STATUS_OPTIONS}
-					/>
+				<Select
+					label='Статус'
+					name='status'
+					value={status}
+					onChange={value => setStatus(value as GroupStatus)}
+					options={STATUS_OPTIONS}
+				/>
 
-					<div className={formStyles.scheduleRow}>
-						<div className={formStyles.calendarColumn}>
-							<DatePicker
-								label='Дата начала'
-								name='start'
-								value={startDate}
-								onChange={setStartDate}
-							/>
-							{endDate ? (
-								<p className={formStyles.endDate}>
-									Дата окончания:{' '}
-									<span>{formatDisplayDate(endDate)}</span>
-								</p>
-							) : null}
-						</div>
-
-						<div className={formStyles.weekdaysColumn}>
-							<span className={formStyles.columnLabel}>
-								Выберите дни недели
-							</span>
-							<p className={formStyles.columnHint}>
-								Пн → Ср, Пт · Вт → Чт, Сб
+				<div className={formStyles.scheduleRow}>
+					<div className={formStyles.calendarColumn}>
+						<DatePicker
+							label='Дата начала'
+							name='start'
+							value={startDate}
+							onChange={setStartDate}
+						/>
+						{endDate ? (
+							<p className={formStyles.endDate}>
+								Дата окончания: <span>{formatDisplayDate(endDate)}</span>
 							</p>
-							<div className={formStyles.weekdaysList}>
-								{WEEKDAY_OPTIONS.map(day => {
-									const isActive = selectedDays.includes(day.value)
-									const isPreview = previewDays?.includes(day.value) ?? false
+						) : null}
+					</div>
 
-									return (
-										<button
-											key={day.value}
-											type='button'
-											className={[
-												formStyles.weekdayButton,
-												isActive ? formStyles.weekdayActive : '',
-												!isActive && isPreview ? formStyles.weekdayPreview : '',
-											]
-												.filter(Boolean)
-												.join(' ')}
-											aria-pressed={isActive}
-											onClick={() => toggleDay(day.value)}
-											onMouseEnter={() => setHoveredDay(day.value)}
-											onMouseLeave={() => setHoveredDay(null)}
-										>
-											{day.label}
-										</button>
-									)
-								})}
-							</div>
-						</div>
+					<div className={formStyles.weekdaysColumn}>
+						<span className={formStyles.columnLabel}>Выберите дни недели</span>
+						<p className={formStyles.columnHint}>Пн → Ср, Пт · Вт → Чт, Сб</p>
+						<div className={formStyles.weekdaysList}>
+							{WEEKDAY_OPTIONS.map(day => {
+								const isActive = selectedDays.includes(day.value)
+								const isPreview = previewDays?.includes(day.value) ?? false
 
-						<div className={formStyles.timeColumn}>
-							<TimePicker
-								label='Выберите время'
-								name='time'
-								value={time}
-								onChange={setTime}
-								hint='Шаг 15 минут'
-							/>
-						</div>
-
-						<div className={formStyles.durationColumn}>
-							<span className={formStyles.columnLabel}>
-								Выберите длительность курса
-							</span>
-							<p className={formStyles.columnHint}>От 1 до 12 месяцев</p>
-							<div className={formStyles.durationList}>
-								{DURATION_OPTIONS.map(months => {
-									const isActive = durationMonths === months
-
-									return (
-										<button
-											key={months}
-											type='button'
-											className={[
-												formStyles.durationButton,
-												isActive ? formStyles.durationActive : '',
-											]
-												.filter(Boolean)
-												.join(' ')}
-											aria-pressed={isActive}
-											onClick={() =>
-												setDurationMonths(prev =>
-													prev === months ? null : months,
-												)
-											}
-										>
-											{formatDurationLabel(months)}
-										</button>
-									)
-								})}
-							</div>
+								return (
+									<button
+										key={day.value}
+										type='button'
+										className={[
+											formStyles.weekdayButton,
+											isActive ? formStyles.weekdayActive : '',
+											!isActive && isPreview ? formStyles.weekdayPreview : '',
+										]
+											.filter(Boolean)
+											.join(' ')}
+										aria-pressed={isActive}
+										onClick={() => toggleDay(day.value)}
+										onMouseEnter={() => setHoveredDay(day.value)}
+										onMouseLeave={() => setHoveredDay(null)}
+									>
+										{day.label}
+									</button>
+								)
+							})}
 						</div>
 					</div>
 
-					<Select
-						label='Ментор'
-						name='mentor'
-						placeholder='Выберите ментора'
-						value={mentorId}
-						onChange={setMentorId}
-						options={[]}
-						hint='Пока список менторов пуст'
-					/>
-					<Select
-						label='Саппорт'
-						name='support'
-						placeholder='Выберите саппорта'
-						value={supportId}
-						onChange={setSupportId}
-						options={[]}
-						hint='Пока список саппортов пуст'
-					/>
+					<div className={formStyles.timeColumn}>
+						<TimePicker
+							label='Выберите время'
+							name='time'
+							value={time}
+							onChange={setTime}
+							hint='Шаг 15 минут'
+						/>
+					</div>
 
-					{formError ? <p className={styles.formError}>{formError}</p> : null}
-				</div>
-			) : (
-				<div className={styles.infoCard}>
-					<h1>{group.name}</h1>
-					<div className={styles.codeRow}>
-						<div>
-							<p className={styles.codeLabel}>Код группы</p>
-							<p className={styles.codeValue}>{group.code}</p>
+					<div className={formStyles.durationColumn}>
+						<span className={formStyles.columnLabel}>
+							Выберите длительность курса
+						</span>
+						<p className={formStyles.columnHint}>От 1 до 12 месяцев</p>
+						<div className={formStyles.durationList}>
+							{DURATION_OPTIONS.map(months => {
+								const isActive = durationMonths === months
+
+								return (
+									<button
+										key={months}
+										type='button'
+										className={[
+											formStyles.durationButton,
+											isActive ? formStyles.durationActive : '',
+										]
+											.filter(Boolean)
+											.join(' ')}
+										aria-pressed={isActive}
+										onClick={() =>
+											setDurationMonths(prev =>
+												prev === months ? null : months,
+											)
+										}
+									>
+										{formatDurationLabel(months)}
+									</button>
+								)
+							})}
 						</div>
-						<Button variant='secondary' type='button' onClick={handleCopyCode}>
-							{codeCopied ? 'Скопировано' : 'Копировать'}
-						</Button>
-					</div>
-					<p>Статус: {getStatusLabel(group.status)}</p>
-					<p>
-						Даты: {formatDisplayDate(group.dates.start)} —{' '}
-						{formatDisplayDate(group.dates.end)}
-					</p>
-					<p>
-						Расписание: {group.schedule.days.join(', ')} · {group.schedule.time}
-					</p>
-					<p>Уроков за курс: {group.plannedLessonsCount}</p>
-					<p>Ментор: {group.mentor.name}</p>
-					<p>Саппорт: {group.support.name}</p>
-					<div className={styles.progressWrap}>
-						<ProgressBar value={courseProgress} label='Прогресс курса' />
 					</div>
 				</div>
-			)}
 
-			<div className={styles.studentsBlock}>
-				<div className={styles.studentsHeader}>
-					<h2 className={styles.studentsTitle}>Студенты</h2>
-					<span className={styles.studentsCount}>{students.length}</span>
-				</div>
+				<Select
+					label='Ментор'
+					name='mentor'
+					placeholder='Выберите ментора'
+					value={mentorId}
+					onChange={setMentorId}
+					options={[]}
+					hint='Пока список менторов пуст'
+				/>
+				<Select
+					label='Саппорт'
+					name='support'
+					placeholder='Выберите саппорта'
+					value={supportId}
+					onChange={setSupportId}
+					options={[]}
+					hint='Пока список саппортов пуст'
+				/>
 
-				<ul className={styles.studentsList}>
-					{students.map(student => (
-						<li key={student.id}>
-							{isEditing ? (
-								<StudentCard student={student} groupName={group.name} />
-							) : (
-								<Link
-									href={`/manager/students/${student.id}`}
-									className={styles.cardLink}
-								>
-									<StudentCard student={student} groupName={group.name} />
-								</Link>
-							)}
-						</li>
-					))}
-				</ul>
+				{formError ? <p className={styles.formError}>{formError}</p> : null}
 			</div>
 
 			<div className={styles.actions}>
-				{isEditing ? (
-					<>
-						<Button
-							variant='secondary'
-							onClick={handleCancelEdit}
-							disabled={isSubmitting}
-						>
-							Отменить
-						</Button>
-						<Button onClick={handleSave} disabled={isSubmitting}>
-							{isSubmitting ? 'Сохранение…' : 'Сохранить'}
-						</Button>
-					</>
-				) : (
-					<>
-						<Button onClick={() => setIsEditing(true)}>Редактировать</Button>
-						<DeleteButton
-							onClick={() => {
-								setDeleteError('')
-								setIsDeleteOpen(true)
-							}}
-							disabled={isPending}
-						/>
-					</>
-				)}
+				<Button
+					variant='secondary'
+					onClick={handleCancelEdit}
+					disabled={isSubmitting}
+				>
+					Отменить
+				</Button>
+				<Button onClick={handleSave} disabled={isSubmitting}>
+					{isSubmitting ? 'Сохранение…' : 'Сохранить'}
+				</Button>
 			</div>
-
-			<Modal
-				open={isDeleteOpen}
-				onClose={() => {
-					if (!isPending) setIsDeleteOpen(false)
-				}}
-				title='Удалить группу?'
-			>
-				<p className={styles.modalText}>
-					Вы точно хотите удалить группу «{group.name}»? Это действие нельзя
-					отменить.
-				</p>
-				{deleteError ? <p className={styles.formError}>{deleteError}</p> : null}
-				<div className={styles.modalActions}>
-					<Button
-						variant='secondary'
-						onClick={() => setIsDeleteOpen(false)}
-						disabled={isPending}
-					>
-						Отмена
-					</Button>
-					<DeleteButton onClick={handleDelete} disabled={isPending}>
-						{isPending ? 'Удаление…' : 'Удалить'}
-					</DeleteButton>
-				</div>
-			</Modal>
 		</section>
 	)
 }

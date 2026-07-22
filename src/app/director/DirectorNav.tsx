@@ -32,6 +32,11 @@ const NAV_ITEMS = [
 		match: (path: string) => path.startsWith('/director/calendar'),
 	},
 	{
+		href: '/director/reports',
+		label: 'Отчёты',
+		match: (path: string) => path.startsWith('/director/reports'),
+	},
+	{
 		href: '/director/settings',
 		label: 'Настройки',
 		match: (path: string) => path.startsWith('/director/settings'),

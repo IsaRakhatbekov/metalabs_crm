@@ -6,7 +6,7 @@
 }
 
 .label {
-	font-size: 13px;
+	font-size: 15px;
 	font-weight: 600;
 	color: var(--color-text-secondary);
 }
@@ -19,6 +19,7 @@
 	background: var(--color-surface);
 	color: var(--color-text);
 	font: inherit;
+	font-size: 15px;
 	box-sizing: border-box;
 	box-shadow: var(--shadow-sm);
 	transition:
@@ -48,11 +49,11 @@
 }
 
 .error {
-	font-size: 12px;
+	font-size: 14px;
 	color: var(--color-danger);
 }
 
 .hint {
-	font-size: 12px;
+	font-size: 14px;
 	color: var(--color-text-muted);
 }

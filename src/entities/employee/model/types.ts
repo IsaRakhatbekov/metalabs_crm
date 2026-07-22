@@ -1,3 +1,5 @@
+import type { GroupStatus } from '@/entities/group'
+
 export type EmployeeRole = 'mentor' | 'support'
 
 export type EmployeeStatus = 'active' | 'archived'
@@ -21,6 +23,6 @@ export type EmployeeGroupInfo = {
 	id: string
 	name: string
 	time: string
-	status: 'planned' | 'active' | 'completed' | 'archived'
+	status: GroupStatus
 	progress: number
 }

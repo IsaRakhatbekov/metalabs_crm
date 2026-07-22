@@ -1,6 +1,6 @@
 /** Календарь директора: уроки всех групп, старты потоков и плановые оплаты. */
 
-import Link from 'next/link'
+import { Suspense } from 'react'
 import {
 	CalendarMonth,
 	getCalendar,
@@ -13,6 +13,7 @@ import {
 import { getGroups } from '@/entities/group'
 import { getPayments } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
+import { DirectorCalendarLayers } from './DirectorCalendarLayers'
 import styles from './page.module.scss'
 
 type DirectorCalendarPageProps = {
@@ -69,7 +70,7 @@ function resolveDateParts(params: {
 	return { year, month, date }
 }
 
-/** По умолчанию только уроки; оплаты включаются кнопкой. */
+/** По умолчанию только уроки; оплаты включаются чекбоксом. */
 function resolveLayers(layersParam?: string): CalendarLayers {
 	if (!layersParam?.trim()) {
 		return { lessons: true, payments: false, param: 'lessons' }
@@ -89,37 +90,11 @@ function resolveLayers(layersParam?: string): CalendarLayers {
 		return { lessons: true, payments: false, param: 'lessons' }
 	}
 
-	const param = [
-		lessons ? 'lessons' : null,
-		payments ? 'payments' : null,
-	]
+	const param = [lessons ? 'lessons' : null, payments ? 'payments' : null]
 		.filter(Boolean)
 		.join(',')
 
 	return { lessons, payments, param }
-}
-
-function buildLayersParam(lessons: boolean, payments: boolean): string {
-	return [lessons ? 'lessons' : null, payments ? 'payments' : null]
-		.filter(Boolean)
-		.join(',')
-}
-
-function buildPageHref(state: {
-	view: CalendarViewMode
-	year: number
-	month: number
-	date: string
-	layers: string
-}): string {
-	const params = new URLSearchParams({
-		view: state.view,
-		year: String(state.year),
-		month: String(state.month),
-		date: state.date,
-		layers: state.layers,
-	})
-	return `/director/calendar?${params.toString()}`
 }
 
 export default async function DirectorCalendarPage({
@@ -165,32 +140,6 @@ export default async function DirectorCalendarPage({
 		payments: calendarPayments,
 	})
 
-	const currentQuery = {
-		view: mode,
-		year,
-		month,
-		date,
-		layers: layers.param,
-	}
-
-	const lessonsNext = (() => {
-		const nextLessons = !layers.lessons
-		const nextPayments = layers.payments
-		if (!nextLessons && !nextPayments) {
-			return buildLayersParam(false, true)
-		}
-		return buildLayersParam(nextLessons, nextPayments)
-	})()
-
-	const paymentsNext = (() => {
-		const nextLessons = layers.lessons
-		const nextPayments = !layers.payments
-		if (!nextLessons && !nextPayments) {
-			return buildLayersParam(true, false)
-		}
-		return buildLayersParam(nextLessons, nextPayments)
-	})()
-
 	return (
 		<div className={styles.page}>
 			<header className={styles.header}>
@@ -199,35 +148,6 @@ export default async function DirectorCalendarPage({
 					<p className={styles.subtitle}>
 						Уроки всех групп, старты потоков и даты оплаты
 					</p>
-				</div>
-
-				<div className={styles.layerSwitch} role='group' aria-label='Слои календаря'>
-					<Link
-						href={buildPageHref({ ...currentQuery, layers: lessonsNext })}
-						scroll={false}
-						className={[
-							styles.layerLink,
-							layers.lessons ? styles.layerLinkActive : '',
-						]
-							.filter(Boolean)
-							.join(' ')}
-						aria-pressed={layers.lessons}
-					>
-						Уроки
-					</Link>
-					<Link
-						href={buildPageHref({ ...currentQuery, layers: paymentsNext })}
-						scroll={false}
-						className={[
-							styles.layerLink,
-							layers.payments ? styles.layerLinkActive : '',
-						]
-							.filter(Boolean)
-							.join(' ')}
-						aria-pressed={layers.payments}
-					>
-						Оплаты
-					</Link>
 				</div>
 			</header>
 
@@ -242,6 +162,11 @@ export default async function DirectorCalendarPage({
 				showPayments={layers.payments}
 				queryExtras={{ layers: layers.param }}
 				studentProfileBasePath='/director/students'
+				toolbarEnd={
+					<Suspense fallback={null}>
+						<DirectorCalendarLayers />
+					</Suspense>
+				}
 			/>
 		</div>
 	)

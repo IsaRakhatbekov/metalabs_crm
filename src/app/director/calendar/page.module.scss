@@ -25,33 +25,3 @@
 	font-size: 14px;
 	color: var(--color-text-secondary);
 }
-
-.layerSwitch {
-	display: inline-flex;
-	padding: 4px;
-	border-radius: var(--radius-pill);
-	background: var(--color-surface-muted);
-	border: 1px solid var(--color-border);
-}
-
-.layerLink {
-	padding: 8px 14px;
-	border-radius: var(--radius-pill);
-	font-size: 14px;
-	font-weight: 600;
-	color: var(--color-text-secondary);
-	text-decoration: none;
-	transition:
-		background 0.15s ease,
-		color 0.15s ease;
-
-	&:hover {
-		color: var(--color-text);
-	}
-}
-
-.layerLinkActive {
-	background: var(--color-surface);
-	color: var(--color-text);
-	box-shadow: var(--shadow-sm);
-}

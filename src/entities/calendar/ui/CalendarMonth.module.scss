@@ -163,9 +163,15 @@
 	letter-spacing: -0.02em;
 }
 
-.toolbarSpacer {
+.toolbarEnd {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	min-width: 0;
+
 	@media (max-width: 720px) {
-		display: none;
+		justify-content: flex-start;
+		width: 100%;
 	}
 }
 
@@ -391,7 +397,7 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	text-decoration: none;
-	cursor: default;
+	cursor: pointer;
 }
 
 .paymentCursorPopover {

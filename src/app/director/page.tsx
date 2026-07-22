@@ -35,7 +35,7 @@ import styles from './page.module.scss'
 /** ДЗ на проверке дольше этого числа дней попадает в блок контроля. */
 const REVIEW_ALERT_DAYS = 2
 
-const GROUP_STATUS_LABEL: Record<GroupStatus, string> = {
+const GROUP_STATUS_SUMMARY_LABEL: Record<GroupStatus, string> = {
 	planned: 'Запланированы',
 	active: 'Активные',
 	completed: 'Завершены',
@@ -469,7 +469,7 @@ export default async function DirectorPage() {
 			<DirectorSchoolCharts
 				groupStatus={groupStatusOrder.map(status => ({
 					key: status,
-					label: GROUP_STATUS_LABEL[status],
+					label: GROUP_STATUS_SUMMARY_LABEL[status],
 					value: groupStatusCounts[status] ?? 0,
 				}))}
 				studentStatus={(

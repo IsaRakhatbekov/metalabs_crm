@@ -50,6 +50,8 @@ type CalendarMonthProps = {
 	queryExtras?: Record<string, string>
 	/** Базовый путь профиля студента — для ссылки в карточке оплаты. */
 	studentProfileBasePath?: string
+	/** Слот справа в тулбаре (после стрелок навигации). */
+	toolbarEnd?: ReactNode
 }
 
 type DayItem = {
@@ -206,6 +208,7 @@ export function CalendarMonth({
 	showPayments = true,
 	queryExtras,
 	studentProfileBasePath,
+	toolbarEnd,
 }: CalendarMonthProps) {
 	const today = toTodayValue()
 	const todayDate = new Date()
@@ -396,7 +399,9 @@ export function CalendarMonth({
 					</Link>
 				</div>
 
-				<div className={styles.toolbarSpacer} aria-hidden />
+				<div className={styles.toolbarEnd}>
+					{toolbarEnd ?? null}
+				</div>
 			</div>
 
 			{mode === 'year' ? (

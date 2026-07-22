@@ -28,6 +28,12 @@
 	}
 }
 
+.statusRow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
 .codeRow {
 	display: flex;
 	align-items: center;

@@ -22,6 +22,11 @@ const NAV_ITEMS = [
 		match: (path: string) => path.startsWith('/manager/employees'),
 	},
 	{
+		href: '/manager/payments',
+		label: 'Оплаты',
+		match: (path: string) => path.startsWith('/manager/payments'),
+	},
+	{
 		href: '/manager/calendar',
 		label: 'Календарь',
 		match: (path: string) => path.startsWith('/manager/calendar'),

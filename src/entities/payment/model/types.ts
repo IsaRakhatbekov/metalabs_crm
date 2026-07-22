@@ -22,9 +22,10 @@ export type PaymentRecord = {
 
 /**
  * Платёжный профиль одного студента.
- * amount и paymentDay редактирует директор/менеджер отдельно для каждого.
- * nextPlannedDate — ближайшая дата (можно перенести разово).
+ * amount и paymentDay — правило на все следующие месяцы (правит директор/менеджер).
+ * nextPlannedDate — ближайшая дата (разовый перенос или пересчёт при смене paymentDay).
  * status пересчитывается при отметке оплаты / смене даты.
+ * history — прошлые факты, при смене amount/paymentDay не меняется.
  */
 export type PaymentFull = {
 	id: string

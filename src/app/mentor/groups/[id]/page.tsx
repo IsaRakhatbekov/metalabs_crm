@@ -1,44 +1,22 @@
 /** Деталка своей группы для кабинета ментора. */
 
 import { notFound } from 'next/navigation'
-import { getGroupById, type GroupStatus } from '@/entities/group'
+import {
+	buildGroupStudentRows,
+	calcGroupStats,
+	getGroupById,
+	GroupDetailView,
+} from '@/entities/group'
 import { getHomeworksByGroupId } from '@/entities/homework'
 import {
 	calcGroupCourseProgress,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
 import { getStudents } from '@/entities/student'
-import { BackLink } from '@/shared/ui/BackLink'
-import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { GroupLessonsClient } from './GroupLessonsClient'
-import { GroupStudentsBlock } from './GroupStudentsBlock'
-import styles from './page.module.scss'
 
 /** Пока нет авторизации — фиксированный ментор из моков. */
 const CURRENT_MENTOR_ID = 'user-m1'
-
-const STATUS_LABEL: Record<GroupStatus, string> = {
-	planned: 'Запланирована',
-	active: 'Активна',
-	completed: 'Завершена',
-	archived: 'Архив',
-}
-
-const DAY_LABEL: Record<string, string> = {
-	mon: 'Пн',
-	tue: 'Вт',
-	wed: 'Ср',
-	thu: 'Чт',
-	fri: 'Пт',
-	sat: 'Сб',
-	sun: 'Вс',
-}
-
-function formatDisplayDate(value: string): string {
-	const [year, month, day] = value.split('-')
-	if (!year || !month || !day) return value
-	return `${day}.${month}.${year}`
-}
 
 function parseScheduleTime(time: string): { start: string; end: string } {
 	const [start = '', end = ''] = time.split('-')
@@ -69,10 +47,8 @@ export default async function MentorGroupDetailsPage({
 		group.plannedLessonsCount,
 		lessons,
 	)
-
-	const scheduleDays = group.schedule.days
-		.map(day => DAY_LABEL[day] ?? day)
-		.join(', ')
+	const stats = calcGroupStats(students, lessons, homeworks)
+	const studentRows = buildGroupStudentRows(students, lessons, homeworks)
 
 	const { start: defaultTimeStart, end: defaultTimeEnd } = parseScheduleTime(
 		group.schedule.time,
@@ -90,42 +66,24 @@ export default async function MentorGroupDetailsPage({
 	}
 
 	return (
-		<section className={styles.section}>
-			<BackLink href='/mentor/groups'>К списку групп</BackLink>
-
-			<div className={styles.infoCard}>
-				<h1>{group.name}</h1>
-				<div className={styles.codeRow}>
-					<div>
-						<p className={styles.codeLabel}>Код группы</p>
-						<p className={styles.codeValue}>{group.code}</p>
-					</div>
-				</div>
-				<p>Статус: {STATUS_LABEL[group.status]}</p>
-				<p>
-					Даты: {formatDisplayDate(group.dates.start)} —{' '}
-					{formatDisplayDate(group.dates.end)}
-				</p>
-				<p>
-					Расписание: {scheduleDays} · {group.schedule.time}
-				</p>
-				<p>Уроков за курс: {group.plannedLessonsCount}</p>
-				<p>Ментор: {group.mentor.name}</p>
-				<p>Саппорт: {group.support.name}</p>
-				<div className={styles.progressWrap}>
-					<ProgressBar value={courseProgress} label='Прогресс курса' />
-				</div>
-			</div>
-
-			<GroupLessonsClient
-				groupId={group.id}
-				defaultTimeStart={defaultTimeStart}
-				defaultTimeEnd={defaultTimeEnd}
-				initialLessons={lessons}
-				onReviewByLessonId={onReviewByLessonId}
-			/>
-
-			<GroupStudentsBlock groupName={group.name} students={students} />
-		</section>
+		<GroupDetailView
+			group={group}
+			studentsCount={students.length}
+			courseProgress={courseProgress}
+			backHref='/mentor/groups'
+			studentsBasePath='/mentor/students'
+			monthLabel={stats.monthLabel}
+			monthPoints={stats.monthLessonSeries}
+			studentRows={studentRows}
+			betweenChartsAndStudents={
+				<GroupLessonsClient
+					groupId={group.id}
+					defaultTimeStart={defaultTimeStart}
+					defaultTimeEnd={defaultTimeEnd}
+					initialLessons={lessons}
+					onReviewByLessonId={onReviewByLessonId}
+				/>
+			}
+		/>
 	)
 }

@@ -1,15 +1,27 @@
 /**
  * API оплаты: моки или бэк.
  * Когда есть NEXT_PUBLIC_API_URL — все методы ходят на бэк.
+ *
  * Пути:
  *   GET    /payments
- *   GET    /payments?studentId=
+ *   GET    /payments?studentId=&status=
  *   GET    /payments/:id
  *   GET    /payments/by-student/:studentId
  *   POST   /payments
  *   PATCH  /payments/:id
  *   DELETE /payments/:id
  *   POST   /payments/:id/records  — зафиксировать факт оплаты
+ *
+ * Контракт PATCH /payments/:id (директор меняет сумму/день):
+ *   body: { amount?: number, paymentDay?: 1..28, nextPlannedDate?: YYYY-MM-DD, status?: ... }
+ *   если передан paymentDay без nextPlannedDate — бэк обязан пересчитать
+ *   nextPlannedDate под новый день (и status от сегодня).
+ *   ответ: полный PaymentFull
+ *
+ * Контракт POST /payments/:id/records:
+ *   body: { amount, paidAt, method, recordedBy, note? }
+ *   пишет history, status=paid, двигает nextPlannedDate на след. месяц по paymentDay
+ *   ответ: полный PaymentFull
  */
 
 import type {
@@ -50,6 +62,33 @@ function advancePlannedDate(fromDate: string, paymentDay: number): string {
 
 	const day = Math.min(Math.max(paymentDay, 1), 28)
 	return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+/**
+ * Ставит paymentDay в год-месяц baseDate.
+ * Если получившаяся дата уже в прошлом относительно сегодня — сдвигает на следующий месяц.
+ */
+function applyPaymentDayToSchedule(
+	baseDate: string,
+	paymentDay: number,
+): string {
+	const [yearRaw, monthRaw] = baseDate.split('-')
+	const year = Number(yearRaw)
+	const month = Number(monthRaw)
+	const day = Math.min(Math.max(paymentDay, 1), 28)
+
+	if (!Number.isInteger(year) || !Number.isInteger(month)) {
+		return baseDate
+	}
+
+	let next = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+	const today = todayValue()
+
+	if (next < today) {
+		next = advancePlannedDate(next, day)
+	}
+
+	return next
 }
 
 /**
@@ -229,12 +268,27 @@ export async function updatePayment(
 		input.paymentDay !== undefined
 			? Math.min(Math.max(input.paymentDay, 1), 28)
 			: previous.paymentDay
-	const nextPlannedDate = input.nextPlannedDate ?? previous.nextPlannedDate
+
+	const paymentDayChanged =
+		input.paymentDay !== undefined && paymentDay !== previous.paymentDay
+
+	let nextPlannedDate = previous.nextPlannedDate
+
+	if (input.nextPlannedDate !== undefined) {
+		nextPlannedDate = input.nextPlannedDate
+	} else if (paymentDayChanged) {
+		nextPlannedDate = applyPaymentDayToSchedule(
+			previous.nextPlannedDate,
+			paymentDay,
+		)
+	}
+
 	const statusHint = input.status ?? previous.status
 
 	const updated: PaymentFull = {
 		...previous,
 		...input,
+		amount: input.amount !== undefined ? input.amount : previous.amount,
 		paymentDay,
 		nextPlannedDate,
 		status: resolveStatus(nextPlannedDate, statusHint),

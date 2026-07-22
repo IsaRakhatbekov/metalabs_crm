@@ -3,14 +3,20 @@
 import { notFound } from 'next/navigation'
 import { getGroups } from '@/entities/group'
 import {
+	calcAdmissionIndicators,
+	getHomeworksByGroupId,
+} from '@/entities/homework'
+import {
 	calcGroupCourseProgress,
 	calcStudentAttendancePercent,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
+import { getPaymentByStudentId } from '@/entities/payment'
 import { getStudentById } from '@/entities/student'
 import { StudentProfile } from '@/app/manager/students/[id]/StudentProfile'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from '@/app/manager/students/[id]/page.module.scss'
+import { DirectorStudentPayment } from './DirectorStudentPayment'
 
 type DirectorStudentDetailsPageProps = {
 	params: Promise<{ id: string }>
@@ -26,9 +32,11 @@ export default async function DirectorStudentDetailsPage({
 		notFound()
 	}
 
-	const [groups, groupLessons] = await Promise.all([
+	const [groups, groupLessons, homeworks, payment] = await Promise.all([
 		getGroups(),
 		getLessonsByGroupId(student.groupId),
+		getHomeworksByGroupId(student.groupId),
+		getPaymentByStudentId(student.id),
 	])
 
 	const group = groups.find(item => item.id === student.groupId)
@@ -39,6 +47,11 @@ export default async function DirectorStudentDetailsPage({
 		student.id,
 		groupLessons,
 	)
+	const admission = calcAdmissionIndicators(
+		student.id,
+		attendancePercent,
+		homeworks,
+	)
 
 	const groupOptions = groups.map(item => ({
 		id: item.id,
@@ -47,14 +60,19 @@ export default async function DirectorStudentDetailsPage({
 
 	return (
 		<section className={styles.section}>
-			<BackLink href='/director'>К обзору</BackLink>
+			<BackLink href='/director/students'>К студентам</BackLink>
 			<StudentProfile
 				student={student}
 				groups={groupOptions}
 				courseProgress={courseProgress}
 				attendancePercent={attendancePercent}
-				groupBasePath={null}
-				studentsListPath='/director'
+				homeworkPercent={admission.homeworkPercent}
+				examPercent={admission.examPercent}
+				groupBasePath='/director/groups'
+				studentsListPath='/director/students'
+				afterHero={
+					payment ? <DirectorStudentPayment payment={payment} /> : null
+				}
 			/>
 		</section>
 	)

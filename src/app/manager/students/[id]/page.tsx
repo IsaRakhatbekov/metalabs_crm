@@ -3,12 +3,18 @@
 import { notFound } from 'next/navigation'
 import { getGroups } from '@/entities/group'
 import {
+	calcAdmissionIndicators,
+	getHomeworksByGroupId,
+} from '@/entities/homework'
+import {
 	calcGroupCourseProgress,
 	calcStudentAttendancePercent,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
+import { getPaymentByStudentId } from '@/entities/payment'
 import { getStudentById } from '@/entities/student'
 import { BackLink } from '@/shared/ui/BackLink'
+import { ManagerStudentPayment } from './ManagerStudentPayment'
 import { StudentProfile } from './StudentProfile'
 import styles from './page.module.scss'
 
@@ -26,9 +32,11 @@ export default async function ManagerStudentDetailsPage({
 		notFound()
 	}
 
-	const [groups, groupLessons] = await Promise.all([
+	const [groups, groupLessons, homeworks, payment] = await Promise.all([
 		getGroups(),
 		getLessonsByGroupId(student.groupId),
+		getHomeworksByGroupId(student.groupId),
+		getPaymentByStudentId(student.id),
 	])
 
 	const group = groups.find(item => item.id === student.groupId)
@@ -38,6 +46,11 @@ export default async function ManagerStudentDetailsPage({
 	const attendancePercent = calcStudentAttendancePercent(
 		student.id,
 		groupLessons,
+	)
+	const admission = calcAdmissionIndicators(
+		student.id,
+		attendancePercent,
+		homeworks,
 	)
 
 	const groupOptions = groups.map(item => ({
@@ -53,7 +66,10 @@ export default async function ManagerStudentDetailsPage({
 				groups={groupOptions}
 				courseProgress={courseProgress}
 				attendancePercent={attendancePercent}
+				homeworkPercent={admission.homeworkPercent}
+				examPercent={admission.examPercent}
 			/>
+			{payment ? <ManagerStudentPayment payment={payment} /> : null}
 		</section>
 	)
 }

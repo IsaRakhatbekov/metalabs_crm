@@ -1,18 +1,11 @@
 /** Все группы саппорта — вход в отметку посещаемости за любую дату. */
 
 import Link from 'next/link'
-import { getGroups, type GroupStatus } from '@/entities/group'
+import { getGroups, GroupStatusBadge } from '@/entities/group'
 import styles from './page.module.scss'
 
 /** Пока нет авторизации — фиксированный саппорт из моков. */
 const CURRENT_SUPPORT_ID = 'user-s1'
-
-const STATUS_LABEL: Record<GroupStatus, string> = {
-	planned: 'Запланирована',
-	active: 'Активна',
-	completed: 'Завершена',
-	archived: 'Архив',
-}
 
 const DAY_LABEL: Record<string, string> = {
 	mon: 'Пн',
@@ -49,9 +42,7 @@ export default async function SupportAttendancePage() {
 									className={styles.cardLink}
 								>
 									<article className={styles.card}>
-										<p className={styles.time}>
-											{STATUS_LABEL[group.status]}
-										</p>
+										<GroupStatusBadge status={group.status} />
 										<h2 className={styles.groupName}>{group.name}</h2>
 										<p className={styles.topic}>
 											{scheduleDays} · {group.schedule.time}

@@ -18,6 +18,14 @@ export {
 	isStudentActiveOn,
 } from './model/calcStudentEnrollmentSeries'
 
+export type {
+	StudentsDashboard,
+	StudentsDashboardSummaryItem,
+	StudentsDebtorRow,
+	StudentsRiskRow,
+} from './model/buildStudentsDashboard'
+export { buildStudentsDashboard } from './model/buildStudentsDashboard'
+
 export {
 	createStudent,
 	deleteStudent,
@@ -30,3 +38,6 @@ export { deleteStudentAction } from './api/deleteStudentAction'
 export { updateStudentAction } from './api/updateStudentAction'
 export { studentsMock } from './api/mocks'
 export { StudentCard } from './ui/StudentCard'
+export { StudentsDebtorsTable } from './ui/StudentsDebtorsTable'
+export { StudentsOverview } from './ui/StudentsOverview'
+export { StudentsRiskTable } from './ui/StudentsRiskTable'

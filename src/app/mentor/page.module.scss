@@ -514,6 +514,13 @@
 	}
 }
 
+.groupStatusMeta {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+}
+
 .summaryAttention {
 	margin-top: 18px;
 	padding-top: 16px;

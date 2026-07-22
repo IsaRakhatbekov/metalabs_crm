@@ -1,5 +1,6 @@
 /** Карточка сотрудника с группами и прогрессом курса. */
 
+import { GroupStatusBadge } from '@/entities/group'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import type { EmployeeFull, EmployeeGroupInfo } from '../model/types'
 import styles from './EmployeeCard.module.scss'
@@ -12,13 +13,6 @@ const roleLabel = {
 const employeeStatusLabel = {
 	active: 'Активен',
 	archived: 'В архиве',
-} as const
-
-const groupStatusLabel = {
-	planned: 'Запланирована',
-	active: 'Активна',
-	completed: 'Завершена',
-	archived: 'Архив',
 } as const
 
 type EmployeeCardProps = {
@@ -78,7 +72,7 @@ export function EmployeeCard({ employee, groups = [] }: EmployeeCardProps) {
 									<span className={styles.groupName}>{group.name}</span>
 									<span className={styles.groupTime}>{group.time}</span>
 									<span className={styles.groupStatus}>
-										{groupStatusLabel[group.status]}
+										<GroupStatusBadge status={group.status} />
 									</span>
 								</div>
 								<ProgressBar value={group.progress} label='Прогресс курса' />

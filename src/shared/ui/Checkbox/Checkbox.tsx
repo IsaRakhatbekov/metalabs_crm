@@ -3,7 +3,7 @@ import styles from './Checkbox.module.scss'
 type CheckboxProps = {
 	checked: boolean
 	label: string
-	/** Цвет заливки в состоянии checked */
+	/** Цвет иконки в состоянии checked */
 	color?: string
 	onCheckedChange: (checked: boolean) => void
 	className?: string
@@ -11,6 +11,20 @@ type CheckboxProps = {
 	React.ButtonHTMLAttributes<HTMLButtonElement>,
 	'onChange' | 'type' | 'children'
 >
+
+function CheckedIcon({ color }: { color: string }) {
+	return (
+		<svg
+			className={styles.icon}
+			viewBox='0 0 16 16'
+			xmlns='http://www.w3.org/2000/svg'
+			fill={color}
+			aria-hidden
+		>
+			<path d='m 3 0 c -1.644531 0 -3 1.355469 -3 3 v 10 c 0 1.644531 1.355469 3 3 3 h 10 c 1.644531 0 3 -1.355469 3 -3 v -10 c 0 -1.644531 -1.355469 -3 -3 -3 z m 0 2 h 10 c 0.421875 0 0.765625 0.234375 0.917969 0.585938 l -0.667969 0.757812 l -6.296875 7.195312 l -2.246094 -2.246093 c -0.390625 -0.390625 -1.023437 -0.390625 -1.414062 0 s -0.390625 1.027343 0 1.417969 l 3 3 c 0.410156 0.40625 1.078125 0.386718 1.460937 -0.050782 l 6.246094 -7.136718 v 7.476562 c 0 0.570312 -0.429688 1 -1 1 h -10 c -0.570312 0 -1 -0.429688 -1 -1 v -10 c 0 -0.570312 0.429688 -1 1 -1 z m 0 0' />
+		</svg>
+	)
+}
 
 export function Checkbox({
 	checked,
@@ -32,27 +46,11 @@ export function Checkbox({
 			onClick={() => onCheckedChange(!checked)}
 			{...props}
 		>
-			<span
-				className={styles.box}
-				style={
-					checked
-						? { background: color, borderColor: color }
-						: undefined
-				}
-				aria-hidden
-			>
-				{checked ? (
-					<svg width='10' height='10' viewBox='0 0 10 10' fill='none'>
-						<path
-							d='M2 5.2L4.2 7.4L8 2.8'
-							stroke='#fff'
-							strokeWidth='1.6'
-							strokeLinecap='round'
-							strokeLinejoin='round'
-						/>
-					</svg>
-				) : null}
-			</span>
+			{checked ? (
+				<CheckedIcon color={color} />
+			) : (
+				<span className={styles.boxEmpty} aria-hidden />
+			)}
 			<span className={styles.label}>{label}</span>
 		</button>
 	)
