@@ -318,153 +318,172 @@ export function GroupDetailsClient({
 		<section className={styles.section}>
 			<BackLink href='/manager/groups'>К списку групп</BackLink>
 
-			<div className={formStyles.createForm}>
-				<Input
-					label='Название'
-					name='name'
-					value={name}
-					onChange={event => setName(event.target.value)}
-				/>
-
-				<Select
-					label='Статус'
-					name='status'
-					value={status}
-					onChange={value => setStatus(value as GroupStatus)}
-					options={STATUS_OPTIONS}
-				/>
-
-				<div className={formStyles.scheduleRow}>
-					<div className={formStyles.calendarColumn}>
-						<DatePicker
-							label='Дата начала'
-							name='start'
-							value={startDate}
-							onChange={setStartDate}
-						/>
-						{endDate ? (
-							<p className={formStyles.endDate}>
-								Дата окончания: <span>{formatDisplayDate(endDate)}</span>
-							</p>
-						) : null}
-					</div>
-
-					<div className={formStyles.weekdaysColumn}>
-						<span className={formStyles.columnLabel}>Выберите дни недели</span>
-						<p className={formStyles.columnHint}>Пн → Ср, Пт · Вт → Чт, Сб</p>
-						<div className={formStyles.weekdaysList}>
-							{WEEKDAY_OPTIONS.map(day => {
-								const isActive = selectedDays.includes(day.value)
-								const isPreview = previewDays?.includes(day.value) ?? false
-
-								return (
-									<button
-										key={day.value}
-										type='button'
-										className={[
-											formStyles.weekdayButton,
-											isActive ? formStyles.weekdayActive : '',
-											!isActive && isPreview ? formStyles.weekdayPreview : '',
-										]
-											.filter(Boolean)
-											.join(' ')}
-										aria-pressed={isActive}
-										onClick={() => toggleDay(day.value)}
-										onMouseEnter={() => setHoveredDay(day.value)}
-										onMouseLeave={() => setHoveredDay(null)}
-									>
-										{day.label}
-									</button>
-								)
-							})}
-						</div>
-					</div>
-
-					<div className={formStyles.timeColumn}>
-						<TimePicker
-							label='Выберите время'
-							name='time'
-							value={time}
-							onChange={setTime}
-							hint='Шаг 15 минут'
-						/>
-					</div>
-
-					<div className={formStyles.durationColumn}>
-						<span className={formStyles.columnLabel}>
-							Выберите длительность курса
-						</span>
-						<p className={formStyles.columnHint}>От 1 до 12 месяцев</p>
-						<div className={formStyles.durationList}>
-							{DURATION_OPTIONS.map(months => {
-								const isActive = durationMonths === months
-
-								return (
-									<button
-										key={months}
-										type='button'
-										className={[
-											formStyles.durationButton,
-											isActive ? formStyles.durationActive : '',
-										]
-											.filter(Boolean)
-											.join(' ')}
-										aria-pressed={isActive}
-										onClick={() =>
-											setDurationMonths(prev =>
-												prev === months ? null : months,
-											)
-										}
-									>
-										{formatDurationLabel(months)}
-									</button>
-								)
-							})}
-						</div>
-					</div>
+			<div className={`${formStyles.createForm} ${formStyles.editForm}`}>
+				<div className={formStyles.formHeader}>
+					<h2 className={formStyles.formTitle}>Редактирование группы</h2>
+					<p className={formStyles.formSubtitle}>
+						Основные данные и расписание
+					</p>
 				</div>
 
-				<Select
-					label='Ментор'
-					name='mentor'
-					placeholder='Выберите ментора'
-					value={mentorId}
-					onChange={setMentorId}
-					options={mentorOptions}
-					hint={
-						mentorOptions.length === 0
-							? 'Пока список менторов пуст'
-							: undefined
-					}
-				/>
-				<Select
-					label='Саппорт'
-					name='support'
-					placeholder='Выберите саппорта'
-					value={supportId}
-					onChange={setSupportId}
-					options={supportOptions}
-					hint={
-						supportOptions.length === 0
-							? 'Пока список саппортов пуст'
-							: undefined
-					}
-				/>
+				<section className={formStyles.formSection}>
+					<h3 className={formStyles.formSectionTitle}>Основное</h3>
+					<div className={formStyles.basicsGrid}>
+						<Input
+							label='Название'
+							name='name'
+							value={name}
+							onChange={event => setName(event.target.value)}
+						/>
+						<Select
+							label='Статус'
+							name='status'
+							value={status}
+							onChange={value => setStatus(value as GroupStatus)}
+							options={STATUS_OPTIONS}
+						/>
+						<Select
+							label='Ментор'
+							name='mentor'
+							placeholder='Выберите ментора'
+							value={mentorId}
+							onChange={setMentorId}
+							options={mentorOptions}
+							hint={
+								mentorOptions.length === 0
+									? 'Пока список менторов пуст'
+									: undefined
+							}
+						/>
+						<Select
+							label='Саппорт'
+							name='support'
+							placeholder='Выберите саппорта'
+							value={supportId}
+							onChange={setSupportId}
+							options={supportOptions}
+							hint={
+								supportOptions.length === 0
+									? 'Пока список саппортов пуст'
+									: undefined
+							}
+						/>
+					</div>
+				</section>
+
+				<section className={formStyles.formSection}>
+					<h3 className={formStyles.formSectionTitle}>Расписание</h3>
+					<div className={formStyles.scheduleLayout}>
+						<div className={formStyles.calendarColumn}>
+							<DatePicker
+								label='Дата начала'
+								name='start'
+								value={startDate}
+								onChange={setStartDate}
+							/>
+							{endDate ? (
+								<p className={formStyles.endDate}>
+									Окончание: <span>{formatDisplayDate(endDate)}</span>
+								</p>
+							) : null}
+						</div>
+
+						<div className={formStyles.scheduleControls}>
+							<div className={formStyles.controlBlock}>
+								<span className={formStyles.columnLabel}>Дни недели</span>
+								<p className={formStyles.columnHint}>
+									Пн → Ср, Пт · Вт → Чт, Сб
+								</p>
+								<div className={formStyles.weekdaysList}>
+									{WEEKDAY_OPTIONS.map(day => {
+										const isActive = selectedDays.includes(day.value)
+										const isPreview = previewDays?.includes(day.value) ?? false
+
+										return (
+											<button
+												key={day.value}
+												type='button'
+												className={[
+													formStyles.weekdayButton,
+													isActive ? formStyles.weekdayActive : '',
+													!isActive && isPreview
+														? formStyles.weekdayPreview
+														: '',
+												]
+													.filter(Boolean)
+													.join(' ')}
+												aria-pressed={isActive}
+												onClick={() => toggleDay(day.value)}
+												onMouseEnter={() => setHoveredDay(day.value)}
+												onMouseLeave={() => setHoveredDay(null)}
+											>
+												{day.label}
+											</button>
+										)
+									})}
+								</div>
+							</div>
+
+							<div className={formStyles.controlBlock}>
+								<span className={formStyles.columnLabel}>
+									Длительность курса
+								</span>
+								<p className={formStyles.columnHint}>От 1 до 12 месяцев</p>
+								<div className={formStyles.durationList}>
+									{DURATION_OPTIONS.map(months => {
+										const isActive = durationMonths === months
+
+										return (
+											<button
+												key={months}
+												type='button'
+												className={[
+													formStyles.durationButton,
+													isActive ? formStyles.durationActive : '',
+												]
+													.filter(Boolean)
+													.join(' ')}
+												aria-pressed={isActive}
+												onClick={() =>
+													setDurationMonths(prev =>
+														prev === months ? null : months,
+													)
+												}
+											>
+												{formatDurationLabel(months)}
+											</button>
+										)
+									})}
+								</div>
+							</div>
+
+							<div className={formStyles.timeColumn}>
+								<TimePicker
+									label='Время занятия'
+									name='time'
+									value={time}
+									onChange={setTime}
+									hint='Шаг 15 минут'
+								/>
+							</div>
+						</div>
+					</div>
+				</section>
 
 				{formError ? <p className={styles.formError}>{formError}</p> : null}
-			</div>
 
-			<div className={styles.actions}>
-				<Button
-					variant='secondary'
-					onClick={handleCancelEdit}
-					disabled={isSubmitting}
-				>
-					Отменить
-				</Button>
-				<Button onClick={handleSave} disabled={isSubmitting}>
-					{isSubmitting ? 'Сохранение…' : 'Сохранить'}
-				</Button>
+				<div className={formStyles.formActions}>
+					<Button
+						variant='secondary'
+						onClick={handleCancelEdit}
+						disabled={isSubmitting}
+					>
+						Отменить
+					</Button>
+					<Button onClick={handleSave} disabled={isSubmitting}>
+						{isSubmitting ? 'Сохранение…' : 'Сохранить'}
+					</Button>
+				</div>
 			</div>
 		</section>
 	)

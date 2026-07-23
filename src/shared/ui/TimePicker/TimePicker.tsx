@@ -65,7 +65,9 @@ export function TimePicker({
 			{label ? (
 				<span className={styles.label} id={`${pickerId}-label`}>
 					{label}
-					{value ? <span className={styles.selectedValue}> · {value}</span> : null}
+					{value ? (
+						<span className={styles.selectedValue}> · {value}</span>
+					) : null}
 				</span>
 			) : null}
 
@@ -78,9 +80,9 @@ export function TimePicker({
 				role='group'
 				aria-labelledby={label ? `${pickerId}-label` : undefined}
 			>
-				<div className={styles.column}>
-					<span className={styles.columnTitle}>Часы</span>
-					<div className={styles.list}>
+				<div className={styles.block}>
+					<span className={styles.blockTitle}>Часы</span>
+					<div className={styles.hoursGrid}>
 						{hours.map(hour => (
 							<button
 								key={hour}
@@ -92,6 +94,7 @@ export function TimePicker({
 								]
 									.filter(Boolean)
 									.join(' ')}
+								aria-pressed={parsed?.hour === hour}
 								onClick={() => selectHour(hour)}
 							>
 								{hour}
@@ -100,13 +103,9 @@ export function TimePicker({
 					</div>
 				</div>
 
-				<div className={styles.divider} aria-hidden>
-					:
-				</div>
-
-				<div className={styles.column}>
-					<span className={styles.columnTitle}>Минуты</span>
-					<div className={styles.list}>
+				<div className={styles.block}>
+					<span className={styles.blockTitle}>Минуты</span>
+					<div className={styles.minutesGrid}>
 						{minutes.map(minute => (
 							<button
 								key={minute}
@@ -118,6 +117,7 @@ export function TimePicker({
 								]
 									.filter(Boolean)
 									.join(' ')}
+								aria-pressed={parsed?.minute === minute}
 								onClick={() => selectMinute(minute)}
 							>
 								{minute}
