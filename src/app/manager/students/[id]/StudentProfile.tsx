@@ -13,6 +13,8 @@ import {
 } from '@/entities/student'
 import { Button } from '@/shared/ui/Button'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
+import { IconLabel } from '@/shared/ui/IconLabel'
+import { EmailIcon, PhoneIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
 import { Select } from '@/shared/ui/Select'
@@ -320,8 +322,16 @@ export function StudentProfile({
 					<article className={styles.card}>
 						<h2 className={styles.cardTitle}>Контакты</h2>
 						<div className={styles.fieldsGrid}>
-							<Field label='Телефон'>{student.phone}</Field>
-							<Field label='Gmail'>{student.gmail}</Field>
+							<Field label='Телефон'>
+								<IconLabel icon={<PhoneIcon size={18} />}>
+									{student.phone}
+								</IconLabel>
+							</Field>
+							<Field label='Gmail'>
+								<IconLabel icon={<EmailIcon size={18} />}>
+									{student.gmail}
+								</IconLabel>
+							</Field>
 							<Field label='Логин'>{student.login}</Field>
 							<Field label='Группа'>
 								{groupBasePath ? (
@@ -342,7 +352,11 @@ export function StudentProfile({
 						<h2 className={styles.cardTitle}>Родители</h2>
 						<div className={styles.fieldsGrid}>
 							<Field label='Имя'>{student.parentContacts.name}</Field>
-							<Field label='Телефон'>{student.parentContacts.phone}</Field>
+							<Field label='Телефон'>
+								<IconLabel icon={<PhoneIcon size={18} />}>
+									{student.parentContacts.phone}
+								</IconLabel>
+							</Field>
 						</div>
 					</article>
 				</div>

@@ -1,4 +1,4 @@
-/** Сотрудники директора: кто в какой группе и когда. */
+/** Сотрудники директора: заявки + кто в какой группе. */
 
 import {
 	buildEmployeePairs,
@@ -8,13 +8,16 @@ import {
 } from '@/entities/employee'
 import { getGroups } from '@/entities/group'
 import { calcGroupCourseProgress, getLessons } from '@/entities/lesson'
+import { getStaffApplications } from '@/entities/staff-application'
+import { StaffApplicationsPanel } from '@/features/auth'
 import styles from './page.module.scss'
 
 export default async function DirectorEmployeesPage() {
-	const [employees, groups, lessons] = await Promise.all([
+	const [employees, groups, lessons, applications] = await Promise.all([
 		getEmployees(),
 		getGroups(),
 		getLessons(),
+		getStaffApplications('pending'),
 	])
 
 	const mentors = employees.filter(employee => employee.role === 'mentor')
@@ -40,6 +43,11 @@ export default async function DirectorEmployeesPage() {
 			<header className={styles.header}>
 				<h1 className={styles.title}>Сотрудники</h1>
 			</header>
+
+			<section className={styles.applications}>
+				<h2 className={styles.sectionTitle}>Заявки</h2>
+				<StaffApplicationsPanel applications={applications} />
+			</section>
 
 			<div className={styles.summaryGrid}>
 				<div className={styles.summaryCard}>

@@ -163,6 +163,8 @@
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 16px;
+	padding-bottom: 18px;
+	border-bottom: 1px solid var(--color-border);
 }
 
 .pageTitle {
@@ -189,11 +191,16 @@
 	gap: 16px;
 }
 
+.financeSection {
+	padding-top: 8px;
+}
+
 .sectionHead {
 	display: flex;
-	align-items: flex-end;
+	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
+	flex-wrap: wrap;
 }
 
 .sectionTitle {
@@ -204,13 +211,22 @@
 	color: var(--color-text);
 }
 
-.sectionMeta,
+.sectionMeta {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--color-text-secondary);
+	text-align: right;
+}
+
 .panelMeta {
-	margin: 6px 0 0;
-	font-size: 13px;
+	margin: 0;
+	font-size: 14px;
 	font-weight: 500;
 	line-height: 1.4;
 	color: var(--color-text-secondary);
+	text-align: right;
 }
 
 /* —— payment students table —— */
@@ -360,11 +376,11 @@
 	top: 0;
 	z-index: 1;
 	padding: 14px 18px;
-	background: #f8f9fb;
-	border-bottom: 1px solid #ededed;
+	background: var(--color-surface-muted);
+	border-bottom: 1px solid var(--color-border);
 	font-size: 13px;
-	font-weight: 600;
-	color: #667085;
+	font-weight: 700;
+	color: var(--color-text-secondary);
 	text-align: left;
 	white-space: nowrap;
 }

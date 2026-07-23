@@ -2,36 +2,59 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import type { ComponentType } from 'react'
+import {
+	CalendarIcon,
+	FolderIcon,
+	OverviewIcon,
+	PersonIcon,
+	type IconProps,
+} from '@/shared/ui/icons'
 import styles from './layout.module.scss'
 
-const NAV_ITEMS = [
-	{ href: '/support', label: 'Обзор', match: (path: string) => path === '/support' },
+type NavIcon = ComponentType<IconProps>
+
+const NAV_ITEMS: {
+	href: string
+	label: string
+	match: (path: string) => boolean
+	Icon?: NavIcon
+}[] = [
+	{
+		href: '/support',
+		label: 'Обзор',
+		match: path => path === '/support',
+		Icon: OverviewIcon,
+	},
 	{
 		href: '/support/groups',
 		label: 'Группы',
-		match: (path: string) => path.startsWith('/support/groups'),
+		match: path => path.startsWith('/support/groups'),
+		Icon: FolderIcon,
 	},
 	{
 		href: '/support/students',
 		label: 'Студенты',
-		match: (path: string) => path.startsWith('/support/students'),
+		match: path => path.startsWith('/support/students'),
+		Icon: PersonIcon,
 	},
 	{
 		href: '/support/attendance',
 		label: 'Посещаемость',
-		match: (path: string) => path.startsWith('/support/attendance'),
+		match: path => path.startsWith('/support/attendance'),
 	},
 	{
 		href: '/support/calendar',
 		label: 'Календарь',
-		match: (path: string) => path.startsWith('/support/calendar'),
+		match: path => path.startsWith('/support/calendar'),
+		Icon: CalendarIcon,
 	},
 	{
 		href: '/support/portfolio',
 		label: 'Портфолио',
-		match: (path: string) => path.startsWith('/support/portfolio'),
+		match: path => path.startsWith('/support/portfolio'),
 	},
-] as const
+]
 
 export function SupportNav() {
 	const pathname = usePathname()
@@ -40,6 +63,7 @@ export function SupportNav() {
 		<nav className={styles.nav}>
 			{NAV_ITEMS.map(item => {
 				const isActive = item.match(pathname)
+				const Icon = item.Icon
 
 				return (
 					<Link
@@ -50,6 +74,7 @@ export function SupportNav() {
 							.join(' ')}
 						aria-current={isActive ? 'page' : undefined}
 					>
+						{Icon ? <Icon size={18} className={styles.navIcon} /> : null}
 						{item.label}
 					</Link>
 				)

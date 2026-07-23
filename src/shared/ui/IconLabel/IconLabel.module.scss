@@ -1,0 +1,20 @@
+.root {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.icon {
+	display: inline-flex;
+	flex-shrink: 0;
+	color: inherit;
+	opacity: 0.85;
+	line-height: 0;
+}
+
+.text {
+	min-width: 0;
+	word-break: break-word;
+}

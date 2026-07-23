@@ -276,13 +276,10 @@ export function DirectorPaymentsCharts({
 	return (
 		<section className={styles.financeSection}>
 			<header className={styles.sectionHead}>
-				<div>
-					<h2 className={styles.sectionTitle}>Финансовый обзор</h2>
-					<p className={styles.sectionMeta}>
-						{monthLabel}
-						{incomePlan > 0 ? ` · собрано ${collectionPct}% плана` : ''}
-					</p>
-				</div>
+				<h2 className={styles.sectionTitle}>Финансовый обзор</h2>
+				<p className={styles.sectionMeta}>
+					{incomePlan > 0 ? `Собрано ${collectionPct}% плана` : monthLabel}
+				</p>
 			</header>
 
 			<div className={styles.metricGrid}>

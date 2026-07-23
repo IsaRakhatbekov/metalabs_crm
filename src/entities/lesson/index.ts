@@ -29,5 +29,14 @@ export { calcGroupCourseProgress } from './model/calcGroupCourseProgress'
 export { calcPlannedLessonsCount } from './model/calcPlannedLessonsCount'
 export { calcStudentAttendanceModes } from './model/calcStudentAttendanceModes'
 export { calcStudentAttendancePercent } from './model/calcStudentAttendancePercent'
+export {
+	buildTodayAttendanceQueue,
+	isLessonAttendanceMarked,
+} from './model/buildTodayAttendanceQueue'
+export type {
+	AttendanceQueueGroup,
+	TodayAttendanceItem,
+} from './model/buildTodayAttendanceQueue'
+export { AttendanceHub } from './ui/AttendanceHub'
 export { LessonCard } from './ui/LessonCard'
 export type { LessonCardHomeworkStatus } from './ui/LessonCard'

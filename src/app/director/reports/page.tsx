@@ -19,6 +19,11 @@ const REPORTS = [
 		title: 'Допуск на стажировку',
 		meta: 'Порог 95% · посещаемость, ДЗ, экзамены',
 	},
+	{
+		href: '/director/reports/finance',
+		title: 'Финансы за месяц',
+		meta: 'План, сбор, должники, динамика',
+	},
 ] as const
 
 export default function DirectorReportsPage() {

@@ -2,46 +2,73 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import type { ComponentType } from 'react'
+import {
+	CalendarIcon,
+	EmployeesIcon,
+	FolderIcon,
+	OverviewIcon,
+	PaymentIcon,
+	PersonIcon,
+	type IconProps,
+} from '@/shared/ui/icons'
 import styles from './layout.module.scss'
 
-const NAV_ITEMS = [
-	{ href: '/director', label: 'Обзор', match: (path: string) => path === '/director' },
+type NavIcon = ComponentType<IconProps>
+
+const NAV_ITEMS: {
+	href: string
+	label: string
+	match: (path: string) => boolean
+	Icon?: NavIcon
+}[] = [
+	{
+		href: '/director',
+		label: 'Обзор',
+		match: path => path === '/director',
+		Icon: OverviewIcon,
+	},
 	{
 		href: '/director/groups',
 		label: 'Группы',
-		match: (path: string) => path.startsWith('/director/groups'),
+		match: path => path.startsWith('/director/groups'),
+		Icon: FolderIcon,
 	},
 	{
 		href: '/director/students',
 		label: 'Студенты',
-		match: (path: string) => path.startsWith('/director/students'),
+		match: path => path.startsWith('/director/students'),
+		Icon: PersonIcon,
 	},
 	{
 		href: '/director/employees',
 		label: 'Сотрудники',
-		match: (path: string) => path.startsWith('/director/employees'),
+		match: path => path.startsWith('/director/employees'),
+		Icon: EmployeesIcon,
 	},
 	{
 		href: '/director/payments',
 		label: 'Оплаты',
-		match: (path: string) => path.startsWith('/director/payments'),
+		match: path => path.startsWith('/director/payments'),
+		Icon: PaymentIcon,
 	},
 	{
 		href: '/director/calendar',
 		label: 'Календарь',
-		match: (path: string) => path.startsWith('/director/calendar'),
+		match: path => path.startsWith('/director/calendar'),
+		Icon: CalendarIcon,
 	},
 	{
 		href: '/director/reports',
 		label: 'Отчёты',
-		match: (path: string) => path.startsWith('/director/reports'),
+		match: path => path.startsWith('/director/reports'),
 	},
 	{
 		href: '/director/settings',
 		label: 'Настройки',
-		match: (path: string) => path.startsWith('/director/settings'),
+		match: path => path.startsWith('/director/settings'),
 	},
-] as const
+]
 
 export function DirectorNav() {
 	const pathname = usePathname()
@@ -50,6 +77,7 @@ export function DirectorNav() {
 		<nav className={styles.nav}>
 			{NAV_ITEMS.map(item => {
 				const isActive = item.match(pathname)
+				const Icon = item.Icon
 
 				return (
 					<Link
@@ -60,6 +88,7 @@ export function DirectorNav() {
 							.join(' ')}
 						aria-current={isActive ? 'page' : undefined}
 					>
+						{Icon ? <Icon size={18} className={styles.navIcon} /> : null}
 						{item.label}
 					</Link>
 				)

@@ -14,6 +14,7 @@ import {
 } from '@/entities/lesson'
 import { getStudentById } from '@/entities/student'
 import type { StudentStatus } from '@/entities/student'
+import { EmailIcon, PhoneIcon } from '@/shared/ui/icons'
 import { StudentOverviewCharts } from './StudentOverviewCharts'
 import styles from './page.module.scss'
 
@@ -233,7 +234,7 @@ export default async function StudentPage() {
 						<ul className={styles.infoList}>
 							<li className={styles.infoItem}>
 								<span className={styles.infoIcon} aria-hidden>
-									Em
+									<EmailIcon size={18} />
 								</span>
 								<div>
 									<p className={styles.infoLabel}>Email</p>
@@ -242,7 +243,7 @@ export default async function StudentPage() {
 							</li>
 							<li className={styles.infoItem}>
 								<span className={styles.infoIcon} aria-hidden>
-									Ph
+									<PhoneIcon size={18} />
 								</span>
 								<div>
 									<p className={styles.infoLabel}>Телефон</p>
@@ -262,7 +263,7 @@ export default async function StudentPage() {
 							</li>
 							<li className={styles.infoItem}>
 								<span className={styles.infoIcon} aria-hidden>
-									Tp
+									<PhoneIcon size={18} />
 								</span>
 								<div>
 									<p className={styles.infoLabel}>Тел. родителя</p>

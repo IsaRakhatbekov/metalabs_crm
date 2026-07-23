@@ -2,36 +2,63 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import type { ComponentType } from 'react'
+import {
+	CalendarIcon,
+	EmployeesIcon,
+	FolderIcon,
+	OverviewIcon,
+	PaymentIcon,
+	PersonIcon,
+	type IconProps,
+} from '@/shared/ui/icons'
 import styles from './layout.module.scss'
 
-const NAV_ITEMS = [
-	{ href: '/manager', label: 'Обзор', match: (path: string) => path === '/manager' },
+type NavIcon = ComponentType<IconProps>
+
+const NAV_ITEMS: {
+	href: string
+	label: string
+	match: (path: string) => boolean
+	Icon: NavIcon
+}[] = [
+	{
+		href: '/manager',
+		label: 'Обзор',
+		match: path => path === '/manager',
+		Icon: OverviewIcon,
+	},
 	{
 		href: '/manager/groups',
 		label: 'Группы',
-		match: (path: string) => path.startsWith('/manager/groups'),
+		match: path => path.startsWith('/manager/groups'),
+		Icon: FolderIcon,
 	},
 	{
 		href: '/manager/students',
 		label: 'Студенты',
-		match: (path: string) => path.startsWith('/manager/students'),
+		match: path => path.startsWith('/manager/students'),
+		Icon: PersonIcon,
 	},
 	{
 		href: '/manager/employees',
 		label: 'Сотрудники',
-		match: (path: string) => path.startsWith('/manager/employees'),
+		match: path => path.startsWith('/manager/employees'),
+		Icon: EmployeesIcon,
 	},
 	{
 		href: '/manager/payments',
 		label: 'Оплаты',
-		match: (path: string) => path.startsWith('/manager/payments'),
+		match: path => path.startsWith('/manager/payments'),
+		Icon: PaymentIcon,
 	},
 	{
 		href: '/manager/calendar',
 		label: 'Календарь',
-		match: (path: string) => path.startsWith('/manager/calendar'),
+		match: path => path.startsWith('/manager/calendar'),
+		Icon: CalendarIcon,
 	},
-] as const
+]
 
 export function ManagerNav() {
 	const pathname = usePathname()
@@ -40,6 +67,7 @@ export function ManagerNav() {
 		<nav className={styles.nav}>
 			{NAV_ITEMS.map(item => {
 				const isActive = item.match(pathname)
+				const Icon = item.Icon
 
 				return (
 					<Link
@@ -50,6 +78,7 @@ export function ManagerNav() {
 							.join(' ')}
 						aria-current={isActive ? 'page' : undefined}
 					>
+						<Icon size={18} className={styles.navIcon} />
 						{item.label}
 					</Link>
 				)

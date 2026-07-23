@@ -1,3 +1,4 @@
+import { TrashIcon } from '@/shared/ui/icons'
 import styles from './DeleteButton.module.scss'
 
 type DeleteButtonProps = {
@@ -16,6 +17,7 @@ export function DeleteButton({
 			className={[styles.button, className].filter(Boolean).join(' ')}
 			{...props}
 		>
+			<TrashIcon size={16} className={styles.icon} />
 			{children}
 		</button>
 	)

@@ -1,0 +1,14 @@
+.mark {
+	display: block;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+	flex-shrink: 0;
+}
+
+.full {
+	display: block;
+	width: min(200px, 68vw);
+	height: auto;
+	object-fit: contain;
+}

@@ -1,0 +1,111 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	width: 100%;
+	max-width: 420px;
+	padding: 32px 28px;
+	border-radius: var(--radius-xl);
+	background: rgba(28, 25, 35, 0.78);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	box-shadow: var(--shadow-lg);
+	backdrop-filter: blur(16px);
+	color: #f5f3ff;
+}
+
+.title {
+	margin: 0 0 4px;
+	font-size: 26px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	color: #f5f3ff;
+}
+
+.tabs {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	padding: 4px;
+	border-radius: var(--radius-md);
+	background: rgba(255, 255, 255, 0.06);
+}
+
+.tab {
+	padding: 10px 12px;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: rgba(245, 243, 255, 0.55);
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:disabled {
+		cursor: not-allowed;
+		opacity: 0.6;
+	}
+}
+
+.tabActive {
+	background: rgba(255, 255, 255, 0.1);
+	color: #f5f3ff;
+	box-shadow: var(--shadow-sm);
+}
+
+.hint {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.4;
+	color: rgba(245, 243, 255, 0.6);
+}
+
+.error {
+	margin: 0;
+	font-size: 14px;
+	color: #f87171;
+}
+
+.success {
+	margin: 0;
+	font-size: 14px;
+	color: #34d399;
+}
+
+.submit {
+	width: 100%;
+	margin-top: 4px;
+}
+
+.footer {
+	margin: 4px 0 0;
+	text-align: center;
+	font-size: 14px;
+	color: rgba(245, 243, 255, 0.55);
+
+	a {
+		color: #c4b5fd;
+		font-weight: 600;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+}
+
+/* Тёмные поля на auth-экране */
+.form :global(label span),
+.form :global(.label) {
+	color: rgba(245, 243, 255, 0.75);
+}
+
+.form :global(input),
+.form :global(button[aria-haspopup='listbox']) {
+	background: rgba(15, 12, 20, 0.65) !important;
+	border-color: rgba(255, 255, 255, 0.12) !important;
+	color: #f5f3ff !important;
+}
+
+.form :global(input::placeholder) {
+	color: rgba(245, 243, 255, 0.35);
+}

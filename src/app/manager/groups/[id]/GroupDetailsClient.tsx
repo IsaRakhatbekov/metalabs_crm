@@ -5,11 +5,16 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import {
+	findEmployeeOptionLabel,
+	type EmployeeSelectOption,
+} from '@/entities/employee'
+import {
 	GROUP_STATUS_OPTIONS,
 	GroupDetailView,
 	calcGroupEndDate,
 	deleteGroupAction,
 	type GroupFull,
+	type GroupMember,
 	type GroupMonthLessonPoint,
 	type GroupStatus,
 	type GroupStudentRow,
@@ -46,6 +51,22 @@ const WEEKDAY_PATTERNS: Record<string, string[]> = {
 
 const STATUS_OPTIONS = GROUP_STATUS_OPTIONS
 
+const UNASSIGNED_MEMBER: GroupMember = {
+	id: 'unassigned',
+	name: 'Не назначен',
+}
+
+function resolveMember(
+	id: string,
+	options: EmployeeSelectOption[],
+): GroupMember {
+	if (!id) return UNASSIGNED_MEMBER
+	return {
+		id,
+		name: findEmployeeOptionLabel(options, id) ?? id,
+	}
+}
+
 function formatDisplayDate(value: string): string {
 	if (!value) return ''
 	const [year, month, day] = value.split('-')
@@ -80,6 +101,8 @@ type GroupDetailsClientProps = {
 	monthLabel: string
 	monthPoints: GroupMonthLessonPoint[]
 	studentRows: GroupStudentRow[]
+	mentorOptions: EmployeeSelectOption[]
+	supportOptions: EmployeeSelectOption[]
 }
 
 export function GroupDetailsClient({
@@ -89,6 +112,8 @@ export function GroupDetailsClient({
 	monthLabel,
 	monthPoints,
 	studentRows,
+	mentorOptions,
+	supportOptions,
 }: GroupDetailsClientProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -177,12 +202,8 @@ export function GroupDetailsClient({
 					days: selectedDays,
 					time,
 				},
-				mentor: mentorId
-					? { id: mentorId, name: group.mentor.name }
-					: { id: 'unassigned', name: 'Не назначен' },
-				support: supportId
-					? { id: supportId, name: group.support.name }
-					: { id: 'unassigned', name: 'Не назначен' },
+				mentor: resolveMember(mentorId, mentorOptions),
+				support: resolveMember(supportId, supportOptions),
 			})
 
 			if (!updated) {
@@ -409,8 +430,12 @@ export function GroupDetailsClient({
 					placeholder='Выберите ментора'
 					value={mentorId}
 					onChange={setMentorId}
-					options={[]}
-					hint='Пока список менторов пуст'
+					options={mentorOptions}
+					hint={
+						mentorOptions.length === 0
+							? 'Пока список менторов пуст'
+							: undefined
+					}
 				/>
 				<Select
 					label='Саппорт'
@@ -418,8 +443,12 @@ export function GroupDetailsClient({
 					placeholder='Выберите саппорта'
 					value={supportId}
 					onChange={setSupportId}
-					options={[]}
-					hint='Пока список саппортов пуст'
+					options={supportOptions}
+					hint={
+						supportOptions.length === 0
+							? 'Пока список саппортов пуст'
+							: undefined
+					}
 				/>
 
 				{formError ? <p className={styles.formError}>{formError}</p> : null}

@@ -26,6 +26,61 @@
 	letter-spacing: -0.03em;
 }
 
+.titleRow {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.count {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 28px;
+	height: 26px;
+	padding: 0 10px;
+	border-radius: var(--radius-pill);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--color-text-secondary);
+}
+
+.pickList {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 18px 16px;
+
+	@media (max-width: 1100px) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	@media (max-width: 640px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.pickCardLink {
+	display: block;
+	color: inherit;
+	text-decoration: none;
+	border-radius: 20px;
+
+	&:hover {
+		:global(article) {
+			transform: translateY(-4px);
+			box-shadow: 0 12px 28px rgb(28 39 49 / 12%);
+			filter: brightness(0.99);
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 6px;
+	}
+}
+
 .backLink {
 	font-size: 14px;
 	font-weight: 600;
@@ -39,7 +94,7 @@
 
 .hubList {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 14px;
 	margin: 0;
 	padding: 0;
@@ -190,10 +245,10 @@
 
 	th {
 		font-size: 14px;
-		font-weight: 600;
+		font-weight: 700;
 		color: var(--color-text-secondary);
 		white-space: nowrap;
-		background: var(--color-surface);
+		background: var(--color-surface-muted);
 	}
 
 	tbody tr:last-child td {
@@ -214,10 +269,10 @@
 .badge {
 	display: inline-flex;
 	align-items: center;
-	min-height: 28px;
-	padding: 0 10px;
+	min-height: 30px;
+	padding: 0 12px;
 	border-radius: var(--radius-pill);
-	font-size: 14px;
+	font-size: 15px;
 	font-weight: 700;
 	white-space: nowrap;
 }
@@ -274,4 +329,129 @@
 
 .tableSpacer {
 	margin-top: 14px;
+}
+
+.reportDoc {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.reportHead {
+	padding: 22px 24px;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+	border: 1px solid var(--color-border);
+}
+
+.reportEyebrow {
+	margin: 0 0 6px;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+}
+
+.reportTitle {
+	margin: 0 0 8px;
+	font-size: 32px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	line-height: 1.2;
+}
+
+.reportMeta {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--color-text-secondary);
+}
+
+.reportSection {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 20px 22px;
+	border-radius: var(--radius-xl);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+}
+
+.reportSectionHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.reportSectionTitle {
+	margin: 0;
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.reportSectionMeta {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.reportTableWrap {
+	overflow-x: auto;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+}
+
+.reportTable {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 16px;
+
+	th,
+	td {
+		padding: 14px 12px;
+		text-align: left;
+		border-bottom: 1px solid var(--color-border);
+		vertical-align: middle;
+	}
+
+	thead th {
+		font-size: 15px;
+		font-weight: 700;
+		color: var(--color-text-secondary);
+		white-space: nowrap;
+		background: var(--color-surface-muted);
+	}
+
+	tbody th {
+		width: 40%;
+		max-width: 280px;
+		font-size: 15px;
+		font-weight: 700;
+		color: var(--color-text-secondary);
+		white-space: nowrap;
+		background: var(--color-surface-muted);
+	}
+
+	td {
+		color: var(--color-text);
+		font-variant-numeric: tabular-nums;
+	}
+
+	tbody tr:last-child td,
+	tbody tr:last-child th {
+		border-bottom: none;
+	}
+}
+
+.tableIndex {
+	width: 52px;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-text-secondary);
+	font-weight: 600;
 }

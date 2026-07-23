@@ -19,6 +19,18 @@ export type {
 
 export { calcMonthPaymentBuckets } from './model/calcMonthPaymentBuckets'
 
+export type { MonthlyIncomePoint } from './model/calcMonthlyIncomeSeries'
+export { calcMonthlyIncomeSeries } from './model/calcMonthlyIncomeSeries'
+
+export type {
+	MonthFinanceReport,
+	MonthFinanceReportRow,
+} from './model/buildMonthFinanceReport'
+export { buildMonthFinanceReport } from './model/buildMonthFinanceReport'
+
+export type { MonthOption } from './model/listRecentMonths'
+export { listRecentMonths } from './model/listRecentMonths'
+
 export type { GetPaymentsParams } from './api/paymentApi'
 
 export {

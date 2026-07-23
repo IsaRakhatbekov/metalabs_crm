@@ -5,9 +5,14 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import {
+	findEmployeeOptionLabel,
+	type EmployeeSelectOption,
+} from '@/entities/employee'
+import {
 	calcGroupEndDate,
 	createGroup,
 	type GroupFull,
+	type GroupMember,
 	GroupCard,
 } from '@/entities/group'
 import { calcPlannedLessonsCount } from '@/entities/lesson'
@@ -35,9 +40,20 @@ const WEEKDAY_PATTERNS: Record<string, string[]> = {
 	tue: ['tue', 'thu', 'sat'],
 }
 
-const UNASSIGNED_MEMBER = {
+const UNASSIGNED_MEMBER: GroupMember = {
 	id: 'unassigned',
 	name: 'Не назначен',
+}
+
+function resolveMember(
+	id: string,
+	options: EmployeeSelectOption[],
+): GroupMember {
+	if (!id) return UNASSIGNED_MEMBER
+	return {
+		id,
+		name: findEmployeeOptionLabel(options, id) ?? id,
+	}
 }
 
 function formatDisplayDate(value: string): string {
@@ -65,9 +81,15 @@ const DAY_LABEL: Record<string, string> = {
 
 type GroupsPageClientProps = {
 	initialGroups: GroupFull[]
+	mentorOptions: EmployeeSelectOption[]
+	supportOptions: EmployeeSelectOption[]
 }
 
-export function GroupsPageClient({ initialGroups }: GroupsPageClientProps) {
+export function GroupsPageClient({
+	initialGroups,
+	mentorOptions,
+	supportOptions,
+}: GroupsPageClientProps) {
 	const [groups, setGroups] = useState(initialGroups)
 	const [isCreating, setIsCreating] = useState(false)
 	const [isSubmitting, setIsSubmitting] = useState(false)
@@ -152,12 +174,8 @@ export function GroupsPageClient({ initialGroups }: GroupsPageClientProps) {
 					end: endDate,
 				},
 				status: 'planned',
-				mentor: mentorId
-					? { id: mentorId, name: 'Не назначен' }
-					: UNASSIGNED_MEMBER,
-				support: supportId
-					? { id: supportId, name: 'Не назначен' }
-					: UNASSIGNED_MEMBER,
+				mentor: resolveMember(mentorId, mentorOptions),
+				support: resolveMember(supportId, supportOptions),
 				students: [],
 				schedule: {
 					days: selectedDays,
@@ -183,14 +201,8 @@ export function GroupsPageClient({ initialGroups }: GroupsPageClientProps) {
 			end: endDate || '—',
 		},
 		status: 'planned',
-		mentor: {
-			id: mentorId || 'mentor-preview',
-			name: mentorId ? 'Ментор выбран' : 'Не назначен',
-		},
-		support: {
-			id: supportId || 'support-preview',
-			name: supportId ? 'Саппорт выбран' : 'Не назначен',
-		},
+		mentor: resolveMember(mentorId, mentorOptions),
+		support: resolveMember(supportId, supportOptions),
 		students: [],
 		schedule: {
 			days: selectedDays,
@@ -250,8 +262,12 @@ export function GroupsPageClient({ initialGroups }: GroupsPageClientProps) {
 									placeholder='Выберите ментора'
 									value={mentorId}
 									onChange={setMentorId}
-									options={[]}
-									hint='Пока список менторов пуст'
+									options={mentorOptions}
+									hint={
+										mentorOptions.length === 0
+											? 'Пока список менторов пуст'
+											: undefined
+									}
 								/>
 								<Select
 									label='Саппорт'
@@ -259,8 +275,12 @@ export function GroupsPageClient({ initialGroups }: GroupsPageClientProps) {
 									placeholder='Выберите саппорта'
 									value={supportId}
 									onChange={setSupportId}
-									options={[]}
-									hint='Пока список саппортов пуст'
+									options={supportOptions}
+									hint={
+										supportOptions.length === 0
+											? 'Пока список саппортов пуст'
+											: undefined
+									}
 								/>
 							</div>
 						</section>

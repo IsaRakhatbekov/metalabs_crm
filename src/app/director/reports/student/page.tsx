@@ -1,7 +1,7 @@
-/** Отчёт по студенту: учёба, допуск, оплаты. */
+/** Отчёт по студенту: список → табличный документ. */
 
 import Link from 'next/link'
-import { getGroupById } from '@/entities/group'
+import { getGroupById, getGroups } from '@/entities/group'
 import {
 	calcAdmissionIndicators,
 	calcStudentStudyRisk,
@@ -17,7 +17,11 @@ import {
 	getPaymentByStudentId,
 	type PaymentStatus,
 } from '@/entities/payment'
-import { getStudentById, getStudents } from '@/entities/student'
+import {
+	getStudentById,
+	getStudents,
+	StudentCard,
+} from '@/entities/student'
 import { BackLink } from '@/shared/ui/BackLink'
 import { ReportEntitySelect } from '../ReportEntitySelect'
 import styles from '../page.module.scss'
@@ -40,6 +44,19 @@ const RISK_LABEL = {
 	critical: 'Плохо',
 } as const
 
+const METHOD_LABEL = {
+	cash: 'Наличные',
+	online: 'Онлайн',
+} as const
+
+function todayValue(): string {
+	const now = new Date()
+	const y = now.getFullYear()
+	const m = String(now.getMonth() + 1).padStart(2, '0')
+	const d = String(now.getDate()).padStart(2, '0')
+	return `${y}-${m}-${d}`
+}
+
 function formatMoney(amount: number): string {
 	return `${amount.toLocaleString('ru-RU')} сом`
 }
@@ -54,91 +71,137 @@ function formatDisplayDate(value: string): string {
 	})
 }
 
+function formatRuDate(value: string): string {
+	const [year, month, day] = value.split('-')
+	if (!year || !month || !day) return value
+	return `${day}.${month}.${year}`
+}
+
 type PageProps = {
-	searchParams: Promise<{ studentId?: string }>
+	searchParams: Promise<{ studentId?: string; groupId?: string }>
 }
 
 export default async function DirectorStudentReportPage({
 	searchParams,
 }: PageProps) {
-	const { studentId = '' } = await searchParams
-	const students = await getStudents()
-	const studentOptions = students
-		.slice()
+	const { studentId = '', groupId = '' } = await searchParams
+	const today = todayValue()
+
+	const [students, groups] = await Promise.all([getStudents(), getGroups()])
+	const groupById = new Map(groups.map(group => [group.id, group.name]))
+	const groupOptions = [
+		{ value: '', label: 'Все группы' },
+		...groups
+			.slice()
+			.sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+			.map(group => ({ value: group.id, label: group.name })),
+	]
+
+	const filteredStudents = students
+		.filter(student => (groupId ? student.groupId === groupId : true))
 		.sort((a, b) => a.fullName.localeCompare(b.fullName, 'ru'))
-		.map(student => ({ value: student.id, label: student.fullName }))
+
+	const listHref = groupId
+		? `/director/reports/student?groupId=${encodeURIComponent(groupId)}`
+		: '/director/reports/student'
 
 	const student = studentId ? await getStudentById(studentId) : null
 
-	let body = <p className={styles.empty}>Выберите студента</p>
+	if (!student) {
+		return (
+			<section className={styles.page}>
+				<header className={styles.header}>
+					<div className={styles.headerMain}>
+						<BackLink href='/director/reports'>К отчётам</BackLink>
+						<div className={styles.titleRow}>
+							<h1 className={styles.title}>Отчёт по студенту</h1>
+							<span className={styles.count}>{filteredStudents.length}</span>
+						</div>
+					</div>
+				</header>
 
-	if (student) {
-		const [group, lessons, homeworks, payment] = await Promise.all([
-			getGroupById(student.groupId),
-			getLessonsByGroupId(student.groupId),
-			getHomeworksByGroupId(student.groupId),
-			getPaymentByStudentId(student.id),
-		])
-
-		const attendancePercent = calcStudentAttendancePercent(
-			student.id,
-			lessons,
-		)
-		const admission = calcAdmissionIndicators(
-			student.id,
-			attendancePercent,
-			homeworks,
-			DEFAULT_ADMISSION_THRESHOLD,
-		)
-		const risk = calcStudentStudyRisk(admission)
-		const courseProgress = group
-			? calcGroupCourseProgress(group.plannedLessonsCount, lessons)
-			: 0
-
-		const historyNewest = payment
-			? [...payment.history].sort((a, b) => b.paidAt.localeCompare(a.paidAt))
-			: []
-
-		body = (
-			<>
-				<div className={styles.summaryGrid}>
-					<div className={styles.summaryCard}>
-						<span className={styles.summaryLabel}>Посещаемость</span>
-						<span className={styles.summaryValue}>
-							{admission.attendancePercent}%
-						</span>
-					</div>
-					<div className={styles.summaryCard}>
-						<span className={styles.summaryLabel}>ДЗ</span>
-						<span className={styles.summaryValue}>
-							{admission.homeworkPercent}%
-						</span>
-					</div>
-					<div className={styles.summaryCard}>
-						<span className={styles.summaryLabel}>Экзамены</span>
-						<span className={styles.summaryValue}>
-							{admission.examPercent}%
-						</span>
-					</div>
-					<div className={styles.summaryCard}>
-						<span className={styles.summaryLabel}>Допуск</span>
-						<span className={styles.summaryValue}>
-							{admission.admitted ? 'Да' : 'Нет'}
-						</span>
-					</div>
-					<div className={styles.summaryCard}>
-						<span className={styles.summaryLabel}>Риск</span>
-						<span className={styles.summaryValue}>{RISK_LABEL[risk]}</span>
-					</div>
-					<div className={styles.summaryCard}>
-						<span className={styles.summaryLabel}>Прогресс курса</span>
-						<span className={styles.summaryValue}>{courseProgress}%</span>
-					</div>
+				<div className={styles.toolbar}>
+					<ReportEntitySelect
+						label='Группа'
+						paramName='groupId'
+						basePath='/director/reports/student'
+						options={groupOptions}
+						value={groupId}
+						placeholder='Все группы'
+					/>
 				</div>
 
-				<section className={styles.panel}>
-					<div className={styles.panelHead}>
-						<h2 className={styles.panelTitle}>{student.fullName}</h2>
+				{filteredStudents.length === 0 ? (
+					<p className={styles.empty}>Нет студентов</p>
+				) : (
+					<div className={styles.pickList}>
+						{filteredStudents.map(item => {
+							const href = groupId
+								? `/director/reports/student?studentId=${item.id}&groupId=${encodeURIComponent(groupId)}`
+								: `/director/reports/student?studentId=${item.id}`
+
+							return (
+								<Link
+									key={item.id}
+									href={href}
+									className={styles.pickCardLink}
+								>
+									<StudentCard
+										student={item}
+										groupName={groupById.get(item.groupId)}
+									/>
+								</Link>
+							)
+						})}
+					</div>
+				)}
+			</section>
+		)
+	}
+
+	const [group, lessons, homeworks, payment] = await Promise.all([
+		getGroupById(student.groupId),
+		getLessonsByGroupId(student.groupId),
+		getHomeworksByGroupId(student.groupId),
+		getPaymentByStudentId(student.id),
+	])
+
+	const attendancePercent = calcStudentAttendancePercent(student.id, lessons)
+	const admission = calcAdmissionIndicators(
+		student.id,
+		attendancePercent,
+		homeworks,
+		DEFAULT_ADMISSION_THRESHOLD,
+	)
+	const risk = calcStudentStudyRisk(admission)
+	const courseProgress = group
+		? calcGroupCourseProgress(group.plannedLessonsCount, lessons)
+		: 0
+
+	const historyNewest = payment
+		? [...payment.history].sort((a, b) => b.paidAt.localeCompare(a.paidAt))
+		: []
+
+	return (
+		<section className={styles.page}>
+			<header className={styles.header}>
+				<div className={styles.headerMain}>
+					<BackLink href={listHref}>К студентам</BackLink>
+				</div>
+			</header>
+
+			<article className={styles.reportDoc}>
+				<header className={styles.reportHead}>
+					<p className={styles.reportEyebrow}>Отчёт по студенту</p>
+					<h1 className={styles.reportTitle}>{student.fullName}</h1>
+					<p className={styles.reportMeta}>
+						{formatRuDate(today)} · порог допуска {DEFAULT_ADMISSION_THRESHOLD}%
+					</p>
+				</header>
+
+				<section className={styles.reportSection}>
+					<div className={styles.reportSectionHead}>
+						<h2 className={styles.reportSectionTitle}>Студент</h2>
 						<Link
 							href={`/director/students/${student.id}`}
 							className={styles.backLink}
@@ -146,153 +209,197 @@ export default async function DirectorStudentReportPage({
 							Профиль
 						</Link>
 					</div>
-					<div className={styles.factsGrid}>
-						<div className={styles.fact}>
-							<span className={styles.factLabel}>Статус</span>
-							<span className={styles.factValue}>
-								{STATUS_LABEL[student.status]}
-							</span>
-						</div>
-						<div className={styles.fact}>
-							<span className={styles.factLabel}>Группа</span>
-							<span className={styles.factValue}>
-								{group ? (
-									<Link
-										href={`/director/groups/${group.id}`}
-										className={styles.nameLink}
-									>
-										{group.name}
-									</Link>
-								) : (
-									student.groupId
-								)}
-							</span>
-						</div>
-						<div className={styles.fact}>
-							<span className={styles.factLabel}>Телефон</span>
-							<span className={styles.factValue}>{student.phone}</span>
-						</div>
-						<div className={styles.fact}>
-							<span className={styles.factLabel}>Поступление</span>
-							<span className={styles.factValue}>
-								{formatDisplayDate(student.enrolledAt)}
-							</span>
-						</div>
-						<div className={styles.fact}>
-							<span className={styles.factLabel}>Порог допуска</span>
-							<span className={styles.factValue}>
-								{DEFAULT_ADMISSION_THRESHOLD}%
-							</span>
-						</div>
-						<div className={styles.fact}>
-							<span className={styles.factLabel}>Ментор / саппорт</span>
-							<span className={styles.factValue}>
-								{group
-									? `${group.mentor.name} / ${group.support.name}`
-									: '—'}
-							</span>
-						</div>
+					<div className={styles.reportTableWrap}>
+						<table className={styles.reportTable}>
+							<tbody>
+								<tr>
+									<th scope='row'>Статус</th>
+									<td>{STATUS_LABEL[student.status]}</td>
+								</tr>
+								<tr>
+									<th scope='row'>Логин</th>
+									<td>@{student.login}</td>
+								</tr>
+								<tr>
+									<th scope='row'>Группа</th>
+									<td>
+										{group ? (
+											<Link
+												href={`/director/groups/${group.id}`}
+												className={styles.nameLink}
+											>
+												{group.name}
+											</Link>
+										) : (
+											student.groupId
+										)}
+									</td>
+								</tr>
+								<tr>
+									<th scope='row'>Телефон</th>
+									<td>{student.phone}</td>
+								</tr>
+								<tr>
+									<th scope='row'>Gmail</th>
+									<td>{student.gmail || '—'}</td>
+								</tr>
+								<tr>
+									<th scope='row'>Поступление</th>
+									<td>{formatDisplayDate(student.enrolledAt)}</td>
+								</tr>
+								<tr>
+									<th scope='row'>Ментор / саппорт</th>
+									<td>
+										{group
+											? `${group.mentor.name} / ${group.support.name}`
+											: '—'}
+									</td>
+								</tr>
+							</tbody>
+						</table>
 					</div>
 				</section>
 
-				<section className={styles.panel}>
-					<h2 className={styles.panelTitle}>Оплата</h2>
+				<section className={styles.reportSection}>
+					<div className={styles.reportSectionHead}>
+						<h2 className={styles.reportSectionTitle}>Учёба</h2>
+						<div className={styles.reportSectionMeta}>
+							<span
+								className={[
+									styles.badge,
+									admission.admitted ? styles.badgeOk : styles.badgeMuted,
+								].join(' ')}
+							>
+								{admission.admitted ? 'Допуск' : 'Без допуска'}
+							</span>
+							<span
+								className={[
+									styles.badge,
+									risk === 'ok'
+										? styles.badgeOk
+										: risk === 'critical'
+											? styles.badgeDanger
+											: styles.badgeWarn,
+								].join(' ')}
+							>
+								{RISK_LABEL[risk]}
+							</span>
+						</div>
+					</div>
+					<div className={styles.reportTableWrap}>
+						<table className={styles.reportTable}>
+							<thead>
+								<tr>
+									<th scope='col'>Показатель</th>
+									<th scope='col'>Значение</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td>Посещаемость</td>
+									<td>{admission.attendancePercent}%</td>
+								</tr>
+								<tr>
+									<td>ДЗ</td>
+									<td>{admission.homeworkPercent}%</td>
+								</tr>
+								<tr>
+									<td>Экзамены</td>
+									<td>{admission.examPercent}%</td>
+								</tr>
+								<tr>
+									<td>Прогресс курса</td>
+									<td>{courseProgress}%</td>
+								</tr>
+								<tr>
+									<td>Допуск (≥{DEFAULT_ADMISSION_THRESHOLD}%)</td>
+									<td>{admission.admitted ? 'Да' : 'Нет'}</td>
+								</tr>
+								<tr>
+									<td>Риск</td>
+									<td>{RISK_LABEL[risk]}</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</section>
+
+				<section className={styles.reportSection}>
+					<div className={styles.reportSectionHead}>
+						<h2 className={styles.reportSectionTitle}>Оплата</h2>
+					</div>
 					{!payment ? (
 						<p className={styles.empty}>Нет платёжного профиля</p>
 					) : (
-						<>
-							<div className={styles.factsGrid}>
-								<div className={styles.fact}>
-									<span className={styles.factLabel}>Статус</span>
-									<span className={styles.factValue}>
-										<span
-											className={[
-												styles.badge,
-												payment.status === 'paid'
-													? styles.badgeOk
-													: payment.status === 'overdue'
-														? styles.badgeDanger
-														: styles.badgeWarn,
-											].join(' ')}
-										>
-											{PAYMENT_STATUS_LABEL[payment.status]}
-										</span>
-									</span>
-								</div>
-								<div className={styles.fact}>
-									<span className={styles.factLabel}>Сумма</span>
-									<span className={styles.factValue}>
-										{formatMoney(payment.amount)}
-									</span>
-								</div>
-								<div className={styles.fact}>
-									<span className={styles.factLabel}>День оплаты</span>
-									<span className={styles.factValue}>
-										{payment.paymentDay}-е
-									</span>
-								</div>
-								<div className={styles.fact}>
-									<span className={styles.factLabel}>Ближайшая дата</span>
-									<span className={styles.factValue}>
-										{formatDisplayDate(payment.nextPlannedDate)}
-									</span>
-								</div>
-							</div>
-
-							{historyNewest.length > 0 ? (
-								<div className={[styles.tableFrame, styles.tableSpacer].join(' ')}>
-									<table className={styles.table}>
-										<thead>
-											<tr>
-												<th scope='col'>Дата</th>
-												<th scope='col'>Сумма</th>
-												<th scope='col'>Способ</th>
-											</tr>
-										</thead>
-										<tbody>
-											{historyNewest.slice(0, 8).map(record => (
-												<tr key={record.id}>
-													<td>{formatDisplayDate(record.paidAt)}</td>
-													<td>{formatMoney(record.amount)}</td>
-													<td>
-														{record.method === 'cash' ? 'Наличные' : 'Онлайн'}
-													</td>
-												</tr>
-											))}
-										</tbody>
-									</table>
-								</div>
-							) : (
-								<p className={styles.empty}>Нет записей в истории</p>
-							)}
-						</>
+						<div className={styles.reportTableWrap}>
+							<table className={styles.reportTable}>
+								<tbody>
+									<tr>
+										<th scope='row'>Статус</th>
+										<td>
+											<span
+												className={[
+													styles.badge,
+													payment.status === 'paid'
+														? styles.badgeOk
+														: payment.status === 'overdue'
+															? styles.badgeDanger
+															: styles.badgeWarn,
+												].join(' ')}
+											>
+												{PAYMENT_STATUS_LABEL[payment.status]}
+											</span>
+										</td>
+									</tr>
+									<tr>
+										<th scope='row'>Сумма</th>
+										<td>{formatMoney(payment.amount)}</td>
+									</tr>
+									<tr>
+										<th scope='row'>День оплаты</th>
+										<td>{payment.paymentDay}-е</td>
+									</tr>
+									<tr>
+										<th scope='row'>Ближайшая дата</th>
+										<td>{formatDisplayDate(payment.nextPlannedDate)}</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
 					)}
 				</section>
-			</>
-		)
-	}
 
-	return (
-		<section className={styles.page}>
-			<header className={styles.header}>
-				<div className={styles.headerMain}>
-					<BackLink href='/director/reports'>К отчётам</BackLink>
-					<h1 className={styles.title}>Отчёт по студенту</h1>
-				</div>
-			</header>
-
-			<div className={styles.toolbar}>
-				<ReportEntitySelect
-					label='Студент'
-					paramName='studentId'
-					basePath='/director/reports/student'
-					options={studentOptions}
-					value={student?.id ?? ''}
-					placeholder='Студент'
-				/>
-			</div>
-
-			{body}
+				{payment && historyNewest.length > 0 ? (
+					<section className={styles.reportSection}>
+						<div className={styles.reportSectionHead}>
+							<h2 className={styles.reportSectionTitle}>История оплат</h2>
+							<span className={styles.metaLine}>{historyNewest.length}</span>
+						</div>
+						<div className={styles.reportTableWrap}>
+							<table className={styles.reportTable}>
+								<thead>
+									<tr>
+										<th scope='col'>№</th>
+										<th scope='col'>Дата</th>
+										<th scope='col'>Сумма</th>
+										<th scope='col'>Способ</th>
+									</tr>
+								</thead>
+								<tbody>
+									{historyNewest.map((record, index) => (
+										<tr key={record.id}>
+											<td className={styles.tableIndex}>{index + 1}</td>
+											<td>{formatDisplayDate(record.paidAt)}</td>
+											<td>{formatMoney(record.amount)}</td>
+											<td>{METHOD_LABEL[record.method]}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</section>
+				) : null}
+			</article>
 		</section>
 	)
 }

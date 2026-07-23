@@ -122,7 +122,7 @@ export function AttendanceMarkClient({
 					return
 				}
 
-				router.push(`/mentor/attendance/${groupId}`)
+				router.push('/mentor/attendance')
 				router.refresh()
 			} catch {
 				setError('Не удалось сохранить посещаемость')

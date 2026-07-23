@@ -168,11 +168,11 @@ export function buildStudentsDashboard(input: {
 
 	return {
 		summary: [
-			{ label: 'Всего', value: students.length },
-			{ label: 'Активных', value: activeCount },
-			{ label: 'Должников', value: paymentBuckets.overdue.studentCount },
-			{ label: 'На допуске', value: admittedCount },
-			{ label: 'В риске', value: riskRows.length },
+			{ label: 'Всего студентов', value: students.length },
+			{ label: 'Сейчас учатся', value: activeCount },
+			{ label: 'Долг по оплате', value: paymentBuckets.overdue.studentCount },
+			{ label: 'Допуск к стажировке', value: admittedCount },
+			{ label: 'Без допуска к стажировке', value: riskRows.length },
 		],
 		debtorRows,
 		debtorsCount: paymentBuckets.overdue.studentCount,

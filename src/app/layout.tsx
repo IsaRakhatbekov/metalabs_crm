@@ -8,6 +8,13 @@ const manrope = Manrope({
 	display: 'swap',
 })
 
+/**
+ * Иконки — через file conventions Next.js (не metadata.icons):
+ *   app/favicon.ico
+ *   app/icon.png
+ *   app/apple-icon.png
+ * @see https://nextjs.org/docs/app/api-reference/file-conventions/metadata/app-icons
+ */
 export const metadata: Metadata = {
 	title: 'MetaLabs CRM',
 	description: 'CRM для управления группами и студентами MetaLabs',

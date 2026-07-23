@@ -2,31 +2,52 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import type { ComponentType } from 'react'
+import {
+	CalendarIcon,
+	OverviewIcon,
+	PaymentIcon,
+	type IconProps,
+} from '@/shared/ui/icons'
 import styles from './layout.module.scss'
 
-const NAV_ITEMS = [
-	{ href: '/student', label: 'Обзор', match: (path: string) => path === '/student' },
+type NavIcon = ComponentType<IconProps>
+
+const NAV_ITEMS: {
+	href: string
+	label: string
+	match: (path: string) => boolean
+	Icon?: NavIcon
+}[] = [
+	{
+		href: '/student',
+		label: 'Обзор',
+		match: path => path === '/student',
+		Icon: OverviewIcon,
+	},
 	{
 		href: '/student/lessons',
 		label: 'Уроки',
-		match: (path: string) => path.startsWith('/student/lessons'),
+		match: path => path.startsWith('/student/lessons'),
 	},
 	{
 		href: '/student/calendar',
 		label: 'Календарь',
-		match: (path: string) => path.startsWith('/student/calendar'),
+		match: path => path.startsWith('/student/calendar'),
+		Icon: CalendarIcon,
 	},
 	{
 		href: '/student/portfolio',
 		label: 'Портфолио',
-		match: (path: string) => path.startsWith('/student/portfolio'),
+		match: path => path.startsWith('/student/portfolio'),
 	},
 	{
 		href: '/student/payment',
 		label: 'Оплата',
-		match: (path: string) => path.startsWith('/student/payment'),
+		match: path => path.startsWith('/student/payment'),
+		Icon: PaymentIcon,
 	},
-] as const
+]
 
 export function StudentNav() {
 	const pathname = usePathname()
@@ -35,6 +56,7 @@ export function StudentNav() {
 		<nav className={styles.nav}>
 			{NAV_ITEMS.map(item => {
 				const isActive = item.match(pathname)
+				const Icon = item.Icon
 
 				return (
 					<Link
@@ -45,6 +67,7 @@ export function StudentNav() {
 							.join(' ')}
 						aria-current={isActive ? 'page' : undefined}
 					>
+						{Icon ? <Icon size={18} className={styles.navIcon} /> : null}
 						{item.label}
 					</Link>
 				)
