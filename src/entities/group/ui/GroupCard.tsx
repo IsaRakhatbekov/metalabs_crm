@@ -4,6 +4,8 @@ import styles from './GroupCard.module.scss'
 
 type GroupCardProps = {
 	group: GroupFull
+	/** Название аудитории — подмешивается сверху из entities/classroom */
+	classroomName?: string | null
 }
 
 const DAY_LABEL: Record<string, string> = {
@@ -43,7 +45,7 @@ function studentsLabel(count: number): string {
 	return `${count} студентов`
 }
 
-export function GroupCard({ group }: GroupCardProps) {
+export function GroupCard({ group, classroomName }: GroupCardProps) {
 	const palette = pickPalette(group.id)
 	const people = [group.mentor, group.support, ...group.students]
 	const visiblePeople = people.slice(0, 3)
@@ -63,6 +65,7 @@ export function GroupCard({ group }: GroupCardProps) {
 				<p className={styles.schedule}>
 					{group.schedule.days.map(day => DAY_LABEL[day] ?? day).join(', ')} ·{' '}
 					{group.schedule.time}
+					{classroomName ? ` · ${classroomName}` : null}
 				</p>
 			</div>
 

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { ensurePaymentFromGroup } from '@/entities/payment'
 import { getStudentById, updateStudent } from './studentApi'
 import type { UpdateStudentInput } from '../model/types'
 
@@ -16,14 +17,17 @@ export async function updateStudentAction(
 		return null
 	}
 
+	if (previous && previous.groupId !== updated.groupId) {
+		await ensurePaymentFromGroup(updated.id, updated.groupId)
+		revalidatePath(`/manager/groups/${previous.groupId}`)
+	}
+
 	revalidatePath('/manager/students')
 	revalidatePath(`/manager/students/${id}`)
 	revalidatePath('/manager/groups')
 	revalidatePath(`/manager/groups/${updated.groupId}`)
-
-	if (previous && previous.groupId !== updated.groupId) {
-		revalidatePath(`/manager/groups/${previous.groupId}`)
-	}
+	revalidatePath('/director/students')
+	revalidatePath(`/director/students/${id}`)
 
 	return updated
 }

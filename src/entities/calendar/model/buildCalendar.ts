@@ -1,5 +1,6 @@
 /** Собирает CalendarModel из уроков, групп и (опционально) оплат. */
 
+import type { ClassroomFull } from '@/entities/classroom'
 import type { GroupFull } from '@/entities/group'
 import type { LessonFull } from '@/entities/lesson'
 import type {
@@ -19,6 +20,7 @@ export type BuildCalendarInput = {
 	}
 	lessons: LessonFull[]
 	groups: GroupFull[]
+	classrooms?: ClassroomFull[]
 	payments?: CalendarPaymentItem[]
 }
 
@@ -60,6 +62,8 @@ function inRange(date: string, from: string, to: string): boolean {
 function toLessonItem(
 	lesson: LessonFull,
 	group: GroupFull | undefined,
+	classroomId: string | null,
+	classroomName: string | null,
 ): CalendarLessonItem {
 	return {
 		id: lesson.id,
@@ -71,19 +75,29 @@ function toLessonItem(
 		groupName: group?.name ?? 'Без группы',
 		mentorName: group?.mentor.name ?? 'Не назначен',
 		supportName: group?.support.name ?? 'Не назначен',
+		classroomId,
+		classroomName,
 	}
 }
 
 export function buildCalendar(input: BuildCalendarInput): CalendarModel {
-	const { mode, range, lessons, groups, payments = [] } = input
+	const { mode, range, lessons, groups, classrooms = [], payments = [] } = input
 	const groupsById = new Map(groups.map(group => [group.id, group]))
+	const classroomsById = new Map(
+		classrooms.map(room => [room.id, room.name]),
+	)
 
 	const lessonsByDate = new Map<string, CalendarLessonItem[]>()
 	for (const lesson of lessons) {
 		if (!inRange(lesson.date, range.from, range.to)) continue
 		if (!groupsById.has(lesson.groupId)) continue
 
-		const item = toLessonItem(lesson, groupsById.get(lesson.groupId))
+		const group = groupsById.get(lesson.groupId)
+		const classroomId = group?.classroomId ?? null
+		const classroomName = classroomId
+			? (classroomsById.get(classroomId) ?? null)
+			: null
+		const item = toLessonItem(lesson, group, classroomId, classroomName)
 		const bucket = lessonsByDate.get(lesson.date) ?? []
 		bucket.push(item)
 		lessonsByDate.set(lesson.date, bucket)

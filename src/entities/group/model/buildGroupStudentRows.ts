@@ -1,4 +1,4 @@
-/** Строки таблицы студентов группы с уровнем риска. */
+/** Строки таблицы студентов группы с уровнем риска и планом оплаты. */
 
 import {
 	calcAdmissionIndicators,
@@ -11,6 +11,10 @@ import {
 	calcStudentAttendancePercent,
 	type LessonFull,
 } from '@/entities/lesson'
+import {
+	resolveEffectivePaymentAmount,
+	type PaymentFull,
+} from '@/entities/payment'
 import type { StudentFull } from '@/entities/student'
 
 const RISK_LABEL: Record<StudyRiskLevel, string> = {
@@ -27,13 +31,26 @@ export type GroupStudentRow = {
 	examPercent: number
 	level: StudyRiskLevel
 	levelLabel: string
+	/** Актуальная плановая сумма в месяц; null — нет профиля оплаты */
+	monthlyAmount: number | null
+}
+
+export type BuildGroupStudentRowsOptions = {
+	payments?: PaymentFull[]
+	groupPrice?: number | null
 }
 
 export function buildGroupStudentRows(
 	students: StudentFull[],
 	lessons: LessonFull[],
 	homeworks: HomeworkFull[],
+	options: BuildGroupStudentRowsOptions = {},
 ): GroupStudentRow[] {
+	const { payments = [], groupPrice = null } = options
+	const paymentByStudentId = new Map(
+		payments.map(payment => [payment.studentId, payment]),
+	)
+
 	return students
 		.slice()
 		.sort((a, b) => a.fullName.localeCompare(b.fullName, 'ru'))
@@ -49,6 +66,14 @@ export function buildGroupStudentRows(
 				DEFAULT_ADMISSION_THRESHOLD,
 			)
 			const level = calcStudentStudyRisk(admission)
+			const payment = paymentByStudentId.get(student.id)
+			const monthlyAmount = payment
+				? resolveEffectivePaymentAmount(
+						payment,
+						groupPrice,
+						payment.nextPlannedDate,
+					).amount
+				: null
 
 			return {
 				studentId: student.id,
@@ -58,6 +83,7 @@ export function buildGroupStudentRows(
 				examPercent: admission.examPercent,
 				level,
 				levelLabel: RISK_LABEL[level],
+				monthlyAmount,
 			}
 		})
 }

@@ -1,6 +1,7 @@
 /** Страница деталки группы менеджера. */
 
 import { notFound } from 'next/navigation'
+import { getClassrooms } from '@/entities/classroom'
 import {
 	buildEmployeeSelectOptions,
 	getEmployees,
@@ -10,12 +11,14 @@ import {
 	buildGroupStudentRows,
 	calcGroupStats,
 	getGroupById,
+	getGroups,
 } from '@/entities/group'
 import { getHomeworksByGroupId } from '@/entities/homework'
 import {
 	calcGroupCourseProgress,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
+import { getPayments } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
 import { GroupDetailsClient } from './GroupDetailsClient'
 
@@ -43,19 +46,27 @@ export default async function ManagerGroupDetailsPage({
 		notFound()
 	}
 
-	const [students, lessons, homeworks, employees] = await Promise.all([
-		getStudents(group.id),
-		getLessonsByGroupId(group.id),
-		getHomeworksByGroupId(group.id),
-		getEmployees({ status: 'active' }),
-	])
+	const [students, lessons, homeworks, employees, classrooms, allGroups, payments] =
+		await Promise.all([
+			getStudents(group.id),
+			getLessonsByGroupId(group.id),
+			getHomeworksByGroupId(group.id),
+			getEmployees({ status: 'active' }),
+			getClassrooms(),
+			getGroups(),
+			getPayments(),
+		])
 
 	const courseProgress = calcGroupCourseProgress(
 		group.plannedLessonsCount,
 		lessons,
 	)
 	const stats = calcGroupStats(students, lessons, homeworks)
-	const studentRows = buildGroupStudentRows(students, lessons, homeworks)
+	const studentIds = new Set(students.map(student => student.id))
+	const studentRows = buildGroupStudentRows(students, lessons, homeworks, {
+		payments: payments.filter(payment => studentIds.has(payment.studentId)),
+		groupPrice: group.price,
+	})
 
 	const mentorOptions = withCurrentMember(
 		buildEmployeeSelectOptions(employees, 'mentor'),
@@ -69,6 +80,7 @@ export default async function ManagerGroupDetailsPage({
 	return (
 		<GroupDetailsClient
 			group={group}
+			allGroups={allGroups}
 			students={students}
 			courseProgress={courseProgress}
 			monthLabel={stats.monthLabel}
@@ -76,6 +88,7 @@ export default async function ManagerGroupDetailsPage({
 			studentRows={studentRows}
 			mentorOptions={mentorOptions}
 			supportOptions={supportOptions}
+			classrooms={classrooms}
 		/>
 	)
 }

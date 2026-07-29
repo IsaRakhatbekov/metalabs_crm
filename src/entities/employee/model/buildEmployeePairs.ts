@@ -18,6 +18,7 @@ export type EmployeePairRow = {
 	employeeId: string
 	fullName: string
 	phone?: string
+	salary: number | null
 	days: string
 	time: string
 	groupId: string
@@ -55,6 +56,7 @@ export function buildEmployeePairs(
 				employeeId: member.id,
 				fullName: employee?.fullName ?? member.name,
 				phone: employee?.phone,
+				salary: employee?.salary ?? null,
 				days,
 				time,
 				groupId: group.id,

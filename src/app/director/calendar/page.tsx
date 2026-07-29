@@ -3,15 +3,19 @@
 import { Suspense } from 'react'
 import {
 	CalendarMonth,
+	CalendarScopeFilters,
+	filterCalendarByScope,
 	getCalendar,
 	getMonthRange,
 	getWeekRange,
 	getYearRange,
+	parseCalendarScopeIds,
 	type CalendarPaymentItem,
 	type CalendarViewMode,
 } from '@/entities/calendar'
+import { getClassrooms } from '@/entities/classroom'
 import { getGroups } from '@/entities/group'
-import { getPayments } from '@/entities/payment'
+import { getPayments, resolveEffectivePaymentAmount } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
 import { DirectorCalendarLayers } from './DirectorCalendarLayers'
 import styles from './page.module.scss'
@@ -23,6 +27,8 @@ type DirectorCalendarPageProps = {
 		month?: string
 		date?: string
 		layers?: string
+		groups?: string
+		classrooms?: string
 	}>
 }
 
@@ -104,6 +110,8 @@ export default async function DirectorCalendarPage({
 	const mode = resolveView(params.view)
 	const { year, month, date } = resolveDateParts(params)
 	const layers = resolveLayers(params.layers)
+	const scopeGroupIds = parseCalendarScopeIds(params.groups)
+	const scopeClassroomIds = parseCalendarScopeIds(params.classrooms)
 
 	const range =
 		mode === 'year'
@@ -112,33 +120,58 @@ export default async function DirectorCalendarPage({
 				? getWeekRange(date)
 				: getMonthRange(year, month)
 
-	const [payments, students, groups] = await Promise.all([
+	const [payments, students, groups, classrooms] = await Promise.all([
 		getPayments(),
 		getStudents(),
 		getGroups(),
+		getClassrooms(),
 	])
 	const studentsById = new Map(students.map(student => [student.id, student]))
 	const groupsById = new Map(groups.map(group => [group.id, group.name]))
+	const groupPriceById = new Map(groups.map(group => [group.id, group.price]))
+	const groupClassroomById = new Map(
+		groups.map(group => [group.id, group.classroomId]),
+	)
 
 	const calendarPayments: CalendarPaymentItem[] = payments.map(payment => {
 		const student = studentsById.get(payment.studentId)
+		const groupId = student?.groupId ?? ''
+		const groupPrice = groupId ? groupPriceById.get(groupId) : undefined
+		const amount = resolveEffectivePaymentAmount(
+			payment,
+			groupPrice,
+			payment.nextPlannedDate,
+		).amount
 		return {
 			studentId: payment.studentId,
 			studentName: student?.fullName ?? payment.studentId,
 			plannedDate: payment.nextPlannedDate,
 			status: payment.status,
-			amount: payment.amount,
-			groupName: student
-				? (groupsById.get(student.groupId) ?? student.groupId)
+			amount,
+			groupId,
+			groupName: groupId
+				? (groupsById.get(groupId) ?? groupId)
 				: '—',
 		}
 	})
 
-	const calendar = await getCalendar({
+	const calendarRaw = await getCalendar({
 		mode,
 		range,
 		payments: calendarPayments,
 	})
+
+	const calendar = filterCalendarByScope(calendarRaw, {
+		groupIds: scopeGroupIds,
+		classroomIds: scopeClassroomIds,
+		groupClassroomById,
+	})
+
+	const queryExtras: Record<string, string> = { layers: layers.param }
+	if (params.groups?.trim()) queryExtras.groups = params.groups.trim()
+	if (params.classrooms?.trim()) {
+		queryExtras.classrooms = params.classrooms.trim()
+	}
 
 	return (
 		<div className={styles.page}>
@@ -160,12 +193,26 @@ export default async function DirectorCalendarPage({
 				basePath='/director/calendar'
 				showLessons={layers.lessons}
 				showPayments={layers.payments}
-				queryExtras={{ layers: layers.param }}
+				queryExtras={queryExtras}
 				studentProfileBasePath='/director/students'
 				toolbarEnd={
-					<Suspense fallback={null}>
-						<DirectorCalendarLayers />
-					</Suspense>
+					<div className={styles.toolbarFilters}>
+						<Suspense fallback={null}>
+							<DirectorCalendarLayers />
+						</Suspense>
+						<Suspense fallback={null}>
+							<CalendarScopeFilters
+								groups={groups.map(group => ({
+									id: group.id,
+									label: group.name,
+								}))}
+								classrooms={classrooms.map(room => ({
+									id: room.id,
+									label: room.name,
+								}))}
+							/>
+						</Suspense>
+					</div>
 				}
 			/>
 		</div>

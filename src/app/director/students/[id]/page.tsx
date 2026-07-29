@@ -71,7 +71,12 @@ export default async function DirectorStudentDetailsPage({
 				groupBasePath='/director/groups'
 				studentsListPath='/director/students'
 				afterHero={
-					payment ? <DirectorStudentPayment payment={payment} /> : null
+					payment ? (
+						<DirectorStudentPayment
+							payment={payment}
+							groupPrice={group?.price ?? null}
+						/>
+					) : null
 				}
 			/>
 		</section>

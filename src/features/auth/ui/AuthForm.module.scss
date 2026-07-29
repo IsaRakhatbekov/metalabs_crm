@@ -21,54 +21,10 @@
 	color: #f5f3ff;
 }
 
-.tabs {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 8px;
-	padding: 4px;
-	border-radius: var(--radius-md);
-	background: rgba(255, 255, 255, 0.06);
-}
-
-.tab {
-	padding: 10px 12px;
-	border: 0;
-	border-radius: var(--radius-sm);
-	background: transparent;
-	color: rgba(245, 243, 255, 0.55);
-	font-size: 14px;
-	font-weight: 600;
-	cursor: pointer;
-
-	&:disabled {
-		cursor: not-allowed;
-		opacity: 0.6;
-	}
-}
-
-.tabActive {
-	background: rgba(255, 255, 255, 0.1);
-	color: #f5f3ff;
-	box-shadow: var(--shadow-sm);
-}
-
-.hint {
-	margin: 0;
-	font-size: 14px;
-	line-height: 1.4;
-	color: rgba(245, 243, 255, 0.6);
-}
-
 .error {
 	margin: 0;
 	font-size: 14px;
 	color: #f87171;
-}
-
-.success {
-	margin: 0;
-	font-size: 14px;
-	color: #34d399;
 }
 
 .submit {

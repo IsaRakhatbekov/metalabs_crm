@@ -1,8 +1,9 @@
 /**
- * Календарь не ходит в свой эндпоинт: собирается из getLessons + getGroups.
+ * Календарь не ходит в свой эндпоинт: собирается из getLessons + getGroups + getClassrooms.
  * Оплаты передаются снаружи через params.payments (из entities/payment).
  */
 
+import { getClassrooms } from '@/entities/classroom'
 import { getGroups } from '@/entities/group'
 import { getLessons } from '@/entities/lesson'
 import { buildCalendar } from '../model/buildCalendar'
@@ -23,7 +24,11 @@ export type GetCalendarParams = {
 export async function getCalendar(
 	params: GetCalendarParams,
 ): Promise<CalendarModel> {
-	const [lessons, groups] = await Promise.all([getLessons(), getGroups()])
+	const [lessons, groups, classrooms] = await Promise.all([
+		getLessons(),
+		getGroups(),
+		getClassrooms(),
+	])
 
 	const filteredGroups = params.groupIds
 		? groups.filter(group => params.groupIds!.includes(group.id))
@@ -39,6 +44,7 @@ export async function getCalendar(
 		range: params.range,
 		lessons: filteredLessons,
 		groups: filteredGroups,
+		classrooms,
 		payments: params.payments ?? [],
 	})
 }

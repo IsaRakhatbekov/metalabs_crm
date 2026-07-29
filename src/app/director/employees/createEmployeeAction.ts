@@ -1,0 +1,119 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import {
+	createEmployee,
+	type EmployeeFilterSection,
+	type EmployeeRole,
+} from '@/entities/employee'
+import { createPosition, getPositionById } from '@/entities/position'
+import { getCurrentUser } from '@/features/auth'
+
+export type CreateEmployeeActionResult =
+	| { ok: true }
+	| { ok: false; error: string }
+
+const FILTER_SECTIONS: EmployeeFilterSection[] = [
+	'all',
+	'mentor-support',
+	'managers',
+	'other',
+]
+
+const NEW_POSITION = '__new__'
+
+function roleNeedsCredentials(role: EmployeeRole | null): boolean {
+	return role === 'mentor' || role === 'support' || role === 'manager'
+}
+
+export async function createEmployeeAction(input: {
+	fullName: string
+	phone: string
+	positionId: string
+	newPositionName?: string
+	login: string
+	password: string
+	salary: string
+	filterSection: EmployeeFilterSection
+}): Promise<CreateEmployeeActionResult> {
+	const reviewer = await getCurrentUser()
+	if (!reviewer || reviewer.role !== 'director') {
+		return { ok: false, error: 'Нет доступа' }
+	}
+
+	const fullName = input.fullName.trim()
+	const phone = input.phone.trim()
+	const login = input.login.trim().toLowerCase()
+	const password = input.password
+	const salaryDigits = input.salary.trim().replace(/\D/g, '')
+	const salary = Number(salaryDigits)
+	const filterSection = input.filterSection
+
+	if (!fullName || !phone || !salaryDigits) {
+		return { ok: false, error: 'Заполните все поля' }
+	}
+
+	if (!Number.isFinite(salary) || salary <= 0) {
+		return { ok: false, error: 'Укажите оклад' }
+	}
+
+	if (!FILTER_SECTIONS.includes(filterSection)) {
+		return { ok: false, error: 'Некорректный раздел' }
+	}
+
+	try {
+		let positionId = input.positionId
+		let role: EmployeeRole = 'support'
+		let systemRole: EmployeeRole | null = 'support'
+
+		if (positionId === NEW_POSITION) {
+			const name = (input.newPositionName ?? '').trim()
+			if (!name) {
+				return { ok: false, error: 'Укажите название должности' }
+			}
+			const created = await createPosition({ name })
+			positionId = created.id
+			systemRole = created.systemRole
+			role = created.systemRole ?? 'support'
+		} else {
+			const position = await getPositionById(positionId)
+			if (!position) {
+				return { ok: false, error: 'Должность не найдена' }
+			}
+			systemRole = position.systemRole
+			role = position.systemRole ?? 'support'
+		}
+
+		const needsCredentials = roleNeedsCredentials(systemRole)
+
+		if (needsCredentials) {
+			if (!login || !password) {
+				return { ok: false, error: 'Укажите логин и пароль' }
+			}
+			if (password.length < 6) {
+				return { ok: false, error: 'Пароль не короче 6 символов' }
+			}
+		}
+
+		await createEmployee({
+			fullName,
+			phone,
+			login: needsCredentials ? login : '',
+			password: needsCredentials ? password : undefined,
+			role,
+			positionId,
+			status: 'active',
+			salary,
+			filterSection,
+		})
+
+		revalidatePath('/director/employees')
+		revalidatePath('/manager/employees')
+
+		return { ok: true }
+	} catch (error) {
+		const message =
+			error instanceof Error ? error.message : 'Не удалось создать сотрудника'
+		return { ok: false, error: message }
+	}
+}

@@ -17,6 +17,10 @@ export type CalendarLessonItem = {
 	groupName: string
 	mentorName: string
 	supportName: string
+	/** id аудитории группы; null если не назначена */
+	classroomId: string | null
+	/** Название аудитории группы; null если не назначена */
+	classroomName: string | null
 }
 
 /** Отметка старта новой группы на календаре */
@@ -37,6 +41,8 @@ export type CalendarPaymentItem = {
 	status: 'paid' | 'due' | 'overdue'
 	/** Плановая сумма за месяц (KGS) */
 	amount: number
+	/** Группа студента */
+	groupId: string
 	/** Название группы студента */
 	groupName: string
 }

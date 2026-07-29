@@ -85,6 +85,105 @@
 	color: var(--color-text);
 }
 
+.formBlock {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	padding: 20px;
+	border-radius: var(--radius-lg);
+	border: 1px solid var(--color-border);
+	background: var(--color-surface-muted);
+}
+
+.formBlockTitle {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-secondary);
+}
+
+.datesRow {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px 20px;
+
+	@media (max-width: 720px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.dateField {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+
+.dateHeading {
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.endDateValue {
+	margin: 0;
+	display: flex;
+	align-items: center;
+	min-height: 48px;
+	padding: 12px 14px;
+	border-radius: var(--radius-md);
+	border: 1px solid var(--color-border);
+	background: var(--color-surface);
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.reasonsBlock {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px 18px;
+	border-radius: var(--radius-lg);
+	border: 1px solid var(--color-border);
+}
+
+.reasonsBlockOk {
+	background: var(--color-success-soft);
+	border-color: #a7f3d0;
+}
+
+.reasonsBlockBusy {
+	background: var(--color-danger-soft);
+	border-color: var(--color-danger-border);
+}
+
+.reasonsTitle {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.reasonsList {
+	margin: 0;
+	padding-left: 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-size: 14px;
+	font-weight: 600;
+	color: #b91c1c;
+}
+
+.reasonsOk {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: #047857;
+}
+
 .basicsGrid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -152,6 +251,21 @@
 	gap: 8px;
 }
 
+.durationRow {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 12px 16px;
+	align-items: start;
+}
+
+.durationRowSplit {
+	grid-template-columns: minmax(0, 1.4fr) minmax(120px, 0.6fr);
+
+	@media (max-width: 640px) {
+		grid-template-columns: 1fr;
+	}
+}
+
 .columnLabel {
 	font-size: 17px;
 	font-weight: 700;
@@ -182,6 +296,33 @@
 		font-weight: 700;
 		color: var(--color-primary);
 	}
+}
+
+.availability {
+	margin: 0;
+	padding: 14px 16px;
+	border-radius: var(--radius-md);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.availabilityIdle {
+	background: var(--color-surface-muted);
+	color: var(--color-text-secondary);
+	border: 1px solid var(--color-border);
+}
+
+.availabilityFree {
+	background: var(--color-success-soft);
+	color: #047857;
+	border: 1px solid #a7f3d0;
+}
+
+.availabilityBusy {
+	background: var(--color-danger-soft);
+	color: #b91c1c;
+	border: 1px solid var(--color-danger-border);
 }
 
 .weekdaysList {

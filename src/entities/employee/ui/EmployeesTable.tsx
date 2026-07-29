@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import type { EmployeePair, EmployeePairRow } from '../model/buildEmployeePairs'
+import { formatEmployeeSalary } from '../model/formatEmployeeSalary'
 import styles from './EmployeesTable.module.scss'
 
 const roleLabel = {
@@ -14,23 +15,36 @@ type EmployeesTableProps = {
 	pairs: EmployeePair[]
 	/** Базовый путь группы, напр. /director/groups */
 	groupBasePath: string
+	/** Базовый путь карточки сотрудника, напр. /director/employees */
+	employeeBasePath?: string
 }
 
 function EmployeeCells({
 	row,
 	groupBasePath,
+	employeeBasePath,
 }: {
 	row: EmployeePairRow
 	groupBasePath: string
+	employeeBasePath?: string
 }) {
 	const isUnassigned = row.employeeId === 'unassigned'
 
 	return (
 		<>
 			<td>
-				<span className={styles.employeeName}>
-					{isUnassigned ? 'Не назначен' : row.fullName}
-				</span>
+				{isUnassigned ? (
+					<span className={styles.employeeName}>Не назначен</span>
+				) : employeeBasePath ? (
+					<Link
+						href={`${employeeBasePath}/${row.employeeId}`}
+						className={styles.employeeLink}
+					>
+						{row.fullName}
+					</Link>
+				) : (
+					<span className={styles.employeeName}>{row.fullName}</span>
+				)}
 				{row.phone ? (
 					<span className={styles.employeePhone}>{row.phone}</span>
 				) : null}
@@ -50,7 +64,21 @@ function EmployeeCells({
 	)
 }
 
-export function EmployeesTable({ pairs, groupBasePath }: EmployeesTableProps) {
+function SalaryCell({ row }: { row: EmployeePairRow }) {
+	const isUnassigned = row.employeeId === 'unassigned'
+
+	return (
+		<td className={styles.salaryCell}>
+			{isUnassigned ? '—' : formatEmployeeSalary(row.salary)}
+		</td>
+	)
+}
+
+export function EmployeesTable({
+	pairs,
+	groupBasePath,
+	employeeBasePath,
+}: EmployeesTableProps) {
 	if (pairs.length === 0) {
 		return <p className={styles.empty}>Нет назначений</p>
 	}
@@ -69,6 +97,7 @@ export function EmployeesTable({ pairs, groupBasePath }: EmployeesTableProps) {
 						<th scope='col'>Дни</th>
 						<th scope='col'>Время</th>
 						<th scope='col'>Прогресс курса</th>
+						<th scope='col'>Оклад</th>
 					</tr>
 				</thead>
 				{pairs.map(pair => (
@@ -77,13 +106,23 @@ export function EmployeesTable({ pairs, groupBasePath }: EmployeesTableProps) {
 							<td rowSpan={2} className={styles.bracketCell}>
 								<span className={styles.bracket} aria-hidden />
 							</td>
-							<EmployeeCells row={pair.mentor} groupBasePath={groupBasePath} />
+							<EmployeeCells
+								row={pair.mentor}
+								groupBasePath={groupBasePath}
+								employeeBasePath={employeeBasePath}
+							/>
 							<td rowSpan={2} className={styles.progressCell}>
 								<ProgressBar value={pair.progress} />
 							</td>
+							<SalaryCell row={pair.mentor} />
 						</tr>
 						<tr>
-							<EmployeeCells row={pair.support} groupBasePath={groupBasePath} />
+							<EmployeeCells
+								row={pair.support}
+								groupBasePath={groupBasePath}
+								employeeBasePath={employeeBasePath}
+							/>
+							<SalaryCell row={pair.support} />
 						</tr>
 					</tbody>
 				))}

@@ -30,6 +30,10 @@ export type GroupFull = {
 	schedule: GroupSchedule
 	/** Сколько уроков за курс — считается при создании из дат и дней недели */
 	plannedLessonsCount: number
+	/** Аудитория; null если ещё не назначена */
+	classroomId: string | null
+	/** Ежемесячная оплата группы, сом (плановая сумма для студентов группы) */
+	price: number
 }
 
 /** Код и plannedLessonsCount выдаёт сервер/мок при создании */

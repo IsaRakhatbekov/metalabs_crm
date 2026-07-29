@@ -8,6 +8,7 @@ import {
 	formatGroupDisplayDate,
 	formatGroupScheduleDays,
 } from '../../model/formatGroupDisplay'
+import { formatGroupPrice } from '../../model/formatGroupPrice'
 import type { GroupFull } from '../../model/types'
 import { GroupStatusBadge } from '../GroupStatusBadge'
 import { CopyGroupCode } from './CopyGroupCode'
@@ -18,6 +19,8 @@ import { GroupStudentsTable } from './GroupStudentsTable'
 
 export type GroupDetailViewProps = {
 	group: GroupFull
+	/** Название аудитории; null/undefined — не показывать */
+	classroomName?: string | null
 	studentsCount: number
 	courseProgress: number
 	backHref: string
@@ -27,6 +30,8 @@ export type GroupDetailViewProps = {
 	studentRows: GroupStudentRow[]
 	/** Кнопки справа от кода (edit/delete у менеджера). */
 	headerActions?: ReactNode
+	/** Действие справа от суммы «Оплата в месяц» (директор/менеджер). */
+	priceActions?: ReactNode
 	/** Контент между графиком и студентами (уроки у ментора/саппорта). */
 	betweenChartsAndStudents?: ReactNode
 	/** Контент после таблицы студентов. */
@@ -35,6 +40,7 @@ export type GroupDetailViewProps = {
 
 export function GroupDetailView({
 	group,
+	classroomName,
 	studentsCount,
 	courseProgress,
 	backHref,
@@ -43,6 +49,7 @@ export function GroupDetailView({
 	monthPoints,
 	studentRows,
 	headerActions,
+	priceActions,
 	betweenChartsAndStudents,
 	footer,
 }: GroupDetailViewProps) {
@@ -57,6 +64,11 @@ export function GroupDetailView({
 					<div className={styles.heroTop}>
 						<div className={styles.heroTitleBlock}>
 							<h1 className={styles.title}>{group.name}</h1>
+							{classroomName ? (
+								<span className={styles.classroom}>
+									Аудитория: {classroomName}
+								</span>
+							) : null}
 							<GroupStatusBadge status={group.status} />
 						</div>
 
@@ -107,6 +119,16 @@ export function GroupDetailView({
 								<div className={styles.metaField}>
 									<span className={styles.metaLabel}>Саппорт</span>
 									<span className={styles.metaValue}>{group.support.name}</span>
+								</div>
+								<div className={styles.metaDivider} />
+								<div className={styles.metaField}>
+									<span className={styles.metaLabel}>Оплата в месяц</span>
+									<div className={styles.metaPriceRow}>
+										<span className={styles.metaValue}>
+											{formatGroupPrice(group.price)}
+										</span>
+										{priceActions}
+									</div>
 								</div>
 							</div>
 						</div>

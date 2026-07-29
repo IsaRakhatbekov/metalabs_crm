@@ -1,4 +1,9 @@
-/** Моки групп, пока бэк не готов. */
+/** Моки групп, пока бэк не готов.
+ * Аудитории:
+ *   room-1 Ауд. 1 — Frontend JS-01 (Пн/Ср/Пт 18:00), Frontend React-04 (Вт/Чт/Сб 16:00)
+ *   room-2 Ауд. 2 — Python PY-03 (Вт/Чт/Сб 10:00)
+ *   room-3 Ауд. 3 — UX/UI Design-02 (Пн/Ср 14:00, completed)
+ */
 
 import { calcPlannedLessonsCount } from '@/entities/lesson'
 import type { GroupFull } from '../model/types'
@@ -31,6 +36,8 @@ export const groupsMock: GroupFull[] = [
 			'2026-09-30',
 			['mon', 'wed', 'fri'],
 		),
+		classroomId: 'room-1',
+		price: 15000,
 	},
 	{
 		id: 'group-2',
@@ -58,6 +65,8 @@ export const groupsMock: GroupFull[] = [
 			'2026-12-15',
 			['tue', 'thu', 'sat'],
 		),
+		classroomId: 'room-2',
+		price: 12000,
 	},
 	{
 		id: 'group-3',
@@ -87,6 +96,8 @@ export const groupsMock: GroupFull[] = [
 			'2026-02-28',
 			['mon', 'wed'],
 		),
+		classroomId: 'room-3',
+		price: 18000,
 	},
 	{
 		id: 'group-4',
@@ -114,5 +125,7 @@ export const groupsMock: GroupFull[] = [
 			'2026-11-30',
 			['tue', 'thu', 'sat'],
 		),
+		classroomId: 'room-1',
+		price: 14000,
 	},
 ]

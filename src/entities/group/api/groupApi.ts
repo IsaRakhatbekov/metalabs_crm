@@ -5,6 +5,7 @@
  *   GET    /groups
  *   GET    /groups?supportId=&mentorId=&status=
  *   GET    /groups/:id
+ *   GET    /groups/by-code/:code
  *   POST   /groups
  *   PATCH  /groups/:id
  *   DELETE /groups/:id
@@ -101,6 +102,34 @@ export async function getGroupById(id: string): Promise<GroupFull | null> {
 	}
 
 	return groupsMock.find(group => group.id === id) ?? null
+}
+
+export async function getGroupByCode(
+	code: string,
+): Promise<GroupFull | null> {
+	const normalized = code.trim().toUpperCase()
+	if (!normalized) return null
+
+	if (API_BASE) {
+		const response = await fetch(
+			`${API_BASE}/groups/by-code/${encodeURIComponent(normalized)}`,
+			{ cache: 'no-store' },
+		)
+
+		if (response.status === 404) {
+			return null
+		}
+
+		if (!response.ok) {
+			throw new Error('Не удалось найти группу по коду')
+		}
+
+		return readJson(response)
+	}
+
+	return (
+		groupsMock.find(group => group.code.toUpperCase() === normalized) ?? null
+	)
 }
 
 export async function createGroup(

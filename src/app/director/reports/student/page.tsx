@@ -15,6 +15,7 @@ import {
 } from '@/entities/lesson'
 import {
 	getPaymentByStudentId,
+	resolveEffectivePaymentAmount,
 	type PaymentStatus,
 } from '@/entities/payment'
 import {
@@ -353,7 +354,15 @@ export default async function DirectorStudentReportPage({
 									</tr>
 									<tr>
 										<th scope='row'>Сумма</th>
-										<td>{formatMoney(payment.amount)}</td>
+										<td>
+											{formatMoney(
+												resolveEffectivePaymentAmount(
+													payment,
+													group?.price ?? null,
+													payment.nextPlannedDate,
+												).amount,
+											)}
+										</td>
 									</tr>
 									<tr>
 										<th scope='row'>День оплаты</th>

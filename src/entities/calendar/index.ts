@@ -11,6 +11,10 @@ export type {
 
 export type { BuildCalendarInput } from './model/buildCalendar'
 export { buildCalendar } from './model/buildCalendar'
+export {
+	filterCalendarByScope,
+	parseCalendarScopeIds,
+} from './model/filterCalendarByScope'
 
 export type { MonthGridCell, WeekGridCell } from './model/getMonthGrid'
 export {
@@ -35,3 +39,5 @@ export type { GetCalendarParams } from './api/calendarApi'
 export { getCalendar } from './api/calendarApi'
 
 export { CalendarMonth } from './ui/CalendarMonth'
+export { CalendarScopeFilters } from './ui/CalendarScopeFilters'
+export type { CalendarScopeFilterOption } from './ui/CalendarScopeFilters'

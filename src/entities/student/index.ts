@@ -18,6 +18,9 @@ export {
 	isStudentActiveOn,
 } from './model/calcStudentEnrollmentSeries'
 
+export type { ShowcaseStats } from './model/calcShowcaseStats'
+export { calcShowcaseStats } from './model/calcShowcaseStats'
+
 export type {
 	StudentsDashboard,
 	StudentsDashboardSummaryItem,

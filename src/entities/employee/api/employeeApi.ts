@@ -6,17 +6,20 @@
  *   GET    /employees
  *   GET    /employees?role=&status=
  *   GET    /employees/:id
- *   POST   /employees
+ *   POST   /employees  body: profile + password (бэк создаёт employee + user)
  *   PATCH  /employees/:id
  *   DELETE /employees/:id
  */
 
 import { groupsMock } from '@/entities/group'
+import { createAuthUser, getUserByLogin } from '@/entities/user'
 import type {
+	AdvanceRecord,
 	CreateEmployeeInput,
 	EmployeeFull,
 	EmployeeRole,
 	EmployeeStatus,
+	SalaryChange,
 	UpdateEmployeeInput,
 } from '../model/types'
 import { employeesMock } from './mocks'
@@ -26,6 +29,25 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL
 export type GetEmployeesParams = {
 	role?: EmployeeRole
 	status?: EmployeeStatus
+}
+
+function todayIsoDate(): string {
+	return new Date().toISOString().slice(0, 10)
+}
+
+function buildSalaryHistorySeed(
+	salary: number,
+	existing?: SalaryChange[],
+): SalaryChange[] {
+	if (existing) return existing
+	if (salary <= 0) return []
+	return [
+		{
+			id: `sal-${Date.now()}`,
+			amount: salary,
+			changedAt: todayIsoDate(),
+		},
+	]
 }
 
 function buildQuery(params: GetEmployeesParams): string {
@@ -104,6 +126,10 @@ export async function createEmployee(
 			body: JSON.stringify(input),
 		})
 
+		if (response.status === 409) {
+			throw new Error('Логин уже занят')
+		}
+
 		if (!response.ok) {
 			throw new Error('Не удалось создать сотрудника')
 		}
@@ -111,13 +137,48 @@ export async function createEmployee(
 		return readJson(response)
 	}
 
-	const prefix = input.role === 'mentor' ? 'user-m' : 'user-s'
+	const { password, salaryHistory, advances, ...profile } = input
+	const login = profile.login.trim().toLowerCase()
+
+	if (password) {
+		if (!login) {
+			throw new Error('Укажите логин')
+		}
+		const existing = await getUserByLogin(login)
+		if (existing) {
+			throw new Error('Логин уже занят')
+		}
+	}
+
+	const prefix =
+		profile.role === 'mentor'
+			? 'user-m'
+			: profile.role === 'manager'
+				? 'user-mgr'
+				: 'user-s'
+
 	const employee: EmployeeFull = {
 		id: `${prefix}-${Date.now()}`,
-		...input,
+		...profile,
+		login: password ? login : '',
+		salaryHistory: buildSalaryHistorySeed(profile.salary, salaryHistory),
+		advances: advances ?? [],
 	}
 
 	employeesMock.push(employee)
+
+	if (password) {
+		await createAuthUser({
+			login: employee.login,
+			password,
+			fullName: employee.fullName,
+			phone: employee.phone,
+			role: employee.role,
+			status: 'active',
+			profileId: employee.id,
+		})
+	}
+
 	return employee
 }
 
@@ -149,14 +210,84 @@ export async function updateEmployee(
 		return null
 	}
 
+	const current = employeesMock[index]
+	const nextSalary = input.salary ?? current.salary
+	let nextHistory = input.salaryHistory ?? current.salaryHistory
+
+	if (
+		input.salary != null &&
+		input.salary !== current.salary &&
+		input.salaryHistory == null
+	) {
+		nextHistory = [
+			{
+				id: `sal-${Date.now()}`,
+				amount: input.salary,
+				changedAt: todayIsoDate(),
+			},
+			...current.salaryHistory,
+		]
+	}
+
 	const updated: EmployeeFull = {
-		...employeesMock[index],
+		...current,
 		...input,
+		salary: nextSalary,
+		salaryHistory: nextHistory,
+		advances: input.advances ?? current.advances,
 	}
 
 	employeesMock[index] = updated
 	syncEmployeeInGroups(updated)
 
+	return updated
+}
+
+export async function addEmployeeAdvance(
+	employeeId: string,
+	input: {
+		amount: number
+		issuedAt?: string
+		note?: string
+	},
+): Promise<EmployeeFull | null> {
+	if (API_BASE) {
+		const response = await fetch(
+			`${API_BASE}/employees/${employeeId}/advances`,
+			{
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(input),
+			},
+		)
+
+		if (response.status === 404) return null
+		if (!response.ok) throw new Error('Не удалось зафиксировать аванс')
+		return readJson(response)
+	}
+
+	const index = employeesMock.findIndex(employee => employee.id === employeeId)
+	if (index === -1) return null
+
+	const amount = input.amount
+	if (!Number.isFinite(amount) || amount <= 0) {
+		throw new Error('Укажите сумму аванса')
+	}
+
+	const record: AdvanceRecord = {
+		id: `adv-${Date.now()}`,
+		amount,
+		issuedAt: input.issuedAt?.trim() || todayIsoDate(),
+		note: input.note?.trim() || undefined,
+	}
+
+	const current = employeesMock[index]
+	const updated: EmployeeFull = {
+		...current,
+		advances: [record, ...current.advances],
+	}
+
+	employeesMock[index] = updated
 	return updated
 }
 

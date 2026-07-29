@@ -1,11 +1,19 @@
+/** Календарь менеджера: уроки групп и старты потоков. */
+
+import { Suspense } from 'react'
 import {
 	CalendarMonth,
+	CalendarScopeFilters,
+	filterCalendarByScope,
 	getCalendar,
 	getMonthRange,
 	getWeekRange,
 	getYearRange,
+	parseCalendarScopeIds,
 	type CalendarViewMode,
 } from '@/entities/calendar'
+import { getClassrooms } from '@/entities/classroom'
+import { getGroups } from '@/entities/group'
 import styles from './page.module.scss'
 
 type ManagerCalendarPageProps = {
@@ -14,6 +22,8 @@ type ManagerCalendarPageProps = {
 		year?: string
 		month?: string
 		date?: string
+		groups?: string
+		classrooms?: string
 	}>
 }
 
@@ -32,9 +42,8 @@ function resolveDateParts(params: {
 	const now = new Date()
 	const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
-	const date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date)
-		? params.date
-		: today
+	const date =
+		params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : today
 
 	const [dateYear, dateMonth] = date.split('-').map(Number)
 	const year = Number(params.year) || dateYear || now.getFullYear()
@@ -62,6 +71,8 @@ export default async function ManagerCalendarPage({
 	const params = await searchParams
 	const mode = resolveView(params.view)
 	const { year, month, date } = resolveDateParts(params)
+	const scopeGroupIds = parseCalendarScopeIds(params.groups)
+	const scopeClassroomIds = parseCalendarScopeIds(params.classrooms)
 
 	const range =
 		mode === 'year'
@@ -70,10 +81,29 @@ export default async function ManagerCalendarPage({
 				? getWeekRange(date)
 				: getMonthRange(year, month)
 
-	const calendar = await getCalendar({
+	const [groups, classrooms] = await Promise.all([
+		getGroups(),
+		getClassrooms(),
+	])
+
+	const calendarRaw = await getCalendar({
 		mode,
 		range,
 	})
+
+	const calendar = filterCalendarByScope(calendarRaw, {
+		groupIds: scopeGroupIds,
+		classroomIds: scopeClassroomIds,
+		groupClassroomById: new Map(
+			groups.map(group => [group.id, group.classroomId]),
+		),
+	})
+
+	const queryExtras: Record<string, string> = {}
+	if (params.groups?.trim()) queryExtras.groups = params.groups.trim()
+	if (params.classrooms?.trim()) {
+		queryExtras.classrooms = params.classrooms.trim()
+	}
 
 	return (
 		<div className={styles.page}>
@@ -93,6 +123,24 @@ export default async function ManagerCalendarPage({
 				weekDate={date}
 				calendar={calendar}
 				basePath='/manager/calendar'
+				showPayments={false}
+				queryExtras={queryExtras}
+				toolbarEnd={
+					<div className={styles.toolbarFilters}>
+						<Suspense fallback={null}>
+							<CalendarScopeFilters
+								groups={groups.map(group => ({
+									id: group.id,
+									label: group.name,
+								}))}
+								classrooms={classrooms.map(room => ({
+									id: room.id,
+									label: room.name,
+								}))}
+							/>
+						</Suspense>
+					</div>
+				}
 			/>
 		</div>
 	)

@@ -11,9 +11,24 @@ export async function updatePaymentAction(
 ) {
 	try {
 		const previous = await getPaymentById(id)
-		const updated = await updatePayment(id, input)
+		if (!previous) {
+			return null
+		}
 
-		if (!updated || !previous) {
+		const patch: UpdatePaymentInput = { ...input }
+
+		// Ручная смена суммы = индивидуальный план, синк группы больше не трогает.
+		if (
+			input.amount !== undefined &&
+			input.amount !== previous.amount &&
+			input.followsGroupPrice === undefined
+		) {
+			patch.followsGroupPrice = false
+		}
+
+		const updated = await updatePayment(id, patch)
+
+		if (!updated) {
 			return null
 		}
 

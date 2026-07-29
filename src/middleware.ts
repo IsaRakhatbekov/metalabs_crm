@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 
 const SESSION_COOKIE = 'ml_session'
 
-const PUBLIC_PATHS = ['/login', '/register']
+const PUBLIC_PATHS = ['/login', '/register', '/portfolio']
 
 const ROLE_PREFIXES = [
 	'/director',
@@ -43,6 +43,8 @@ export const config = {
 	matcher: [
 		'/login',
 		'/register',
+		'/portfolio',
+		'/portfolio/:path*',
 		'/director/:path*',
 		'/manager/:path*',
 		'/mentor/:path*',

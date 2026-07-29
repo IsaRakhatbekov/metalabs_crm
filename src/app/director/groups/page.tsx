@@ -1,11 +1,16 @@
 /** Список всех групп для кабинета директора: счётчик и карточки. */
 
 import Link from 'next/link'
+import { getClassrooms } from '@/entities/classroom'
 import { getGroups, GroupCard } from '@/entities/group'
 import styles from './page.module.scss'
 
 export default async function DirectorGroupsPage() {
-	const groups = await getGroups()
+	const [groups, classrooms] = await Promise.all([
+		getGroups(),
+		getClassrooms(),
+	])
+	const classroomsById = new Map(classrooms.map(room => [room.id, room.name]))
 
 	return (
 		<div>
@@ -24,7 +29,14 @@ export default async function DirectorGroupsPage() {
 							href={`/director/groups/${group.id}`}
 							className={styles.cardLink}
 						>
-							<GroupCard group={group} />
+							<GroupCard
+								group={group}
+								classroomName={
+									group.classroomId
+										? classroomsById.get(group.classroomId) ?? null
+										: null
+								}
+							/>
 						</Link>
 					))}
 				</div>

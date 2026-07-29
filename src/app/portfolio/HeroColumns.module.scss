@@ -1,0 +1,72 @@
+.root {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: stretch;
+	gap: clamp(4px, 0.7vw, 10px);
+	height: min(48vh, 420px);
+	padding: 0 clamp(8px, 1.5vw, 20px);
+	pointer-events: none;
+	mask-image: linear-gradient(
+		to bottom,
+		transparent 0%,
+		#000 18%,
+		#000 100%
+	);
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		transparent 0%,
+		#000 18%,
+		#000 100%
+	);
+}
+
+.col {
+	flex: 1 1 0;
+	min-width: 0;
+	height: calc(100% * var(--h, 0.5));
+	border-radius: 3px 3px 0 0;
+	background: linear-gradient(
+		180deg,
+		#050505 0%,
+		#121212 28%,
+		#3a3a3a 62%,
+		#bdbdbd 88%,
+		#f2f2f2 100%
+	);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 10%),
+		0 0 24px rgb(255 255 255 / 6%);
+	transform-origin: bottom center;
+	animation: riseCol 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+	animation-delay: calc(var(--h, 0.5) * 0.12s);
+}
+
+@keyframes riseCol {
+	from {
+		opacity: 0.35;
+		transform: scaleY(0.72);
+	}
+
+	to {
+		opacity: 1;
+		transform: scaleY(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.col {
+		animation: none;
+	}
+}
+
+@media (max-width: 640px) {
+	.root {
+		height: min(34vh, 260px);
+		gap: 3px;
+	}
+}

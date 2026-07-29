@@ -1,0 +1,24 @@
+.trigger {
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.error {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-danger);
+}

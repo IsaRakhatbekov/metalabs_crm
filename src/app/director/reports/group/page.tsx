@@ -112,7 +112,10 @@ export default async function DirectorGroupReportPage({
 	const studentIds = new Set(students.map(student => student.id))
 	const stats = calcGroupStats(students, lessons, homeworks)
 	const progress = calcGroupCourseProgress(group.plannedLessonsCount, lessons)
-	const rows = buildGroupStudentRows(students, lessons, homeworks)
+	const rows = buildGroupStudentRows(students, lessons, homeworks, {
+		payments: payments.filter(payment => studentIds.has(payment.studentId)),
+		groupPrice: group.price,
+	})
 	const admittedCount = rows.filter(
 		row =>
 			row.attendancePercent >= DEFAULT_ADMISSION_THRESHOLD &&

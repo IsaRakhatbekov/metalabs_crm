@@ -22,7 +22,9 @@ export type PaymentRecord = {
 
 /**
  * Платёжный профиль одного студента.
- * amount и paymentDay — правило на все следующие месяцы (правит директор/менеджер).
+ * amount — постоянная база (план группы или индивидуальная на всё обучение).
+ * followsGroupPrice — при смене group.price обновлять amount (если нет другой логики).
+ * tempAmount + tempUntilMonth — скидка на несколько месяцев; потом снова база.
  * nextPlannedDate — ближайшая дата (разовый перенос или пересчёт при смене paymentDay).
  * status пересчитывается при отметке оплаты / смене даты.
  * history — прошлые факты, при смене amount/paymentDay не меняется.
@@ -30,8 +32,20 @@ export type PaymentRecord = {
 export type PaymentFull = {
 	id: string
 	studentId: string
-	/** Плановая сумма за месяц (KGS) */
+	/** Постоянная плановая сумма за месяц (KGS) */
 	amount: number
+	/**
+	 * true — база с плана группы (обновляется при смене group.price).
+	 * false — постоянная индивидуальная до конца обучения.
+	 */
+	followsGroupPrice: boolean
+	/**
+	 * Временная сумма (скидка). null — нет временной скидки.
+	 * Действует в месяцах asOfMonth ≤ tempUntilMonth.
+	 */
+	tempAmount: number | null
+	/** Последний месяц скидки YYYY-MM включительно; null — нет скидки */
+	tempUntilMonth: string | null
 	/** День месяца 1–28 (безопасно для февраля) */
 	paymentDay: number
 	/** Ближайшая плановая дата YYYY-MM-DD */
@@ -41,7 +55,20 @@ export type PaymentFull = {
 }
 
 /** Создание: id, status и history выдаёт API/мок. */
-export type CreatePaymentInput = Omit<PaymentFull, 'id' | 'status' | 'history'>
+export type CreatePaymentInput = Omit<
+	PaymentFull,
+	| 'id'
+	| 'status'
+	| 'history'
+	| 'followsGroupPrice'
+	| 'tempAmount'
+	| 'tempUntilMonth'
+> & {
+	/** По умолчанию true — план группы */
+	followsGroupPrice?: boolean
+	tempAmount?: number | null
+	tempUntilMonth?: string | null
+}
 
 /**
  * Правка кастома директора/менеджера.

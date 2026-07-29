@@ -1,6 +1,7 @@
 /** Деталка своей группы для кабинета ментора. */
 
 import { notFound } from 'next/navigation'
+import { getClassrooms } from '@/entities/classroom'
 import {
 	buildGroupStudentRows,
 	calcGroupStats,
@@ -12,6 +13,7 @@ import {
 	calcGroupCourseProgress,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
+import { getPayments } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
 import { GroupLessonsClient } from './GroupLessonsClient'
 
@@ -37,18 +39,28 @@ export default async function MentorGroupDetailsPage({
 		notFound()
 	}
 
-	const [students, lessons, homeworks] = await Promise.all([
-		getStudents(group.id),
-		getLessonsByGroupId(group.id),
-		getHomeworksByGroupId(group.id),
-	])
+	const [students, lessons, homeworks, classrooms, payments] =
+		await Promise.all([
+			getStudents(group.id),
+			getLessonsByGroupId(group.id),
+			getHomeworksByGroupId(group.id),
+			getClassrooms(),
+			getPayments(),
+		])
 
 	const courseProgress = calcGroupCourseProgress(
 		group.plannedLessonsCount,
 		lessons,
 	)
 	const stats = calcGroupStats(students, lessons, homeworks)
-	const studentRows = buildGroupStudentRows(students, lessons, homeworks)
+	const studentIds = new Set(students.map(student => student.id))
+	const studentRows = buildGroupStudentRows(students, lessons, homeworks, {
+		payments: payments.filter(payment => studentIds.has(payment.studentId)),
+		groupPrice: group.price,
+	})
+	const classroomName = group.classroomId
+		? (classrooms.find(room => room.id === group.classroomId)?.name ?? null)
+		: null
 
 	const { start: defaultTimeStart, end: defaultTimeEnd } = parseScheduleTime(
 		group.schedule.time,
@@ -68,6 +80,7 @@ export default async function MentorGroupDetailsPage({
 	return (
 		<GroupDetailView
 			group={group}
+			classroomName={classroomName}
 			studentsCount={students.length}
 			courseProgress={courseProgress}
 			backHref='/mentor/groups'

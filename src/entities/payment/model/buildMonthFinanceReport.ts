@@ -12,6 +12,7 @@ import {
 	type MonthlyIncomePoint,
 } from './calcMonthlyIncomeSeries'
 import type { PaymentFull } from './types'
+import { resolveEffectivePaymentAmount } from './resolveEffectivePaymentAmount'
 
 export type MonthFinanceReportRow = {
 	paymentId: string
@@ -27,7 +28,7 @@ export type MonthFinanceReportRow = {
 
 export type MonthFinanceReport = {
 	month: string
-	/** Плановая сумма месяца = сумма amount по всем профилям */
+	/** Плановая сумма месяца = сумма актуальных планов по студентам */
 	incomePlan: number
 	/** % собранного от плана (paid / plan) */
 	collectionPercent: number
@@ -52,10 +53,29 @@ export function buildMonthFinanceReport(input: {
 	const { payments, students, groups, asOf, month } = input
 
 	const studentsById = new Map(students.map(student => [student.id, student]))
-	const groupsById = new Map(groups.map(group => [group.id, group.name]))
+	const groupsById = new Map(groups.map(group => [group.id, group]))
+	const groupPriceByStudentId = new Map<string, number>()
 
-	const buckets = calcMonthPaymentBuckets(payments, asOf, month)
-	const incomePlan = payments.reduce((sum, payment) => sum + payment.amount, 0)
+	for (const student of students) {
+		const group = groupsById.get(student.groupId)
+		if (group) {
+			groupPriceByStudentId.set(student.id, group.price)
+		}
+	}
+
+	const buckets = calcMonthPaymentBuckets(
+		payments,
+		asOf,
+		month,
+		groupPriceByStudentId,
+	)
+	const incomePlan = payments.reduce((sum, payment) => {
+		const groupPrice = groupPriceByStudentId.get(payment.studentId)
+		return (
+			sum +
+			resolveEffectivePaymentAmount(payment, groupPrice, month).amount
+		)
+	}, 0)
 	const collectionPercent =
 		incomePlan > 0
 			? Math.min(100, Math.round((buckets.paid.amountSum / incomePlan) * 100))
@@ -65,15 +85,14 @@ export function buildMonthFinanceReport(input: {
 		.map(row => {
 			const student = studentsById.get(row.studentId)
 			const groupId = student?.groupId ?? ''
+			const group = groupId ? groupsById.get(groupId) : undefined
 			return {
 				paymentId: row.paymentId,
 				studentId: row.studentId,
 				fullName: student?.fullName ?? row.studentId,
 				phone: student?.phone ?? '—',
 				groupId,
-				groupName: groupId
-					? (groupsById.get(groupId) ?? groupId)
-					: '—',
+				groupName: group?.name ?? (groupId || '—'),
 				kind: row.kind,
 				amount: row.amount,
 				date: row.date,

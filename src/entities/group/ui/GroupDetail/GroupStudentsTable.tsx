@@ -5,6 +5,7 @@
 import { useRouter } from 'next/navigation'
 import type { StudyRiskLevel } from '@/entities/homework'
 import type { GroupStudentRow } from '../../model/buildGroupStudentRows'
+import { formatGroupPrice } from '../../model/formatGroupPrice'
 import styles from './GroupDetail.module.scss'
 
 type GroupStudentsTableProps = {
@@ -33,6 +34,7 @@ export function GroupStudentsTable({
 					<tr>
 						<th scope='col'>№</th>
 						<th scope='col'>Студент</th>
+						<th scope='col'>Оплата / мес</th>
 						<th scope='col'>Посещаемость</th>
 						<th scope='col'>ДЗ</th>
 						<th scope='col'>Экзамены</th>
@@ -62,6 +64,9 @@ export function GroupStudentsTable({
 							>
 								<td className={styles.tableIndex}>{index + 1}</td>
 								<td className={styles.studentName}>{row.fullName}</td>
+								<td className={styles.paymentCell}>
+									{formatGroupPrice(row.monthlyAmount)}
+								</td>
 								<td>{row.attendancePercent}%</td>
 								<td>{row.homeworkPercent}%</td>
 								<td>{row.examPercent}%</td>

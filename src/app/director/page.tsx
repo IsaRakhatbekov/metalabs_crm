@@ -4,7 +4,7 @@
 
 import { getGroups } from '@/entities/group'
 import { getLessons } from '@/entities/lesson'
-import { calcMonthPaymentBuckets, getPayments } from '@/entities/payment'
+import { calcMonthPaymentBuckets, getPayments, resolveEffectivePaymentAmount } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
 import { DirectorAttendanceChart } from './DirectorAttendanceChart'
 import { DirectorPaymentsCharts } from './DirectorPaymentsCharts'
@@ -41,9 +41,29 @@ export default async function DirectorPage() {
 	])
 
 	const studentsById = new Map(students.map(student => [student.id, student]))
+	const groupsById = new Map(groups.map(group => [group.id, group]))
+	const groupPriceByStudentId = new Map<string, number>()
 
-	const paymentBuckets = calcMonthPaymentBuckets(payments, today)
-	const incomePlan = payments.reduce((sum, payment) => sum + payment.amount, 0)
+	for (const student of students) {
+		const group = groupsById.get(student.groupId)
+		if (group) {
+			groupPriceByStudentId.set(student.id, group.price)
+		}
+	}
+
+	const paymentBuckets = calcMonthPaymentBuckets(
+		payments,
+		today,
+		currentMonth,
+		groupPriceByStudentId,
+	)
+	const incomePlan = payments.reduce((sum, payment) => {
+		const groupPrice = groupPriceByStudentId.get(payment.studentId)
+		return (
+			sum +
+			resolveEffectivePaymentAmount(payment, groupPrice, currentMonth).amount
+		)
+	}, 0)
 
 	/** Последние 6 месяцев поступлений из history. */
 	const monthlyIncomeMap = new Map<string, number>()

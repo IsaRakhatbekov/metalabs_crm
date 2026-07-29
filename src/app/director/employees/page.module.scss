@@ -5,69 +5,139 @@
 }
 
 .header {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
+	display: grid;
+	grid-template-columns: auto 350px minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 16px;
+	min-height: 40px;
+	padding-bottom: 18px;
+	border-bottom: 1px solid var(--color-border);
+
+	@media (max-width: 720px) {
+		grid-template-columns: 1fr auto;
+		row-gap: 12px;
+	}
 }
 
 .title {
 	margin: 0;
+	grid-column: 1;
+	height: 40px;
+	display: flex;
+	align-items: center;
 	font-size: 28px;
 	font-weight: 700;
 	letter-spacing: -0.03em;
+	line-height: 1;
 }
 
-.applications {
+.search {
+	grid-column: 2;
+	width: 350px;
+	height: 40px;
 	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
+	align-items: center;
 
-.sectionTitle {
-	margin: 0;
-	font-size: 15px;
-	font-weight: 700;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--color-text-secondary);
-}
-
-.summaryGrid {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 14px;
-
-	@media (max-width: 640px) {
-		grid-template-columns: 1fr;
+	@media (max-width: 720px) {
+		grid-column: 1 / -1;
+		width: 100%;
 	}
 }
 
-.summaryCard {
+.searchField {
+	height: 40px;
+
+	:global(input) {
+		height: 40px;
+	}
+}
+
+.createButton {
+	grid-column: 4;
+	height: 40px;
+	padding-top: 0;
+	padding-bottom: 0;
+	box-sizing: border-box;
+	align-self: center;
+
+	@media (max-width: 720px) {
+		grid-column: 2;
+		grid-row: 1;
+	}
+}
+
+.successBanner {
 	display: flex;
-	flex-direction: column;
-	justify-content: space-between;
-	gap: 16px;
-	min-width: 0;
-	min-height: 160px;
-	padding: 18px 20px;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 14px;
 	border-radius: 12px;
+	border: 1px solid #abefc6;
+	background: #ecfdf3;
+	color: #067647;
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.successMark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: #12b76a;
+	color: #fff;
+	font-size: 14px;
+	font-weight: 700;
+}
+
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.filterTab {
+	appearance: none;
+	margin: 0;
+	padding: 8px 14px;
+	border-radius: 10px;
+	border: 1px solid var(--color-border);
 	background: var(--color-surface);
-	box-shadow: var(--shadow-card);
-}
-
-.summaryLabel {
-	align-self: flex-start;
-	font-size: 20px;
-	font-weight: 700;
 	color: var(--color-text-secondary);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background 0.15s ease,
+		border-color 0.15s ease,
+		color 0.15s ease;
+
+	&:hover {
+		border-color: var(--color-border-strong);
+		color: var(--color-text);
+	}
 }
 
-.summaryValue {
-	align-self: flex-end;
-	font-size: clamp(48px, 5.5vw, 72px);
-	font-weight: 700;
-	letter-spacing: -0.03em;
-	line-height: 1;
+.filterTabActive {
+	border-color: var(--color-primary);
+	background: color-mix(in srgb, var(--color-primary) 12%, #fff);
+	color: var(--color-primary);
+}
+
+.modalText {
+	margin: 0 0 12px;
+	font-size: 15px;
+	font-weight: 600;
 	color: var(--color-text);
-	font-variant-numeric: tabular-nums;
+}
+
+.modalActions {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 10px;
+	margin-top: 16px;
 }

@@ -3,7 +3,8 @@
 /** Деталка группы менеджера: общий view + edit/delete. */
 
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
+import type { ClassroomFull } from '@/entities/classroom'
 import {
 	findEmployeeOptionLabel,
 	type EmployeeSelectOption,
@@ -12,15 +13,23 @@ import {
 	GROUP_STATUS_OPTIONS,
 	GroupDetailView,
 	calcGroupEndDate,
+	collectBlockedLessonStarts,
+	collectGroupCreateBlockers,
 	deleteGroupAction,
+	formatLessonTimeRange,
+	formatScheduleConflictDays,
+	formatScheduleConflictTitle,
+	getGroups,
 	type GroupFull,
 	type GroupMember,
 	type GroupMonthLessonPoint,
 	type GroupStatus,
 	type GroupStudentRow,
+	syncGroupStudentsPaymentsAction,
 	updateGroup,
 } from '@/entities/group'
 import { type StudentFull } from '@/entities/student'
+import { GroupPriceEditButton } from '@/features/group-price'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
 import { DatePicker } from '@/shared/ui/DatePicker'
@@ -42,12 +51,13 @@ const WEEKDAY_OPTIONS = [
 	{ value: 'sun', label: 'Вс' },
 ] as const
 
-const DURATION_OPTIONS = Array.from({ length: 12 }, (_, index) => index + 1)
-
-const WEEKDAY_PATTERNS: Record<string, string[]> = {
-	mon: ['mon', 'wed', 'fri'],
-	tue: ['tue', 'thu', 'sat'],
-}
+const DURATION_PRESET_OPTIONS = [
+	...Array.from({ length: 12 }, (_, index) => {
+		const months = index + 1
+		return { value: String(months), label: `${months} мес` }
+	}),
+	{ value: 'custom', label: 'Выбрать свою длительность' },
+]
 
 const STATUS_OPTIONS = GROUP_STATUS_OPTIONS
 
@@ -74,12 +84,6 @@ function formatDisplayDate(value: string): string {
 	return `${day}.${month}.${year}`
 }
 
-function formatDurationLabel(months: number): string {
-	if (months === 1) return '1 месяц'
-	if (months >= 2 && months <= 4) return `${months} месяца`
-	return `${months} месяцев`
-}
-
 function getMonthsBetween(start: string, end: string): number {
 	const [startYear, startMonth] = start.split('-').map(Number)
 	const [endYear, endMonth] = end.split('-').map(Number)
@@ -87,15 +91,26 @@ function getMonthsBetween(start: string, end: string): number {
 	if (!startYear || !startMonth || !endYear || !endMonth) return 1
 
 	const months = (endYear - startYear) * 12 + (endMonth - startMonth)
-	return Math.min(12, Math.max(1, months || 1))
+	return Math.max(1, months || 1)
 }
 
 function normalizeTime(value: string): string {
 	return value.split('-')[0]?.trim() || value
 }
 
+function durationSelectFromMonths(months: number): {
+	select: string
+	custom: string
+} {
+	if (months >= 1 && months <= 12) {
+		return { select: String(months), custom: '' }
+	}
+	return { select: 'custom', custom: String(months) }
+}
+
 type GroupDetailsClientProps = {
 	group: GroupFull
+	allGroups: GroupFull[]
 	students: StudentFull[]
 	courseProgress: number
 	monthLabel: string
@@ -103,10 +118,12 @@ type GroupDetailsClientProps = {
 	studentRows: GroupStudentRow[]
 	mentorOptions: EmployeeSelectOption[]
 	supportOptions: EmployeeSelectOption[]
+	classrooms: ClassroomFull[]
 }
 
 export function GroupDetailsClient({
 	group: initialGroup,
+	allGroups,
 	students,
 	courseProgress,
 	monthLabel,
@@ -114,6 +131,7 @@ export function GroupDetailsClient({
 	studentRows,
 	mentorOptions,
 	supportOptions,
+	classrooms,
 }: GroupDetailsClientProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -130,33 +148,139 @@ export function GroupDetailsClient({
 		initialGroup.schedule.days,
 	)
 	const [time, setTime] = useState(normalizeTime(initialGroup.schedule.time))
-	const [durationMonths, setDurationMonths] = useState<number | null>(
+	const initialDuration = durationSelectFromMonths(
 		getMonthsBetween(initialGroup.dates.start, initialGroup.dates.end),
 	)
+	const [durationSelect, setDurationSelect] = useState(initialDuration.select)
+	const [customMonths, setCustomMonths] = useState(initialDuration.custom)
 	const [mentorId, setMentorId] = useState(
 		initialGroup.mentor.id === 'unassigned' ? '' : initialGroup.mentor.id,
 	)
 	const [supportId, setSupportId] = useState(
 		initialGroup.support.id === 'unassigned' ? '' : initialGroup.support.id,
 	)
-	const [hoveredDay, setHoveredDay] = useState<string | null>(null)
+	const [classroomId, setClassroomId] = useState(
+		initialGroup.classroomId ?? '',
+	)
+	const [price, setPrice] = useState(String(initialGroup.price || ''))
 
-	const previewDays = hoveredDay ? WEEKDAY_PATTERNS[hoveredDay] : null
+	/** После router.refresh() сервер шлёт новый group — подхватываем в стейт. */
+	useEffect(() => {
+		setGroup(initialGroup)
+		if (!isEditing) {
+			setPrice(String(initialGroup.price || ''))
+		}
+	}, [initialGroup, isEditing])
+
+	const durationMonths = useMemo(() => {
+		if (durationSelect === 'custom') {
+			const value = Number(customMonths)
+			return Number.isFinite(value) && value >= 1 ? Math.floor(value) : null
+		}
+		if (!durationSelect) return null
+		const value = Number(durationSelect)
+		return Number.isFinite(value) && value >= 1 ? value : null
+	}, [durationSelect, customMonths])
+
 	const endDate =
 		startDate && durationMonths
 			? calcGroupEndDate(startDate, durationMonths)
 			: ''
 
+	const lessonTime = time ? formatLessonTimeRange(time) : ''
+
+	const classroomOptions = useMemo(
+		() =>
+			classrooms.map(room => ({
+				value: room.id,
+				label: room.name,
+			})),
+		[classrooms],
+	)
+
+	const classroomsById = useMemo(
+		() => new Map(classrooms.map(room => [room.id, room.name])),
+		[classrooms],
+	)
+
+	const formComplete = Boolean(
+		name.trim() &&
+			startDate &&
+			durationMonths &&
+			selectedDays.length > 0 &&
+			time &&
+			classroomId &&
+			price.trim(),
+	)
+
+	const blockers = useMemo(() => {
+		if (!formComplete) return []
+		return collectGroupCreateBlockers({
+			groups: allGroups,
+			name,
+			classroomId,
+			mentorId: mentorId || 'unassigned',
+			supportId: supportId || 'unassigned',
+			schedule: { days: selectedDays, time: lessonTime },
+			excludeGroupId: group.id,
+		})
+	}, [
+		formComplete,
+		allGroups,
+		name,
+		classroomId,
+		mentorId,
+		supportId,
+		selectedDays,
+		lessonTime,
+		group.id,
+	])
+
+	const nameError = blockers.find(item => item.type === 'name')?.message
+	const mentorError = blockers.find(item => item.type === 'mentor')?.message
+	const supportError = blockers.find(item => item.type === 'support')?.message
+	const classroomError = blockers.find(
+		item => item.type === 'classroom',
+	)?.message
+
+	const blockedStarts = useMemo(
+		() =>
+			collectBlockedLessonStarts({
+				groups: allGroups,
+				days: selectedDays,
+				classroomId: classroomId || null,
+				mentorId: mentorId || 'unassigned',
+				supportId: supportId || 'unassigned',
+				excludeGroupId: group.id,
+				minHour: 8,
+				maxHour: 21,
+				minuteStep: 15,
+			}),
+		[
+			allGroups,
+			selectedDays,
+			classroomId,
+			mentorId,
+			supportId,
+			group.id,
+		],
+	)
+
 	const fillFromGroup = (source: GroupFull = group) => {
+		const duration = durationSelectFromMonths(
+			getMonthsBetween(source.dates.start, source.dates.end),
+		)
 		setName(source.name)
 		setStatus(source.status)
 		setStartDate(source.dates.start)
 		setSelectedDays(source.schedule.days)
 		setTime(normalizeTime(source.schedule.time))
-		setDurationMonths(getMonthsBetween(source.dates.start, source.dates.end))
+		setDurationSelect(duration.select)
+		setCustomMonths(duration.custom)
 		setMentorId(source.mentor.id === 'unassigned' ? '' : source.mentor.id)
 		setSupportId(source.support.id === 'unassigned' ? '' : source.support.id)
-		setHoveredDay(null)
+		setClassroomId(source.classroomId ?? '')
+		setPrice(String(source.price || ''))
 		setFormError('')
 	}
 
@@ -174,7 +298,7 @@ export function GroupDetailsClient({
 		}
 
 		if (!startDate || !endDate || !durationMonths) {
-			setFormError('Выберите дату начала и длительность курса')
+			setFormError('Укажите дату начала и длительность курса')
 			return
 		}
 
@@ -188,9 +312,42 @@ export function GroupDetailsClient({
 			return
 		}
 
+		if (!classroomId) {
+			setFormError('Выберите аудиторию')
+			return
+		}
+
+		const priceDigits = price.trim().replace(/\D/g, '')
+		const priceValue = Number(priceDigits)
+		if (!priceDigits || !Number.isFinite(priceValue) || priceValue <= 0) {
+			setFormError('Укажите оплату в месяц')
+			return
+		}
+
+		const schedule = {
+			days: selectedDays,
+			time: formatLessonTimeRange(time),
+		}
+
 		setIsSubmitting(true)
 
 		try {
+			const latestGroups = await getGroups()
+			const latestBlockers = collectGroupCreateBlockers({
+				groups: latestGroups,
+				name,
+				classroomId,
+				mentorId: mentorId || 'unassigned',
+				supportId: supportId || 'unassigned',
+				schedule,
+				excludeGroupId: group.id,
+			})
+			if (latestBlockers.length > 0) {
+				setFormError(latestBlockers[0]?.message ?? 'Есть конфликты')
+				setIsSubmitting(false)
+				return
+			}
+
 			const updated = await updateGroup(group.id, {
 				name: name.trim(),
 				status,
@@ -198,12 +355,11 @@ export function GroupDetailsClient({
 					start: startDate,
 					end: endDate,
 				},
-				schedule: {
-					days: selectedDays,
-					time,
-				},
+				schedule,
 				mentor: resolveMember(mentorId, mentorOptions),
 				support: resolveMember(supportId, supportOptions),
+				classroomId,
+				price: priceValue,
 			})
 
 			if (!updated) {
@@ -214,6 +370,7 @@ export function GroupDetailsClient({
 			setGroup(updated)
 			fillFromGroup(updated)
 			setIsEditing(false)
+			await syncGroupStudentsPaymentsAction(updated.id)
 			router.refresh()
 		} catch {
 			setFormError('Не удалось сохранить группу')
@@ -239,29 +396,21 @@ export function GroupDetailsClient({
 	}
 
 	const toggleDay = (day: string) => {
-		const pattern = WEEKDAY_PATTERNS[day]
-
-		if (pattern) {
-			const allSelected = pattern.every(item => selectedDays.includes(item))
-
-			setSelectedDays(prev =>
-				allSelected
-					? prev.filter(item => !pattern.includes(item))
-					: [...new Set([...prev, ...pattern])],
-			)
-			return
-		}
-
 		setSelectedDays(prev =>
 			prev.includes(day) ? prev.filter(item => item !== day) : [...prev, day],
 		)
 	}
+
+	const classroomName = group.classroomId
+		? (classroomsById.get(group.classroomId) ?? null)
+		: null
 
 	if (!isEditing) {
 		return (
 			<>
 				<GroupDetailView
 					group={group}
+					classroomName={classroomName}
 					studentsCount={students.length}
 					courseProgress={courseProgress}
 					backHref='/manager/groups'
@@ -280,6 +429,17 @@ export function GroupDetailsClient({
 								disabled={isPending}
 							/>
 						</div>
+					}
+					priceActions={
+						<GroupPriceEditButton
+							key={group.price}
+							groupId={group.id}
+							price={group.price}
+							onSaved={nextPrice => {
+								setGroup(prev => ({ ...prev, price: nextPrice }))
+								setPrice(String(nextPrice))
+							}}
+						/>
 					}
 				/>
 
@@ -321,20 +481,20 @@ export function GroupDetailsClient({
 			<div className={`${formStyles.createForm} ${formStyles.editForm}`}>
 				<div className={formStyles.formHeader}>
 					<h2 className={formStyles.formTitle}>Редактирование группы</h2>
-					<p className={formStyles.formSubtitle}>
-						Основные данные и расписание
-					</p>
 				</div>
 
-				<section className={formStyles.formSection}>
-					<h3 className={formStyles.formSectionTitle}>Основное</h3>
+				<section className={formStyles.formBlock}>
+					<h3 className={formStyles.formBlockTitle}>Основное</h3>
 					<div className={formStyles.basicsGrid}>
-						<Input
-							label='Название'
-							name='name'
-							value={name}
-							onChange={event => setName(event.target.value)}
-						/>
+						<div className={formStyles.basicsGridWide}>
+							<Input
+								label='Название'
+								name='name'
+								value={name}
+								onChange={event => setName(event.target.value)}
+								error={nameError}
+							/>
+						</div>
 						<Select
 							label='Статус'
 							name='status'
@@ -349,11 +509,7 @@ export function GroupDetailsClient({
 							value={mentorId}
 							onChange={setMentorId}
 							options={mentorOptions}
-							hint={
-								mentorOptions.length === 0
-									? 'Пока список менторов пуст'
-									: undefined
-							}
+							error={mentorError}
 						/>
 						<Select
 							label='Саппорт'
@@ -362,113 +518,169 @@ export function GroupDetailsClient({
 							value={supportId}
 							onChange={setSupportId}
 							options={supportOptions}
-							hint={
-								supportOptions.length === 0
-									? 'Пока список саппортов пуст'
-									: undefined
+							error={supportError}
+						/>
+						<Select
+							label='Аудитория'
+							name='classroom'
+							placeholder='Выберите аудиторию'
+							value={classroomId}
+							onChange={setClassroomId}
+							options={classroomOptions}
+							error={classroomError}
+						/>
+						<Input
+							label='Оплата в месяц'
+							name='price'
+							value={price}
+							onChange={event =>
+								setPrice(event.target.value.replace(/\D/g, ''))
 							}
+							inputMode='numeric'
+							autoComplete='off'
 						/>
 					</div>
 				</section>
 
-				<section className={formStyles.formSection}>
-					<h3 className={formStyles.formSectionTitle}>Расписание</h3>
-					<div className={formStyles.scheduleLayout}>
-						<div className={formStyles.calendarColumn}>
+				<section className={formStyles.formBlock}>
+					<h3 className={formStyles.formBlockTitle}>Расписание</h3>
+
+					<div className={formStyles.datesRow}>
+						<div className={formStyles.dateField}>
+							<span className={formStyles.dateHeading}>Дата начала</span>
 							<DatePicker
-								label='Дата начала'
 								name='start'
 								value={startDate}
 								onChange={setStartDate}
 							/>
-							{endDate ? (
-								<p className={formStyles.endDate}>
-									Окончание: <span>{formatDisplayDate(endDate)}</span>
-								</p>
-							) : null}
+						</div>
+						<div className={formStyles.dateField}>
+							<span className={formStyles.dateHeading}>Конец курса</span>
+							<p className={formStyles.endDateValue}>
+								{endDate ? formatDisplayDate(endDate) : '—'}
+							</p>
+						</div>
+					</div>
+
+					<div className={formStyles.scheduleControls}>
+						<div className={formStyles.controlBlock}>
+							<span className={formStyles.columnLabel}>Дни недели</span>
+							<div className={formStyles.weekdaysList}>
+								{WEEKDAY_OPTIONS.map(day => {
+									const isActive = selectedDays.includes(day.value)
+									return (
+										<button
+											key={day.value}
+											type='button'
+											className={[
+												formStyles.weekdayButton,
+												isActive ? formStyles.weekdayActive : '',
+											]
+												.filter(Boolean)
+												.join(' ')}
+											aria-pressed={isActive}
+											onClick={() => toggleDay(day.value)}
+										>
+											{day.label}
+										</button>
+									)
+								})}
+							</div>
 						</div>
 
-						<div className={formStyles.scheduleControls}>
-							<div className={formStyles.controlBlock}>
-								<span className={formStyles.columnLabel}>Дни недели</span>
-								<p className={formStyles.columnHint}>
-									Пн → Ср, Пт · Вт → Чт, Сб
-								</p>
-								<div className={formStyles.weekdaysList}>
-									{WEEKDAY_OPTIONS.map(day => {
-										const isActive = selectedDays.includes(day.value)
-										const isPreview = previewDays?.includes(day.value) ?? false
-
-										return (
-											<button
-												key={day.value}
-												type='button'
-												className={[
-													formStyles.weekdayButton,
-													isActive ? formStyles.weekdayActive : '',
-													!isActive && isPreview
-														? formStyles.weekdayPreview
-														: '',
-												]
-													.filter(Boolean)
-													.join(' ')}
-												aria-pressed={isActive}
-												onClick={() => toggleDay(day.value)}
-												onMouseEnter={() => setHoveredDay(day.value)}
-												onMouseLeave={() => setHoveredDay(null)}
-											>
-												{day.label}
-											</button>
-										)
-									})}
-								</div>
-							</div>
-
-							<div className={formStyles.controlBlock}>
-								<span className={formStyles.columnLabel}>
-									Длительность курса
-								</span>
-								<p className={formStyles.columnHint}>От 1 до 12 месяцев</p>
-								<div className={formStyles.durationList}>
-									{DURATION_OPTIONS.map(months => {
-										const isActive = durationMonths === months
-
-										return (
-											<button
-												key={months}
-												type='button'
-												className={[
-													formStyles.durationButton,
-													isActive ? formStyles.durationActive : '',
-												]
-													.filter(Boolean)
-													.join(' ')}
-												aria-pressed={isActive}
-												onClick={() =>
-													setDurationMonths(prev =>
-														prev === months ? null : months,
-													)
-												}
-											>
-												{formatDurationLabel(months)}
-											</button>
-										)
-									})}
-								</div>
-							</div>
-
-							<div className={formStyles.timeColumn}>
-								<TimePicker
-									label='Время занятия'
-									name='time'
-									value={time}
-									onChange={setTime}
-									hint='Шаг 15 минут'
+						<div className={formStyles.controlBlock}>
+							<div
+								className={[
+									formStyles.durationRow,
+									durationSelect === 'custom'
+										? formStyles.durationRowSplit
+										: '',
+								]
+									.filter(Boolean)
+									.join(' ')}
+							>
+								<Select
+									label='Длительность курса'
+									name='duration'
+									placeholder='Выберите длительность'
+									value={durationSelect}
+									onChange={setDurationSelect}
+									options={DURATION_PRESET_OPTIONS}
 								/>
+								{durationSelect === 'custom' ? (
+									<Input
+										label='Месяцев'
+										name='customMonths'
+										type='text'
+										inputMode='numeric'
+										placeholder='24'
+										value={customMonths}
+										onChange={event =>
+											setCustomMonths(event.target.value.replace(/\D/g, ''))
+										}
+									/>
+								) : null}
 							</div>
+						</div>
+
+						<div className={formStyles.timeColumn}>
+							<TimePicker
+								label='Время начала занятия'
+								name='time'
+								value={time}
+								onChange={setTime}
+								minHour={8}
+								maxHour={21}
+								rangeLabel={lessonTime || undefined}
+								isStartBlocked={start =>
+									blockedStarts.byStart.has(start)
+								}
+								blockedInfo={start => {
+									const conflicts = blockedStarts.byStart.get(start)
+									if (!conflicts?.length) return undefined
+									return {
+										items: conflicts.map(conflict => ({
+											title: formatScheduleConflictTitle(conflict.type),
+											groupName: conflict.groupName,
+											busyTime: conflict.busyTime,
+											classroomName: conflict.classroomId
+												? classroomsById.get(conflict.classroomId)
+												: undefined,
+											days: formatScheduleConflictDays(conflict.days),
+										})),
+									}
+								}}
+							/>
 						</div>
 					</div>
 				</section>
+
+				{formComplete ? (
+					<section
+						className={[
+							formStyles.reasonsBlock,
+							blockers.length > 0
+								? formStyles.reasonsBlockBusy
+								: formStyles.reasonsBlockOk,
+						].join(' ')}
+						aria-live='polite'
+					>
+						<h3 className={formStyles.reasonsTitle}>
+							{blockers.length > 0 ? 'Нельзя сохранить' : 'Можно сохранить'}
+						</h3>
+						{blockers.length > 0 ? (
+							<ul className={formStyles.reasonsList}>
+								{blockers.map((item, index) => (
+									<li key={`${item.type}-${index}`}>{item.message}</li>
+								))}
+							</ul>
+						) : (
+							<p className={formStyles.reasonsOk}>
+								Конфликтов по названию, аудитории, ментору и саппорту нет
+							</p>
+						)}
+					</section>
+				) : null}
 
 				{formError ? <p className={styles.formError}>{formError}</p> : null}
 
@@ -480,7 +692,12 @@ export function GroupDetailsClient({
 					>
 						Отменить
 					</Button>
-					<Button onClick={handleSave} disabled={isSubmitting}>
+					<Button
+						onClick={handleSave}
+						disabled={
+							isSubmitting || !formComplete || blockers.length > 0
+						}
+					>
 						{isSubmitting ? 'Сохранение…' : 'Сохранить'}
 					</Button>
 				</div>

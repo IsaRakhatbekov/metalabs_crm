@@ -9,9 +9,13 @@
  *
  * Профили без оплаты за месяц и с nextPlannedDate в другом будущем месяце
  * в корзины не входят.
+ *
+ * Плановая сумма для awaiting/overdue — resolveEffectivePaymentAmount
+ * (временная скидка / группа / индивидуальная).
  */
 
 import type { PaymentFull } from './types'
+import { resolveEffectivePaymentAmount } from './resolveEffectivePaymentAmount'
 
 export type MonthPaymentKind = 'paid' | 'awaiting' | 'overdue'
 
@@ -49,15 +53,29 @@ function emptyBucket(): MonthPaymentBucket {
 	return { studentCount: 0, amountSum: 0 }
 }
 
+function plannedAmount(
+	payment: PaymentFull,
+	month: string,
+	groupPriceByStudentId?: Map<string, number>,
+): number {
+	return resolveEffectivePaymentAmount(
+		payment,
+		groupPriceByStudentId?.get(payment.studentId),
+		month,
+	).amount
+}
+
 /**
  * @param payments — все платёжные профили
  * @param asOf — YYYY-MM-DD, дата среза (обычно сегодня)
  * @param month — YYYY-MM, месяц отчёта; по умолчанию месяц asOf
+ * @param groupPriceByStudentId — опционально: studentId → group.price
  */
 export function calcMonthPaymentBuckets(
 	payments: PaymentFull[],
 	asOf: string,
 	month: string = monthPrefix(asOf),
+	groupPriceByStudentId?: Map<string, number>,
 ): MonthPaymentBuckets {
 	const isCurrentMonth = month === monthPrefix(asOf)
 	const paid = emptyBucket()
@@ -93,16 +111,17 @@ export function calcMonthPaymentBuckets(
 
 		const planned = payment.nextPlannedDate
 		const plannedMonth = monthPrefix(planned)
+		const amount = plannedAmount(payment, month, groupPriceByStudentId)
 
 		if (isCurrentMonth) {
 			if (planned < asOf) {
 				overdue.studentCount += 1
-				overdue.amountSum += payment.amount
+				overdue.amountSum += amount
 				rows.push({
 					paymentId: payment.id,
 					studentId: payment.studentId,
 					kind: 'overdue',
-					amount: payment.amount,
+					amount,
 					date: planned,
 				})
 				continue
@@ -110,12 +129,12 @@ export function calcMonthPaymentBuckets(
 
 			if (plannedMonth === month) {
 				awaiting.studentCount += 1
-				awaiting.amountSum += payment.amount
+				awaiting.amountSum += amount
 				rows.push({
 					paymentId: payment.id,
 					studentId: payment.studentId,
 					kind: 'awaiting',
-					amount: payment.amount,
+					amount,
 					date: planned,
 				})
 			}
@@ -126,22 +145,22 @@ export function calcMonthPaymentBuckets(
 
 		if (planned < asOf) {
 			overdue.studentCount += 1
-			overdue.amountSum += payment.amount
+			overdue.amountSum += amount
 			rows.push({
 				paymentId: payment.id,
 				studentId: payment.studentId,
 				kind: 'overdue',
-				amount: payment.amount,
+				amount,
 				date: planned,
 			})
 		} else {
 			awaiting.studentCount += 1
-			awaiting.amountSum += payment.amount
+			awaiting.amountSum += amount
 			rows.push({
 				paymentId: payment.id,
 				studentId: payment.studentId,
 				kind: 'awaiting',
-				amount: payment.amount,
+				amount,
 				date: planned,
 			})
 		}

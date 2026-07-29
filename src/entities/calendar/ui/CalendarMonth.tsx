@@ -81,6 +81,27 @@ function ClockIcon() {
 	)
 }
 
+function RoomIcon() {
+	return (
+		<svg width='11' height='11' viewBox='0 0 16 16' fill='none' aria-hidden>
+			<path
+				d='M2.5 13.5V5.8L8 2.5l5.5 3.3v7.7'
+				stroke='currentColor'
+				strokeWidth='1.4'
+				strokeLinecap='round'
+				strokeLinejoin='round'
+			/>
+			<path
+				d='M6.2 13.5V9.2h3.6v4.3'
+				stroke='currentColor'
+				strokeWidth='1.4'
+				strokeLinecap='round'
+				strokeLinejoin='round'
+			/>
+		</svg>
+	)
+}
+
 function buildHref(
 	basePath: string,
 	state: QueryState,
@@ -160,18 +181,30 @@ function buildDayItems(
 		})),
 		...lessons.map(lesson => {
 			const toneIndex = toneMap.get(lesson.groupId) ?? 0
+			const titleParts = [
+				lesson.groupName,
+				`${lesson.timeStart}–${lesson.timeEnd}`,
+				lesson.classroomName,
+				lesson.topic || null,
+			].filter(Boolean)
 			return {
 				key: lesson.id,
 				node: (
 					<article
 						className={[styles.event, EVENT_TONES[toneIndex]].join(' ')}
-						title={`${lesson.groupName} · ${lesson.timeStart}–${lesson.timeEnd}${lesson.topic ? ` · ${lesson.topic}` : ''}`}
+						title={titleParts.join(' · ')}
 					>
 						<span className={styles.eventTitle}>{lesson.groupName}</span>
 						<span className={styles.eventTime}>
 							<ClockIcon />
 							{lesson.timeStart} – {lesson.timeEnd}
 						</span>
+						{lesson.classroomName ? (
+							<span className={styles.eventRoom}>
+								<RoomIcon />
+								{lesson.classroomName}
+							</span>
+						) : null}
 					</article>
 				),
 			}

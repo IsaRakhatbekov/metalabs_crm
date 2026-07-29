@@ -69,7 +69,12 @@ export default async function ManagerStudentDetailsPage({
 				homeworkPercent={admission.homeworkPercent}
 				examPercent={admission.examPercent}
 			/>
-			{payment ? <ManagerStudentPayment payment={payment} /> : null}
+			{payment ? (
+				<ManagerStudentPayment
+					payment={payment}
+					groupPrice={group?.price ?? null}
+				/>
+			) : null}
 		</section>
 	)
 }

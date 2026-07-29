@@ -2,13 +2,15 @@ import {
 	buildEmployeeSelectOptions,
 	getEmployees,
 } from '@/entities/employee'
+import { getClassrooms } from '@/entities/classroom'
 import { getGroups } from '@/entities/group'
 import { GroupsPageClient } from './GroupsPageClient'
 
 export default async function ManagerGroupsPage() {
-	const [groups, employees] = await Promise.all([
+	const [groups, employees, classrooms] = await Promise.all([
 		getGroups(),
 		getEmployees({ status: 'active' }),
+		getClassrooms(),
 	])
 
 	return (
@@ -16,6 +18,7 @@ export default async function ManagerGroupsPage() {
 			initialGroups={groups}
 			mentorOptions={buildEmployeeSelectOptions(employees, 'mentor')}
 			supportOptions={buildEmployeeSelectOptions(employees, 'support')}
+			classrooms={classrooms}
 		/>
 	)
 }

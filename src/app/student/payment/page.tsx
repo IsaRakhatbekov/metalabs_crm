@@ -4,9 +4,11 @@
 
 import {
 	getPaymentByStudentId,
+	resolveEffectivePaymentAmount,
 	type PaymentMethod,
 	type PaymentStatus,
 } from '@/entities/payment'
+import { getGroupById } from '@/entities/group'
 import { getStudentById } from '@/entities/student'
 import styles from './page.module.scss'
 
@@ -124,6 +126,12 @@ export default async function StudentPaymentPage() {
 	}
 
 	const today = todayValue()
+	const group = await getGroupById(student.groupId)
+	const effectiveAmount = resolveEffectivePaymentAmount(
+		payment,
+		group?.price ?? null,
+		payment.nextPlannedDate,
+	).amount
 	const history = [...payment.history].sort((a, b) =>
 		b.paidAt.localeCompare(a.paidAt),
 	)
@@ -157,11 +165,11 @@ export default async function StudentPaymentPage() {
 					<article className={styles.card}>
 						<div className={styles.cardTop}>
 							<p className={styles.cardTitle}>Сумма</p>
-							<p className={styles.cardHint}>Назначает школа индивидуально</p>
+							<p className={styles.cardHint}>В месяц</p>
 						</div>
 						<p className={styles.cardValue}>
 							<span className={styles.cardAmount}>
-								{payment.amount.toLocaleString('ru-RU')}
+								{effectiveAmount.toLocaleString('ru-RU')}
 							</span>
 							<span className={styles.cardCurrency}>сом</span>
 						</p>

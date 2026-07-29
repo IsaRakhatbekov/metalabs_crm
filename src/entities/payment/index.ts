@@ -11,6 +11,17 @@ export type {
 } from './model/types'
 
 export type {
+	PaymentAmountSource,
+	ResolvedPaymentAmount,
+} from './model/resolveEffectivePaymentAmount'
+export {
+	addMonthsToMonthKey,
+	calcTempUntilMonth,
+	isTempDiscountActive,
+	resolveEffectivePaymentAmount,
+} from './model/resolveEffectivePaymentAmount'
+
+export type {
 	MonthPaymentBucket,
 	MonthPaymentBuckets,
 	MonthPaymentKind,
@@ -42,6 +53,11 @@ export {
 	getPayments,
 	updatePayment,
 } from './api/paymentApi'
+
+export {
+	ensurePaymentFromGroup,
+	syncPaymentsAmountForStudents,
+} from './api/ensurePaymentFromGroup'
 
 export { updatePaymentAction } from './api/updatePaymentAction'
 

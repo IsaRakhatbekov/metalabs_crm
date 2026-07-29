@@ -8,6 +8,7 @@ import styles from './EmployeeCard.module.scss'
 const roleLabel = {
 	mentor: 'Ментор',
 	support: 'Саппорт',
+	manager: 'Менеджер',
 } as const
 
 const employeeStatusLabel = {

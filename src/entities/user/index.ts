@@ -11,9 +11,11 @@ export {
 	createAuthUser,
 	getUserById,
 	getUserByLogin,
+	getUserByProfileId,
+	getUsers,
 	homePathForRole,
-	listUsersByStatus,
 	updateAuthUser,
 } from './api/userApi'
+export type { GetUsersParams } from './api/userApi'
 
 export { usersMock } from './api/mocks'

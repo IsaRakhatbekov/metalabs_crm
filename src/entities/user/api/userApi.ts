@@ -2,18 +2,45 @@
  * API аккаунтов: моки или бэк.
  * Когда есть NEXT_PUBLIC_API_URL:
  *   GET    /users?login=
+ *   GET    /users?role=
  *   GET    /users/:id
  *   POST   /users
  *   PATCH  /users/:id
  */
 
-import type { AuthUser, CreateAuthUserInput, UserStatus } from '../model/types'
+import type { AuthUser, CreateAuthUserInput, UserRole } from '../model/types'
 import { usersMock } from './mocks'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL
 
+export type GetUsersParams = {
+	role?: UserRole
+}
+
 async function readJson<T>(response: Response): Promise<T> {
 	return response.json() as Promise<T>
+}
+
+export async function getUsers(
+	params: GetUsersParams = {},
+): Promise<AuthUser[]> {
+	if (API_BASE) {
+		const search = new URLSearchParams()
+		if (params.role) search.set('role', params.role)
+		const query = search.toString()
+		const response = await fetch(
+			`${API_BASE}/users${query ? `?${query}` : ''}`,
+			{ cache: 'no-store' },
+		)
+
+		if (!response.ok) throw new Error('Не удалось загрузить пользователей')
+		return readJson(response)
+	}
+
+	return usersMock.filter(user => {
+		if (params.role && user.role !== params.role) return false
+		return true
+	})
 }
 
 export async function getUserById(id: string): Promise<AuthUser | null> {
@@ -47,6 +74,23 @@ export async function getUserByLogin(login: string): Promise<AuthUser | null> {
 	return (
 		usersMock.find(user => user.login.toLowerCase() === normalized) ?? null
 	)
+}
+
+export async function getUserByProfileId(
+	profileId: string,
+): Promise<AuthUser | null> {
+	if (API_BASE) {
+		const response = await fetch(
+			`${API_BASE}/users?profileId=${encodeURIComponent(profileId)}`,
+			{ cache: 'no-store' },
+		)
+
+		if (!response.ok) throw new Error('Не удалось найти пользователя')
+		const list = await readJson<AuthUser[]>(response)
+		return list[0] ?? null
+	}
+
+	return usersMock.find(user => user.profileId === profileId) ?? null
 }
 
 export async function createAuthUser(
@@ -102,22 +146,6 @@ export async function updateAuthUser(
 	const updated: AuthUser = { ...usersMock[index], ...input }
 	usersMock[index] = updated
 	return updated
-}
-
-export async function listUsersByStatus(
-	status: UserStatus,
-): Promise<AuthUser[]> {
-	if (API_BASE) {
-		const response = await fetch(
-			`${API_BASE}/users?status=${encodeURIComponent(status)}`,
-			{ cache: 'no-store' },
-		)
-
-		if (!response.ok) throw new Error('Не удалось загрузить пользователей')
-		return readJson(response)
-	}
-
-	return usersMock.filter(user => user.status === status)
 }
 
 export function homePathForRole(role: AuthUser['role']): string {

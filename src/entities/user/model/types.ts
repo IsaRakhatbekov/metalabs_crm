@@ -7,8 +7,7 @@ export type UserRole =
 	| 'manager'
 	| 'director'
 
-/** pending — заявка ментора/саппорта ещё не одобрена */
-export type UserStatus = 'active' | 'pending' | 'rejected'
+export type UserStatus = 'active' | 'disabled'
 
 export type AuthUser = {
 	id: string
@@ -21,7 +20,7 @@ export type AuthUser = {
 	status: UserStatus
 	/**
 	 * id профиля: student / employee.
-	 * У manager/director и у pending-заявок может быть null.
+	 * У manager/director может быть null.
 	 */
 	profileId: string | null
 }

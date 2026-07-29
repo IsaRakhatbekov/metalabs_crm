@@ -23,7 +23,7 @@ export const usersMock: AuthUser[] = [
 		phone: '+996700100002',
 		role: 'manager',
 		status: 'active',
-		profileId: null,
+		profileId: 'user-mgr1',
 	},
 	{
 		id: 'auth-m1',

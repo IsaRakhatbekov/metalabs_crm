@@ -3,14 +3,21 @@
 /** Клиентская страница списка групп и формы создания. */
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import type { ClassroomFull } from '@/entities/classroom'
 import {
 	findEmployeeOptionLabel,
 	type EmployeeSelectOption,
 } from '@/entities/employee'
-import {
+	import {
 	calcGroupEndDate,
+	collectBlockedLessonStarts,
+	collectGroupCreateBlockers,
 	createGroup,
+	formatLessonTimeRange,
+	formatScheduleConflictDays,
+	formatScheduleConflictTitle,
+	getGroups,
 	type GroupFull,
 	type GroupMember,
 	GroupCard,
@@ -33,12 +40,13 @@ const WEEKDAY_OPTIONS = [
 	{ value: 'sun', label: 'Вс' },
 ] as const
 
-const DURATION_OPTIONS = Array.from({ length: 12 }, (_, index) => index + 1)
-
-const WEEKDAY_PATTERNS: Record<string, string[]> = {
-	mon: ['mon', 'wed', 'fri'],
-	tue: ['tue', 'thu', 'sat'],
-}
+const DURATION_PRESET_OPTIONS = [
+	...Array.from({ length: 12 }, (_, index) => {
+		const months = index + 1
+		return { value: String(months), label: `${months} мес` }
+	}),
+	{ value: 'custom', label: 'Выбрать свою длительность' },
+]
 
 const UNASSIGNED_MEMBER: GroupMember = {
 	id: 'unassigned',
@@ -63,12 +71,6 @@ function formatDisplayDate(value: string): string {
 	return `${day}.${month}.${year}`
 }
 
-function formatDurationLabel(months: number): string {
-	if (months === 1) return '1 мес'
-	if (months >= 2 && months <= 4) return `${months} мес`
-	return `${months} мес`
-}
-
 const DAY_LABEL: Record<string, string> = {
 	mon: 'Пн',
 	tue: 'Вт',
@@ -83,12 +85,14 @@ type GroupsPageClientProps = {
 	initialGroups: GroupFull[]
 	mentorOptions: EmployeeSelectOption[]
 	supportOptions: EmployeeSelectOption[]
+	classrooms: ClassroomFull[]
 }
 
 export function GroupsPageClient({
 	initialGroups,
 	mentorOptions,
 	supportOptions,
+	classrooms,
 }: GroupsPageClientProps) {
 	const [groups, setGroups] = useState(initialGroups)
 	const [isCreating, setIsCreating] = useState(false)
@@ -98,16 +102,108 @@ export function GroupsPageClient({
 	const [startDate, setStartDate] = useState('')
 	const [selectedDays, setSelectedDays] = useState<string[]>([])
 	const [time, setTime] = useState('')
-	const [durationMonths, setDurationMonths] = useState<number | null>(null)
+	const [durationSelect, setDurationSelect] = useState('')
+	const [customMonths, setCustomMonths] = useState('')
 	const [mentorId, setMentorId] = useState('')
 	const [supportId, setSupportId] = useState('')
-	const [hoveredDay, setHoveredDay] = useState<string | null>(null)
+	const [classroomId, setClassroomId] = useState('')
+	const [price, setPrice] = useState('')
 
-	const previewDays = hoveredDay ? WEEKDAY_PATTERNS[hoveredDay] : null
+	const durationMonths = useMemo(() => {
+		if (durationSelect === 'custom') {
+			const value = Number(customMonths)
+			return Number.isFinite(value) && value >= 1 ? Math.floor(value) : null
+		}
+		if (!durationSelect) return null
+		const value = Number(durationSelect)
+		return Number.isFinite(value) && value >= 1 ? value : null
+	}, [durationSelect, customMonths])
+
 	const endDate =
 		startDate && durationMonths
 			? calcGroupEndDate(startDate, durationMonths)
 			: ''
+
+	const lessonTime = time ? formatLessonTimeRange(time) : ''
+
+	const classroomsById = useMemo(
+		() => new Map(classrooms.map(room => [room.id, room.name])),
+		[classrooms],
+	)
+
+	const classroomOptions = useMemo(
+		() =>
+			classrooms.map(room => ({
+				value: room.id,
+				label: room.name,
+			})),
+		[classrooms],
+	)
+
+	const formComplete = Boolean(
+		name.trim() &&
+			startDate &&
+			durationMonths &&
+			selectedDays.length > 0 &&
+			time &&
+			classroomId &&
+			price.trim(),
+	)
+
+	const blockers = useMemo(() => {
+		if (!formComplete) return []
+		return collectGroupCreateBlockers({
+			groups,
+			name,
+			classroomId,
+			mentorId: mentorId || 'unassigned',
+			supportId: supportId || 'unassigned',
+			schedule: { days: selectedDays, time: lessonTime },
+		})
+	}, [
+		formComplete,
+		groups,
+		name,
+		classroomId,
+		mentorId,
+		supportId,
+		selectedDays,
+		lessonTime,
+	])
+
+	const nameError =
+		name.trim() &&
+		collectGroupCreateBlockers({
+			groups,
+			name,
+			classroomId: null,
+			mentorId: 'unassigned',
+			supportId: 'unassigned',
+			schedule: { days: [], time: '' },
+		}).some(item => item.type === 'name')
+			? 'Группа с таким названием уже есть'
+			: undefined
+
+	const mentorError = blockers.find(item => item.type === 'mentor')?.message
+	const supportError = blockers.find(item => item.type === 'support')?.message
+	const classroomError = blockers
+		.find(item => item.type === 'classroom')
+		?.message
+
+	const blockedStarts = useMemo(
+		() =>
+			collectBlockedLessonStarts({
+				groups,
+				days: selectedDays,
+				classroomId: classroomId || null,
+				mentorId: mentorId || 'unassigned',
+				supportId: supportId || 'unassigned',
+				minHour: 8,
+				maxHour: 21,
+				minuteStep: 15,
+			}),
+		[groups, selectedDays, classroomId, mentorId, supportId],
+	)
 
 	const resetForm = () => {
 		setIsCreating(false)
@@ -116,26 +212,15 @@ export function GroupsPageClient({
 		setStartDate('')
 		setSelectedDays([])
 		setTime('')
-		setDurationMonths(null)
+		setDurationSelect('')
+		setCustomMonths('')
 		setMentorId('')
 		setSupportId('')
-		setHoveredDay(null)
+		setClassroomId('')
+		setPrice('')
 	}
 
 	const toggleDay = (day: string) => {
-		const pattern = WEEKDAY_PATTERNS[day]
-
-		if (pattern) {
-			const allSelected = pattern.every(item => selectedDays.includes(item))
-
-			setSelectedDays(prev =>
-				allSelected
-					? prev.filter(item => !pattern.includes(item))
-					: [...new Set([...prev, ...pattern])],
-			)
-			return
-		}
-
 		setSelectedDays(prev =>
 			prev.includes(day) ? prev.filter(item => item !== day) : [...prev, day],
 		)
@@ -150,7 +235,7 @@ export function GroupsPageClient({
 		}
 
 		if (!startDate || !endDate || !durationMonths) {
-			setFormError('Выберите дату начала и длительность курса')
+			setFormError('Укажите дату начала и длительность курса')
 			return
 		}
 
@@ -164,9 +249,54 @@ export function GroupsPageClient({
 			return
 		}
 
+		if (!classroomId) {
+			setFormError('Выберите аудиторию')
+			return
+		}
+
+		const priceDigits = price.trim().replace(/\D/g, '')
+		const priceValue = Number(priceDigits)
+		if (!priceDigits || !Number.isFinite(priceValue) || priceValue <= 0) {
+			setFormError('Укажите оплату в месяц')
+			return
+		}
+
+		const schedule = {
+			days: selectedDays,
+			time: formatLessonTimeRange(time),
+		}
+
+		const currentBlockers = collectGroupCreateBlockers({
+			groups,
+			name,
+			classroomId,
+			mentorId: mentorId || 'unassigned',
+			supportId: supportId || 'unassigned',
+			schedule,
+		})
+		if (currentBlockers.length > 0) {
+			setFormError(currentBlockers[0]?.message ?? 'Есть конфликты')
+			return
+		}
+
 		setIsSubmitting(true)
 
 		try {
+			const latestGroups = await getGroups()
+			const latestBlockers = collectGroupCreateBlockers({
+				groups: latestGroups,
+				name,
+				classroomId,
+				mentorId: mentorId || 'unassigned',
+				supportId: supportId || 'unassigned',
+				schedule,
+			})
+			if (latestBlockers.length > 0) {
+				setFormError(latestBlockers[0]?.message ?? 'Есть конфликты')
+				setIsSubmitting(false)
+				return
+			}
+
 			const group = await createGroup({
 				name: name.trim(),
 				dates: {
@@ -177,10 +307,9 @@ export function GroupsPageClient({
 				mentor: resolveMember(mentorId, mentorOptions),
 				support: resolveMember(supportId, supportOptions),
 				students: [],
-				schedule: {
-					days: selectedDays,
-					time,
-				},
+				schedule,
+				classroomId,
+				price: priceValue,
 			})
 
 			setGroups(prev => [group, ...prev])
@@ -206,16 +335,20 @@ export function GroupsPageClient({
 		students: [],
 		schedule: {
 			days: selectedDays,
-			time: time || '—:—',
+			time: lessonTime || '—:—',
 		},
 		plannedLessonsCount:
 			startDate && endDate && selectedDays.length > 0
 				? calcPlannedLessonsCount(startDate, endDate, selectedDays)
 				: 0,
+		classroomId: classroomId || null,
+		price: Number(price.replace(/\D/g, '')) || 0,
 	}
 
 	const checklist = [
 		{ id: 'name', label: 'Название', done: Boolean(name.trim()) },
+		{ id: 'classroom', label: 'Аудитория', done: Boolean(classroomId) },
+		{ id: 'price', label: 'Оплата / мес', done: Boolean(price.trim()) },
 		{ id: 'start', label: 'Дата начала', done: Boolean(startDate) },
 		{ id: 'days', label: 'Дни недели', done: selectedDays.length > 0 },
 		{ id: 'time', label: 'Время', done: Boolean(time) },
@@ -238,14 +371,10 @@ export function GroupsPageClient({
 					<div className={styles.createForm}>
 						<div className={styles.formHeader}>
 							<h2 className={styles.formTitle}>Новая группа</h2>
-							<p className={styles.formSubtitle}>
-								Заполните данные слева — справа сразу видно, как будет выглядеть
-								карточка
-							</p>
 						</div>
 
-						<section className={styles.formSection}>
-							<h3 className={styles.formSectionTitle}>Основное</h3>
+						<section className={styles.formBlock}>
+							<h3 className={styles.formBlockTitle}>Основное</h3>
 							<div className={styles.basicsGrid}>
 								<div className={styles.basicsGridWide}>
 									<Input
@@ -254,6 +383,7 @@ export function GroupsPageClient({
 										placeholder='Frontend JS-01'
 										value={name}
 										onChange={event => setName(event.target.value)}
+										error={nameError}
 									/>
 								</div>
 								<Select
@@ -263,6 +393,7 @@ export function GroupsPageClient({
 									value={mentorId}
 									onChange={setMentorId}
 									options={mentorOptions}
+									error={mentorError}
 									hint={
 										mentorOptions.length === 0
 											? 'Пока список менторов пуст'
@@ -276,115 +407,183 @@ export function GroupsPageClient({
 									value={supportId}
 									onChange={setSupportId}
 									options={supportOptions}
+									error={supportError}
 									hint={
 										supportOptions.length === 0
 											? 'Пока список саппортов пуст'
 											: undefined
 									}
 								/>
+								<Select
+									label='Аудитория'
+									name='classroom'
+									placeholder='Выберите аудиторию'
+									value={classroomId}
+									onChange={setClassroomId}
+									options={classroomOptions}
+									error={classroomError}
+									hint={
+										classrooms.length === 0
+											? 'Сначала создайте аудиторию в настройках директора'
+											: undefined
+									}
+								/>
+								<Input
+									label='Оплата в месяц'
+									name='price'
+									value={price}
+									onChange={event =>
+										setPrice(event.target.value.replace(/\D/g, ''))
+									}
+									inputMode='numeric'
+									autoComplete='off'
+								/>
 							</div>
 						</section>
 
-						<section className={styles.formSection}>
-							<h3 className={styles.formSectionTitle}>Расписание</h3>
-							<div className={styles.scheduleLayout}>
-								<div className={styles.calendarColumn}>
+						<section className={styles.formBlock}>
+							<h3 className={styles.formBlockTitle}>Расписание</h3>
+
+							<div className={styles.datesRow}>
+								<div className={styles.dateField}>
+									<span className={styles.dateHeading}>Дата начала</span>
 									<DatePicker
-										label='Дата начала'
 										name='start'
 										value={startDate}
 										onChange={setStartDate}
 									/>
-									{endDate ? (
-										<p className={styles.endDate}>
-											Окончание: <span>{formatDisplayDate(endDate)}</span>
-										</p>
-									) : null}
-									<input type='hidden' name='end' value={endDate} readOnly />
+								</div>
+								<div className={styles.dateField}>
+									<span className={styles.dateHeading}>Конец курса</span>
+									<p className={styles.endDateValue}>
+										{endDate ? formatDisplayDate(endDate) : '—'}
+									</p>
+								</div>
+							</div>
+
+							<div className={styles.scheduleControls}>
+								<div className={styles.controlBlock}>
+									<span className={styles.columnLabel}>Дни недели</span>
+									<div className={styles.weekdaysList}>
+										{WEEKDAY_OPTIONS.map(day => {
+											const isActive = selectedDays.includes(day.value)
+											return (
+												<button
+													key={day.value}
+													type='button'
+													className={[
+														styles.weekdayButton,
+														isActive ? styles.weekdayActive : '',
+													]
+														.filter(Boolean)
+														.join(' ')}
+													aria-pressed={isActive}
+													onClick={() => toggleDay(day.value)}
+												>
+													{day.label}
+												</button>
+											)
+										})}
+									</div>
 								</div>
 
-								<div className={styles.scheduleControls}>
-									<div className={styles.controlBlock}>
-										<span className={styles.columnLabel}>Дни недели</span>
-										<p className={styles.columnHint}>
-											Пн → Ср, Пт · Вт → Чт, Сб
-										</p>
-										<div className={styles.weekdaysList}>
-											{WEEKDAY_OPTIONS.map(day => {
-												const isActive = selectedDays.includes(day.value)
-												const isPreview =
-													previewDays?.includes(day.value) ?? false
-
-												return (
-													<button
-														key={day.value}
-														type='button'
-														className={[
-															styles.weekdayButton,
-															isActive ? styles.weekdayActive : '',
-															!isActive && isPreview
-																? styles.weekdayPreview
-																: '',
-														]
-															.filter(Boolean)
-															.join(' ')}
-														aria-pressed={isActive}
-														onClick={() => toggleDay(day.value)}
-														onMouseEnter={() => setHoveredDay(day.value)}
-														onMouseLeave={() => setHoveredDay(null)}
-													>
-														{day.label}
-													</button>
-												)
-											})}
-										</div>
-									</div>
-
-									<div className={styles.controlBlock}>
-										<span className={styles.columnLabel}>
-											Длительность курса
-										</span>
-										<p className={styles.columnHint}>От 1 до 12 месяцев</p>
-										<div className={styles.durationList}>
-											{DURATION_OPTIONS.map(months => {
-												const isActive = durationMonths === months
-
-												return (
-													<button
-														key={months}
-														type='button'
-														className={[
-															styles.durationButton,
-															isActive ? styles.durationActive : '',
-														]
-															.filter(Boolean)
-															.join(' ')}
-														aria-pressed={isActive}
-														onClick={() =>
-															setDurationMonths(prev =>
-																prev === months ? null : months,
-															)
-														}
-													>
-														{formatDurationLabel(months)}
-													</button>
-												)
-											})}
-										</div>
-									</div>
-
-									<div className={styles.timeColumn}>
-										<TimePicker
-											label='Время занятия'
-											name='time'
-											value={time}
-											onChange={setTime}
-											hint='Шаг 15 минут'
+								<div className={styles.controlBlock}>
+									<div
+										className={[
+											styles.durationRow,
+											durationSelect === 'custom'
+												? styles.durationRowSplit
+												: '',
+										]
+											.filter(Boolean)
+											.join(' ')}
+									>
+										<Select
+											label='Длительность курса'
+											name='duration'
+											placeholder='Выберите длительность'
+											value={durationSelect}
+											onChange={setDurationSelect}
+											options={DURATION_PRESET_OPTIONS}
 										/>
+										{durationSelect === 'custom' ? (
+											<Input
+												label='Месяцев'
+												name='customMonths'
+												type='text'
+												inputMode='numeric'
+												placeholder='24'
+												value={customMonths}
+												onChange={event =>
+													setCustomMonths(
+														event.target.value.replace(/\D/g, ''),
+													)
+												}
+											/>
+										) : null}
 									</div>
+								</div>
+
+								<div className={styles.timeColumn}>
+									<TimePicker
+										label='Время начала занятия'
+										name='time'
+										value={time}
+										onChange={setTime}
+										minHour={8}
+										maxHour={21}
+										rangeLabel={lessonTime || undefined}
+										isStartBlocked={start =>
+											blockedStarts.byStart.has(start)
+										}
+										blockedInfo={start => {
+											const conflicts = blockedStarts.byStart.get(start)
+											if (!conflicts?.length) return undefined
+											return {
+												items: conflicts.map(conflict => ({
+													title: formatScheduleConflictTitle(conflict.type),
+													groupName: conflict.groupName,
+													busyTime: conflict.busyTime,
+													classroomName: conflict.classroomId
+														? classroomsById.get(conflict.classroomId)
+														: undefined,
+													days: formatScheduleConflictDays(conflict.days),
+												})),
+											}
+										}}
+									/>
 								</div>
 							</div>
 						</section>
+
+						{formComplete ? (
+							<section
+								className={[
+									styles.reasonsBlock,
+									blockers.length > 0
+										? styles.reasonsBlockBusy
+										: styles.reasonsBlockOk,
+								].join(' ')}
+								aria-live='polite'
+							>
+								<h3 className={styles.reasonsTitle}>
+									{blockers.length > 0
+										? 'Нельзя создать группу'
+										: 'Можно создавать'}
+								</h3>
+								{blockers.length > 0 ? (
+									<ul className={styles.reasonsList}>
+										{blockers.map((item, index) => (
+											<li key={`${item.type}-${index}`}>{item.message}</li>
+										))}
+									</ul>
+								) : (
+									<p className={styles.reasonsOk}>
+										Конфликтов по названию, аудитории, ментору и саппорту нет
+									</p>
+								)}
+							</section>
+						) : null}
 
 						{formError ? <p className={styles.formError}>{formError}</p> : null}
 
@@ -396,7 +595,15 @@ export function GroupsPageClient({
 							>
 								Отменить
 							</Button>
-							<Button onClick={handleCreate} disabled={isSubmitting}>
+							<Button
+								onClick={handleCreate}
+								disabled={
+									isSubmitting ||
+									!formComplete ||
+									blockers.length > 0 ||
+									Boolean(nameError)
+								}
+							>
 								{isSubmitting ? 'Создание…' : 'Создать группу'}
 							</Button>
 						</div>
@@ -411,7 +618,14 @@ export function GroupsPageClient({
 									: 'Заполняйте форму — карточка обновится сразу'}
 							</p>
 							<div className={styles.previewWrap}>
-								<GroupCard group={previewGroup} />
+								<GroupCard
+									group={previewGroup}
+									classroomName={
+										classroomId
+											? classroomsById.get(classroomId) ?? null
+											: null
+									}
+								/>
 							</div>
 						</div>
 
@@ -436,14 +650,6 @@ export function GroupsPageClient({
 								))}
 							</ul>
 						</div>
-
-						<div className={styles.tipsCard}>
-							<h3 className={styles.tipsTitle}>Подсказка</h3>
-							<p className={styles.tipsText}>
-								Наведите на Пн или Вт — подсветятся связанные дни недели для
-								удобного выбора расписания.
-							</p>
-						</div>
 					</aside>
 				</div>
 			) : (
@@ -460,7 +666,14 @@ export function GroupsPageClient({
 								href={`/manager/groups/${group.id}`}
 								className={styles.cardLink}
 							>
-								<GroupCard group={group} />
+								<GroupCard
+									group={group}
+									classroomName={
+										group.classroomId
+											? classroomsById.get(group.classroomId) ?? null
+											: null
+									}
+								/>
 							</Link>
 						))}
 					</div>
