@@ -7,7 +7,6 @@ import {
 	getGroups,
 	type GroupFull,
 } from '@/entities/group'
-import { getHomeworks } from '@/entities/homework'
 import { getLessons } from '@/entities/lesson'
 import { getPortfolios } from '@/entities/portfolio'
 import { getReviews } from '@/entities/review'
@@ -46,15 +45,13 @@ function formatRuRange(start: string, end: string): string {
 }
 
 export default async function PortfolioShowcasePage() {
-	const [groups, students, lessons, homeworks, portfolios, reviews] =
-		await Promise.all([
-			getGroups(),
-			getStudents(),
-			getLessons(),
-			getHomeworks(),
-			getPortfolios({ status: 'published' }),
-			getReviews({ status: 'published' }),
-		])
+	const [groups, students, lessons, portfolios, reviews] = await Promise.all([
+		getGroups(),
+		getStudents(),
+		getLessons(),
+		getPortfolios({ status: 'published' }),
+		getReviews({ status: 'published' }),
+	])
 
 	const studentsById = new Map(students.map(student => [student.id, student]))
 	const groupsById = new Map(groups.map(group => [group.id, group]))
@@ -70,7 +67,6 @@ export default async function PortfolioShowcasePage() {
 	const stats = calcShowcaseStats({
 		students,
 		lessons,
-		homeworks,
 		publishedWorks: portfolios.length,
 	})
 

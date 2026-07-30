@@ -3,11 +3,15 @@
 import { notFound } from 'next/navigation'
 import { getGroupById } from '@/entities/group'
 import {
-	calcAdmissionIndicators,
+	calcMissedHomework,
+	calcStudentScores,
+	calcSubmittedHomework,
 	getHomeworksByGroupId,
 } from '@/entities/homework'
 import {
+	calcConductedLessonsCount,
 	calcGroupCourseProgress,
+	calcStudentAttendanceCounts,
 	calcStudentAttendancePercent,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
@@ -47,15 +51,24 @@ export default async function MentorStudentDetailsPage({
 		group.plannedLessonsCount,
 		groupLessons,
 	)
+	const courseProgressCounts = {
+		conducted: calcConductedLessonsCount(groupLessons),
+		planned: group.plannedLessonsCount,
+	}
 	const attendancePercent = calcStudentAttendancePercent(
 		student.id,
 		groupLessons,
 	)
-	const admission = calcAdmissionIndicators(
+	const attendanceCounts = calcStudentAttendanceCounts(student.id, groupLessons)
+	const scores = calcStudentScores(
 		student.id,
 		attendancePercent,
 		homeworks,
 	)
+	const homeworkSubmittedCounts = {
+		submitted: calcSubmittedHomework(student.id, homeworks),
+		total: calcMissedHomework(student.id, homeworks).total,
+	}
 
 	return (
 		<section className={styles.section}>
@@ -65,8 +78,11 @@ export default async function MentorStudentDetailsPage({
 				groups={[{ id: group.id, name: group.name }]}
 				courseProgress={courseProgress}
 				attendancePercent={attendancePercent}
-				homeworkPercent={admission.homeworkPercent}
-				examPercent={admission.examPercent}
+				examPercent={scores.examPercent}
+				attendanceCounts={attendanceCounts}
+				examCounts={scores.examCounts}
+				courseProgressCounts={courseProgressCounts}
+				homeworkSubmittedCounts={homeworkSubmittedCounts}
 				groupBasePath='/mentor/groups'
 				readOnly
 			/>

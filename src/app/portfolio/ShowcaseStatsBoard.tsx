@@ -199,7 +199,7 @@ export function ShowcaseStatsBoard({
 			label: 'Работ в витрине',
 			value: stats.publishedWorks.toLocaleString('ru-RU'),
 			delta: modeTrend,
-			deltaLabel: `допуск ${stats.admittedPercent}%`,
+			deltaLabel: 'vs начало периода',
 		},
 	]
 
@@ -280,10 +280,6 @@ export function ShowcaseStatsBoard({
 						</div>
 					</article>
 				</div>
-
-				<p className={styles.footNote}>
-					Допуск к стажировке: {stats.admittedPercent}% активных студентов
-				</p>
 			</div>
 		</section>
 	)

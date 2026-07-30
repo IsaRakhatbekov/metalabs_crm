@@ -23,6 +23,8 @@ export type GroupDetailViewProps = {
 	classroomName?: string | null
 	studentsCount: number
 	courseProgress: number
+	/** Сколько уроков уже фактически прошло — для точных цифр в центре графика прогресса. */
+	conductedLessonsCount: number
 	backHref: string
 	studentsBasePath: string
 	monthLabel: string
@@ -30,6 +32,8 @@ export type GroupDetailViewProps = {
 	studentRows: GroupStudentRow[]
 	/** Кнопки справа от кода (edit/delete у менеджера). */
 	headerActions?: ReactNode
+	/** Показывать блок «Оплата в месяц» и колонку оплаты в таблице — по умолчанию да, у ментора/саппорта скрываем. */
+	showPayments?: boolean
 	/** Действие справа от суммы «Оплата в месяц» (директор/менеджер). */
 	priceActions?: ReactNode
 	/** Контент между графиком и студентами (уроки у ментора/саппорта). */
@@ -43,12 +47,14 @@ export function GroupDetailView({
 	classroomName,
 	studentsCount,
 	courseProgress,
+	conductedLessonsCount,
 	backHref,
 	studentsBasePath,
 	monthLabel,
 	monthPoints,
 	studentRows,
 	headerActions,
+	showPayments = true,
 	priceActions,
 	betweenChartsAndStudents,
 	footer,
@@ -120,16 +126,20 @@ export function GroupDetailView({
 									<span className={styles.metaLabel}>Саппорт</span>
 									<span className={styles.metaValue}>{group.support.name}</span>
 								</div>
-								<div className={styles.metaDivider} />
-								<div className={styles.metaField}>
-									<span className={styles.metaLabel}>Оплата в месяц</span>
-									<div className={styles.metaPriceRow}>
-										<span className={styles.metaValue}>
-											{formatGroupPrice(group.price)}
-										</span>
-										{priceActions}
-									</div>
-								</div>
+								{showPayments ? (
+									<>
+										<div className={styles.metaDivider} />
+										<div className={styles.metaField}>
+											<span className={styles.metaLabel}>Оплата в месяц</span>
+											<div className={styles.metaPriceRow}>
+												<span className={styles.metaValue}>
+													{formatGroupPrice(group.price)}
+												</span>
+												{priceActions}
+											</div>
+										</div>
+									</>
+								) : null}
 							</div>
 						</div>
 
@@ -147,7 +157,11 @@ export function GroupDetailView({
 							</div>
 						</div>
 
-						<CourseProgressPie progress={courseProgress} />
+						<CourseProgressPie
+						progress={courseProgress}
+						conducted={conductedLessonsCount}
+						planned={group.plannedLessonsCount}
+					/>
 					</div>
 				</div>
 			</header>
@@ -168,6 +182,7 @@ export function GroupDetailView({
 					<GroupStudentsTable
 						rows={studentRows}
 						studentsBasePath={studentsBasePath}
+						showPayment={showPayments}
 					/>
 				)}
 			</div>

@@ -7,18 +7,21 @@ import {
 	type EmployeeFull,
 } from '@/entities/employee'
 import { getGroups } from '@/entities/group'
+import { getLeaveReasons } from '@/entities/leave-reason'
 import { calcGroupCourseProgress, getLessons } from '@/entities/lesson'
 import { getPositions } from '@/entities/position'
 import { DirectorEmployeesBoard } from './DirectorEmployeesBoard'
 import styles from './page.module.scss'
 
 export default async function DirectorEmployeesPage() {
-	const [employees, groups, lessons, positions] = await Promise.all([
-		getEmployees({ status: 'active' }),
-		getGroups(),
-		getLessons(),
-		getPositions(),
-	])
+	const [employees, groups, lessons, positions, leaveReasons] =
+		await Promise.all([
+			getEmployees({ status: 'active' }),
+			getGroups(),
+			getLessons(),
+			getPositions(),
+			getLeaveReasons(),
+		])
 
 	const employeesById = new Map<string, EmployeeFull>(
 		employees.map(employee => [employee.id, employee]),
@@ -51,6 +54,7 @@ export default async function DirectorEmployeesPage() {
 				directoryRows={directoryRows}
 				pairs={pairs}
 				positions={positions}
+				leaveReasons={leaveReasons}
 				groupBasePath='/director/groups'
 			/>
 		</section>

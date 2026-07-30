@@ -24,7 +24,7 @@ import {
 } from '@/entities/group'
 import { calcPlannedLessonsCount } from '@/entities/lesson'
 import { Button } from '@/shared/ui/Button'
-import { DatePicker } from '@/shared/ui/DatePicker'
+import { DateField } from '@/shared/ui/DateField'
 import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
 import { TimePicker } from '@/shared/ui/TimePicker'
@@ -446,8 +446,8 @@ export function GroupsPageClient({
 
 							<div className={styles.datesRow}>
 								<div className={styles.dateField}>
-									<span className={styles.dateHeading}>Дата начала</span>
-									<DatePicker
+									<DateField
+										label='Дата начала'
 										name='start'
 										value={startDate}
 										onChange={setStartDate}

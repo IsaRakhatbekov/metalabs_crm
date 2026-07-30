@@ -7,22 +7,22 @@ const REPORTS = [
 	{
 		href: '/director/reports/group',
 		title: 'По группе',
-		meta: 'Прогресс, риск, допуск, оплаты',
+		meta: 'Прогресс, успеваемость, оплаты',
 	},
 	{
 		href: '/director/reports/student',
 		title: 'По студенту',
-		meta: 'Учёба, допуск, оплаты',
-	},
-	{
-		href: '/director/reports/admission',
-		title: 'Допуск на стажировку',
-		meta: 'Порог 95% · посещаемость, ДЗ, экзамены',
+		meta: 'Учёба, посещаемость, оплаты',
 	},
 	{
 		href: '/director/reports/finance',
 		title: 'Финансы за месяц',
 		meta: 'План, сбор, должники, динамика',
+	},
+	{
+		href: '/director/reports/leaves',
+		title: 'Причины ухода',
+		meta: 'Студенты и сотрудники по причинам',
 	},
 ] as const
 

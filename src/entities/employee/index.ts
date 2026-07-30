@@ -4,8 +4,10 @@ export type {
 	EmployeeFilterSection,
 	EmployeeFull,
 	EmployeeGroupInfo,
+	EmployeePlan,
 	EmployeeRole,
 	EmployeeStatus,
+	PlanStatus,
 	SalaryChange,
 	UpdateEmployeeInput,
 } from './model/types'
@@ -28,9 +30,17 @@ export {
 	advancesInMonth,
 	calcAmountToPay,
 	calcEmployeeFinanceSummary,
+	fulfilledPlansInMonth,
 	sumAdvances,
 	sumAdvancesInMonth,
+	sumFulfilledBonusesInMonth,
 } from './model/calcEmployeeFinance'
+
+export type { MonthAdvanceRow } from './model/buildMonthAdvancesReport'
+export { buildMonthAdvancesReport } from './model/buildMonthAdvancesReport'
+
+export type { EmployeePlansSummary } from './model/summarizeEmployeePlans'
+export { summarizeEmployeePlans } from './model/summarizeEmployeePlans'
 
 export type { EmployeeSelectOption } from './model/buildEmployeeSelectOptions'
 export {
@@ -40,14 +50,18 @@ export {
 
 export {
 	addEmployeeAdvance,
+	addEmployeePlan,
 	createEmployee,
 	deleteEmployee,
 	getEmployeeById,
 	getEmployees,
+	markEmployeePlanFulfilled,
 	updateEmployee,
 } from './api/employeeApi'
 export type { GetEmployeesParams } from './api/employeeApi'
 export { employeesMock } from './api/mocks'
+export { EmployeeAdvancesTable } from './ui/EmployeeAdvancesTable'
 export { EmployeeCard } from './ui/EmployeeCard'
+export { EmployeePlanSummary } from './ui/EmployeePlanSummary'
 export { EmployeesDirectoryTable } from './ui/EmployeesDirectoryTable'
 export { EmployeesTable } from './ui/EmployeesTable'

@@ -16,7 +16,7 @@ export type {
 	UpdateHomeworkInput,
 } from './model/types'
 
-export type { AdmissionIndicators } from './model/calcAdmissionIndicators'
+export type { ScoreCounts, StudentScores } from './model/calcStudentScores'
 
 export {
 	createHomework,
@@ -36,14 +36,7 @@ export { returnHomeworkAction } from './api/returnHomeworkAction'
 export { submitHomeworkAction } from './api/submitHomeworkAction'
 export { updateHomeworkAction } from './api/updateHomeworkAction'
 export { homeworksMock } from './api/mocks'
-export {
-	calcAdmissionIndicators,
-	DEFAULT_ADMISSION_THRESHOLD,
-} from './model/calcAdmissionIndicators'
-export {
-	calcStudentStudyRisk,
-	type StudyRiskLevel,
-} from './model/calcStudentStudyRisk'
+export { calcStudentScores } from './model/calcStudentScores'
 export { calcMissedHomework } from './model/calcMissedHomework'
 export { calcReturnedHomework } from './model/calcReturnedHomework'
 export { calcSubmittedHomework } from './model/calcSubmittedHomework'

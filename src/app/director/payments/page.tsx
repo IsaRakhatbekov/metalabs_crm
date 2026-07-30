@@ -2,12 +2,20 @@
 
 import {
 	buildMonthFinanceReport,
+	calcUpcomingPayments,
 	getPayments,
 } from '@/entities/payment'
+import {
+	buildMonthAdvancesReport,
+	EmployeeAdvancesTable,
+	getEmployees,
+} from '@/entities/employee'
 import { getGroups } from '@/entities/group'
 import { getStudents } from '@/entities/student'
 import { DirectorPaymentsCharts } from '../DirectorPaymentsCharts'
 import styles from './page.module.scss'
+
+const UPCOMING_WINDOW_DAYS = 3
 
 function todayValue(): string {
 	const now = new Date()
@@ -21,11 +29,14 @@ export default async function DirectorPaymentsPage() {
 	const today = todayValue()
 	const month = today.slice(0, 7)
 
-	const [payments, students, groups] = await Promise.all([
+	const [payments, students, groups, employees] = await Promise.all([
 		getPayments(),
 		getStudents(),
 		getGroups(),
+		getEmployees({ status: 'active' }),
 	])
+
+	const advanceRows = buildMonthAdvancesReport(employees, month)
 
 	const report = buildMonthFinanceReport({
 		payments,
@@ -33,6 +44,35 @@ export default async function DirectorPaymentsPage() {
 		groups,
 		asOf: today,
 		month,
+	})
+
+	const studentsById = new Map(students.map(student => [student.id, student]))
+	const groupPriceByStudentId = new Map<string, number>()
+	const groupPriceById = new Map(groups.map(group => [group.id, group.price]))
+	for (const student of students) {
+		const price = groupPriceById.get(student.groupId)
+		if (price != null) {
+			groupPriceByStudentId.set(student.id, price)
+		}
+	}
+
+	const upcoming = calcUpcomingPayments(
+		payments,
+		today,
+		UPCOMING_WINDOW_DAYS,
+		groupPriceByStudentId,
+	)
+	const upcomingRows = upcoming.map(row => {
+		const student = studentsById.get(row.studentId)
+		return {
+			paymentId: row.paymentId,
+			studentId: row.studentId,
+			fullName: student?.fullName ?? row.studentId,
+			phone: student?.phone ?? '—',
+			kind: 'awaiting' as const,
+			date: row.dueDate,
+			daysUntilDue: row.daysUntilDue,
+		}
 	})
 
 	const monthTitle = `${month.slice(5)}.${month.slice(0, 4)}`
@@ -72,7 +112,19 @@ export default async function DirectorPaymentsPage() {
 					kind: row.kind,
 					date: row.date,
 				}))}
+				upcomingRows={upcomingRows}
 			/>
+
+			<section className={styles.advancesSection}>
+				<div className={styles.sectionHead}>
+					<h2 className={styles.sectionTitle}>Авансы за месяц</h2>
+					<span className={styles.sectionHint}>{monthLabel}</span>
+				</div>
+				<EmployeeAdvancesTable
+					rows={advanceRows}
+					employeeBasePath='/director/employees'
+				/>
+			</section>
 		</section>
 	)
 }

@@ -11,6 +11,7 @@ import {
 	type EmployeeStatus,
 } from '@/entities/employee'
 import { getGroups, GroupStatusBadge } from '@/entities/group'
+import { getLeaveRecordByTargetId } from '@/entities/leave-record'
 import {
 	calcGroupCourseProgress,
 	getLessons,
@@ -19,6 +20,7 @@ import { getPositionById } from '@/entities/position'
 import { BackLink } from '@/shared/ui/BackLink'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { EmployeeFinanceBlock } from './EmployeeFinanceBlock'
+import { EmployeePlansBlock } from './EmployeePlansBlock'
 import styles from './page.module.scss'
 
 type DirectorEmployeeDetailsPageProps = {
@@ -86,6 +88,10 @@ export default async function DirectorEmployeeDetailsPage({
 	}
 
 	const position = await getPositionById(employee.positionId)
+	const dismissRecord =
+		employee.status === 'archived'
+			? await getLeaveRecordByTargetId('employee', employee.id)
+			: null
 	const isMentorOrSupport =
 		position?.systemRole === 'mentor' ||
 		position?.systemRole === 'support' ||
@@ -177,10 +183,11 @@ export default async function DirectorEmployeeDetailsPage({
 				</div>
 			</header>
 
-			{employee.status === 'archived' && employee.dismissReason ? (
+			{employee.status === 'archived' && dismissRecord ? (
 				<p className={styles.dismissReason}>
 					<span className={styles.dismissLabel}>Причина увольнения</span>
-					{employee.dismissReason}
+					{dismissRecord.reasonLabel}
+					{dismissRecord.comment ? ` — ${dismissRecord.comment}` : ''}
 				</p>
 			) : null}
 
@@ -260,16 +267,22 @@ export default async function DirectorEmployeeDetailsPage({
 					)}
 				</section>
 			) : finance ? (
-				<EmployeeFinanceBlock
-					employeeId={employee.id}
-					salary={employee.salary}
-					salaryHistory={employee.salaryHistory}
-					advances={employee.advances}
-					advancesTotal={finance.advancesTotal}
-					advancesThisMonth={finance.advancesThisMonth}
-					amountToPay={finance.amountToPay}
-					monthLabel={monthLabel}
-				/>
+				<>
+					<EmployeeFinanceBlock
+						employeeId={employee.id}
+						salary={employee.salary}
+						salaryHistory={employee.salaryHistory}
+						advances={employee.advances}
+						advancesTotal={finance.advancesTotal}
+						advancesThisMonth={finance.advancesThisMonth}
+						amountToPay={finance.amountToPay}
+						monthLabel={monthLabel}
+					/>
+					<EmployeePlansBlock
+						employeeId={employee.id}
+						plans={employee.plans}
+					/>
+				</>
 			) : null}
 		</section>
 	)

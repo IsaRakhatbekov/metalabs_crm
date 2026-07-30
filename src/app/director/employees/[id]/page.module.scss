@@ -103,6 +103,11 @@
 	color: var(--color-text-secondary);
 }
 
+.statusPlanActive {
+	background: var(--color-primary-soft);
+	color: var(--color-primary);
+}
+
 .sectionPill {
 	background: var(--color-primary-soft);
 	color: var(--color-primary);
@@ -505,4 +510,60 @@
 	font-size: 14px;
 	font-weight: 600;
 	color: var(--color-danger);
+}
+
+.planForm {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.planFormRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 0.9fr);
+	gap: 12px;
+
+	@media (max-width: 720px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.planDeadlineField {
+	max-width: 320px;
+}
+
+.planItem {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface-muted);
+}
+
+.planHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.planTitleText {
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.planMeta {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.planAction {
+	display: flex;
 }

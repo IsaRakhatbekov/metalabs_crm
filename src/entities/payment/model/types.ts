@@ -18,6 +18,11 @@ export type PaymentRecord = {
 	/** id директора/менеджера, кто зафиксировал */
 	recordedBy: string
 	note: string | null
+	/**
+	 * Чек оплаты — пока нет S3, храним локальный object URL с превью (см. CreateLessonForm
+	 * для того же паттерна с фото материалов урока). null — чек не прикрепляли.
+	 */
+	receiptUrl: string | null
 }
 
 /**
@@ -85,4 +90,5 @@ export type AddPaymentRecordInput = {
 	method: PaymentMethod
 	recordedBy: string
 	note?: string | null
+	receiptUrl?: string | null
 }

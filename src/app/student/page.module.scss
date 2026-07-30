@@ -99,45 +99,6 @@
 	color: var(--color-primary);
 }
 
-.profileMeta {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin-bottom: 18px;
-}
-
-.metaId {
-	font-size: 12px;
-	font-weight: 600;
-	color: var(--color-text-muted);
-}
-
-.statusBadge {
-	display: inline-flex;
-	align-items: center;
-	padding: 4px 10px;
-	border-radius: var(--radius-pill);
-	font-size: 12px;
-	font-weight: 700;
-}
-
-.status_active {
-	background: var(--color-success-soft);
-	color: var(--color-success);
-}
-
-.status_completed {
-	background: #eff6ff;
-	color: #2563eb;
-}
-
-.status_expelled {
-	background: var(--color-danger-soft);
-	color: var(--color-danger);
-}
-
 .profileFacts {
 	display: flex;
 	flex-direction: column;
@@ -156,18 +117,18 @@
 }
 
 .factLabel {
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.04em;
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0.03em;
 	text-transform: uppercase;
-	color: var(--color-text-muted);
+	color: var(--color-text-secondary);
 }
 
 .factValue {
-	font-size: 14px;
-	font-weight: 600;
+	font-size: 16px;
+	font-weight: 700;
 	color: var(--color-text);
-	line-height: 1.35;
+	line-height: 1.4;
 }
 
 .socialRow {
@@ -196,9 +157,9 @@
 }
 
 .cardTitle {
-	margin: 0 0 14px;
-	font-size: 15px;
-	font-weight: 700;
+	margin: 0 0 16px;
+	font-size: 18px;
+	font-weight: 800;
 	letter-spacing: -0.01em;
 	color: var(--color-text);
 }
@@ -206,10 +167,11 @@
 .infoList {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 16px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
+	text-align: left;
 }
 
 .infoItem {
@@ -235,19 +197,19 @@
 
 .infoLabel {
 	margin: 0 0 2px;
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.04em;
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0.03em;
 	text-transform: uppercase;
-	color: var(--color-text-muted);
+	color: var(--color-text-secondary);
 }
 
 .infoValue {
 	margin: 0;
-	font-size: 14px;
-	font-weight: 600;
+	font-size: 16px;
+	font-weight: 700;
 	color: var(--color-text);
-	line-height: 1.35;
+	line-height: 1.4;
 	word-break: break-word;
 }
 
@@ -259,7 +221,7 @@
 
 .ringsRow {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 12px;
 }
 
@@ -332,11 +294,11 @@
 
 .cardLabel {
 	margin: 0;
-	font-size: 12px;
-	font-weight: 700;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--color-text-muted);
+	font-size: 15px;
+	font-weight: 800;
+	letter-spacing: 0.01em;
+	text-transform: none;
+	color: var(--color-text);
 }
 
 .progressCount {
@@ -354,19 +316,48 @@
 	color: var(--color-text-secondary);
 }
 
-.admissionYes {
+.reviewList {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 	margin: 0;
-	font-size: 14px;
-	font-weight: 700;
-	color: var(--color-success);
+	padding: 0 4px 0 0;
+	max-height: 360px;
+	overflow-y: auto;
+	list-style: none;
 }
 
-.admissionNo {
-	margin: 0;
-	font-size: 14px;
-	font-weight: 700;
-	color: var(--color-text-secondary);
+.reviewItem {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 14px;
+	border-radius: var(--radius-lg);
+	background: var(--color-surface-muted);
+	text-decoration: none;
+	color: inherit;
+	transition: background 0.15s ease;
+
+	&:hover {
+		background: var(--color-primary-soft);
+	}
 }
+
+.reviewTopic {
+	font-size: 15px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.reviewDate {
+	flex-shrink: 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+	white-space: nowrap;
+}
+
 
 .calendarCard {
 	padding: 18px;
@@ -498,19 +489,6 @@
 			line-height: 1.35;
 		}
 	}
-}
-
-.summaryTotal {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	margin-top: 16px;
-	padding-top: 14px;
-	border-top: 1px solid var(--color-border);
-	font-size: 13px;
-	font-weight: 600;
-	color: var(--color-text-secondary);
 }
 
 @media (max-width: 1280px) {

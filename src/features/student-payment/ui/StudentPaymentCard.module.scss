@@ -410,7 +410,7 @@
 .row {
 	position: relative;
 	display: grid;
-	grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+	grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
 	gap: 16px;
 	align-items: center;
 	padding: 18px 20px;
@@ -421,6 +421,23 @@
 	@media (max-width: 720px) {
 		grid-template-columns: 24px minmax(0, 1fr);
 		gap: 10px 14px;
+	}
+}
+
+.receiptThumb {
+	display: block;
+	flex-shrink: 0;
+
+	img {
+		width: 40px;
+		height: 40px;
+		border-radius: var(--radius-md);
+		object-fit: cover;
+		border: 1px solid var(--color-border);
+	}
+
+	@media (max-width: 720px) {
+		grid-column: 2;
 	}
 }
 

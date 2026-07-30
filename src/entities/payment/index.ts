@@ -30,6 +30,9 @@ export type {
 
 export { calcMonthPaymentBuckets } from './model/calcMonthPaymentBuckets'
 
+export type { UpcomingPaymentRow } from './model/calcUpcomingPayments'
+export { calcUpcomingPayments } from './model/calcUpcomingPayments'
+
 export type { MonthlyIncomePoint } from './model/calcMonthlyIncomeSeries'
 export { calcMonthlyIncomeSeries } from './model/calcMonthlyIncomeSeries'
 

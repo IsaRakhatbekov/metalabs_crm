@@ -32,6 +32,24 @@ export type AdvanceRecord = {
 	note?: string
 }
 
+export type PlanStatus = 'active' | 'fulfilled'
+
+/** План с премией, который директор ставит сотруднику (пока только менеджеру). */
+export type EmployeePlan = {
+	id: string
+	title: string
+	targetValue: number
+	description?: string
+	bonusAmount: number
+	/** YYYY-MM-DD — дедлайн выполнения плана */
+	deadline: string
+	status: PlanStatus
+	/** YYYY-MM-DD */
+	createdAt: string
+	/** YYYY-MM-DD, есть только у выполненных */
+	fulfilledAt?: string
+}
+
 /** Полная модель сотрудника. Группы не храним — считаются из group.mentor / group.support. */
 export type EmployeeFull = {
 	id: string
@@ -47,14 +65,13 @@ export type EmployeeFull = {
 	salary: number
 	salaryHistory: SalaryChange[]
 	advances: AdvanceRecord[]
+	plans: EmployeePlan[]
 	filterSection: EmployeeFilterSection
-	/** Причина увольнения (если status = archived) */
-	dismissReason?: string | null
 }
 
 export type CreateEmployeeInput = Omit<
 	EmployeeFull,
-	'id' | 'salaryHistory' | 'advances'
+	'id' | 'salaryHistory' | 'advances' | 'plans'
 > & {
 	/**
 	 * Только если у должности есть кабинет (ментор/саппорт/менеджер).
@@ -63,6 +80,7 @@ export type CreateEmployeeInput = Omit<
 	password?: string
 	salaryHistory?: SalaryChange[]
 	advances?: AdvanceRecord[]
+	plans?: EmployeePlan[]
 }
 
 export type UpdateEmployeeInput = Partial<Omit<EmployeeFull, 'id'>>

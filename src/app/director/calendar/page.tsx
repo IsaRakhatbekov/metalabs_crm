@@ -193,26 +193,23 @@ export default async function DirectorCalendarPage({
 				basePath='/director/calendar'
 				showLessons={layers.lessons}
 				showPayments={layers.payments}
+				showLegend={false}
 				queryExtras={queryExtras}
 				studentProfileBasePath='/director/students'
 				toolbarEnd={
-					<div className={styles.toolbarFilters}>
-						<Suspense fallback={null}>
-							<DirectorCalendarLayers />
-						</Suspense>
-						<Suspense fallback={null}>
-							<CalendarScopeFilters
-								groups={groups.map(group => ({
-									id: group.id,
-									label: group.name,
-								}))}
-								classrooms={classrooms.map(room => ({
-									id: room.id,
-									label: room.name,
-								}))}
-							/>
-						</Suspense>
-					</div>
+					<Suspense fallback={null}>
+						<CalendarScopeFilters
+							beforeContent={<DirectorCalendarLayers />}
+							groups={groups.map(group => ({
+								id: group.id,
+								label: group.name,
+							}))}
+							classrooms={classrooms.map(room => ({
+								id: room.id,
+								label: room.name,
+							}))}
+						/>
+					</Suspense>
 				}
 			/>
 		</div>

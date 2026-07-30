@@ -16,6 +16,7 @@ export const employeesMock: EmployeeFull[] = [
 			{ id: 'sal-m1-2', amount: 55000, changedAt: '2026-04-01' },
 		],
 		advances: [],
+		plans: [],
 		filterSection: 'mentor-support',
 	},
 	{
@@ -31,6 +32,7 @@ export const employeesMock: EmployeeFull[] = [
 			{ id: 'sal-m2-1', amount: 52000, changedAt: '2026-02-01' },
 		],
 		advances: [],
+		plans: [],
 		filterSection: 'mentor-support',
 	},
 	{
@@ -46,6 +48,7 @@ export const employeesMock: EmployeeFull[] = [
 			{ id: 'sal-m3-1', amount: 50000, changedAt: '2025-09-01' },
 		],
 		advances: [],
+		plans: [],
 		filterSection: 'mentor-support',
 	},
 	{
@@ -61,6 +64,7 @@ export const employeesMock: EmployeeFull[] = [
 			{ id: 'sal-s1-1', amount: 35000, changedAt: '2026-01-10' },
 		],
 		advances: [],
+		plans: [],
 		filterSection: 'mentor-support',
 	},
 	{
@@ -76,6 +80,7 @@ export const employeesMock: EmployeeFull[] = [
 			{ id: 'sal-s2-1', amount: 32000, changedAt: '2026-03-01' },
 		],
 		advances: [],
+		plans: [],
 		filterSection: 'mentor-support',
 	},
 	{
@@ -109,6 +114,39 @@ export const employeesMock: EmployeeFull[] = [
 				issuedAt: '2026-07-20',
 			},
 		],
+		plans: [
+			{
+				id: 'plan-mgr1-1',
+				title: 'Привлечь 15 новых студентов',
+				targetValue: 15,
+				description: 'Набор в группы Frontend и Python на новый поток',
+				bonusAmount: 10000,
+				deadline: '2026-08-05',
+				status: 'active',
+				createdAt: '2026-07-01',
+			},
+			{
+				id: 'plan-mgr1-2',
+				title: 'Закрыть все просроченные оплаты',
+				targetValue: 100,
+				description: 'Свести просрочку по группе к нулю за месяц',
+				bonusAmount: 5000,
+				deadline: '2026-06-30',
+				status: 'fulfilled',
+				createdAt: '2026-06-01',
+				fulfilledAt: '2026-07-15',
+			},
+			{
+				id: 'plan-mgr1-3',
+				title: 'Заключить 5 договоров на поток Frontend React',
+				targetValue: 5,
+				description: 'Дожать заявки из воронки, оформить оплату первого месяца',
+				bonusAmount: 7000,
+				deadline: '2026-08-20',
+				status: 'active',
+				createdAt: '2026-07-20',
+			},
+		],
 		filterSection: 'managers',
 	},
 	{
@@ -137,6 +175,7 @@ export const employeesMock: EmployeeFull[] = [
 				note: 'Съёмка',
 			},
 		],
+		plans: [],
 		filterSection: 'other',
 	},
 ]

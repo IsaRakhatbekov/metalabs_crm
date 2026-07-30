@@ -1,8 +1,9 @@
 'use client'
 
-/** Графики обзора саппорта: посещаемость, ДЗ, календарь, прогресс по группам. */
+/** Графики обзора саппорта: список риска, ДЗ, календарь, прогресс по группам. */
 
 import { Chart } from '@/shared/ui/Chart'
+import { AttentionOverview, type AttentionItem } from '@/entities/student'
 import type { EChartsOption } from 'echarts'
 import styles from './page.module.scss'
 
@@ -19,8 +20,7 @@ export type GroupProgressChart = {
 
 type SupportOverviewChartsProps = {
 	avgCourseProgress: number
-	attendanceTrendLabels: string[]
-	attendanceTrendValues: number[]
+	attentionOverview: AttentionItem[]
 	missedHomework: number
 	returnedHomework: number
 	okHomework: number
@@ -102,8 +102,7 @@ function buildGroupAreaOption(group: GroupProgressChart): EChartsOption {
 
 export function SupportOverviewCharts({
 	avgCourseProgress,
-	attendanceTrendLabels,
-	attendanceTrendValues,
+	attentionOverview,
 	missedHomework,
 	returnedHomework,
 	okHomework,
@@ -119,41 +118,6 @@ export function SupportOverviewCharts({
 	const lowestAttendanceGroup = [...groupCharts].sort(
 		(a, b) => a.avgAttendance - b.avgAttendance,
 	)[0]
-
-	const attendanceTrendOption: EChartsOption = {
-		color: ['#7c4dff'],
-		grid: { left: 42, right: 16, top: 28, bottom: 36 },
-		tooltip: {
-			trigger: 'axis',
-			valueFormatter: value => `${value}%`,
-		},
-		xAxis: {
-			type: 'category',
-			data: attendanceTrendLabels,
-			axisLabel: { color: '#9ca3af', fontSize: 11 },
-			axisLine: { lineStyle: { color: '#e8eaf0' } },
-		},
-		yAxis: {
-			type: 'value',
-			min: 0,
-			max: 100,
-			axisLabel: {
-				color: '#9ca3af',
-				formatter: '{value}%',
-			},
-			splitLine: { lineStyle: { color: '#f3f4f8' } },
-		},
-		series: [
-			{
-				type: 'line',
-				smooth: true,
-				symbol: 'circle',
-				symbolSize: 8,
-				areaStyle: { color: 'rgba(124, 77, 255, 0.12)' },
-				data: attendanceTrendValues,
-			},
-		],
-	}
 
 	/** Отвечает: «В какой группе хуже ходят на занятия?» */
 	const groupAttendanceOption: EChartsOption = {
@@ -357,10 +321,12 @@ export function SupportOverviewCharts({
 		<div className={styles.chartsStack}>
 			<article className={styles.card}>
 				<div className={styles.cardHead}>
-					<p className={styles.cardLabel}>Динамика посещений</p>
-					<p className={styles.progressCount}>по датам занятий</p>
+					<p className={styles.cardLabel}>Нужно внимание</p>
 				</div>
-				<Chart option={attendanceTrendOption} height={220} />
+				<AttentionOverview
+					items={attentionOverview}
+					studentBasePath='/support/students'
+				/>
 			</article>
 
 			<section className={styles.splitRow}>

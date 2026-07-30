@@ -246,9 +246,21 @@ export default async function StudentPaymentPage() {
 										{record.note ? ` · ${record.note}` : ''}
 									</p>
 								</div>
-								<span className={styles.historyMethod}>
-									{METHOD_LABEL[record.method]}
-								</span>
+								<div className={styles.historySide}>
+									<span className={styles.historyMethod}>
+										{METHOD_LABEL[record.method]}
+									</span>
+									{record.receiptUrl ? (
+										<a
+											href={record.receiptUrl}
+											target='_blank'
+											rel='noreferrer'
+											className={styles.historyReceipt}
+										>
+											Чек
+										</a>
+									) : null}
+								</div>
 							</li>
 						))}
 					</ul>

@@ -4,7 +4,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
 	addPaymentRecordAction,
 	type MonthPaymentKind,
@@ -31,7 +31,7 @@ const METHOD_OPTIONS = [
 	{ value: 'online', label: 'Онлайн' },
 ]
 
-type FilterKey = 'all' | MonthPaymentKind
+type FilterKey = 'all' | MonthPaymentKind | 'upcoming'
 
 export type ManagerPaymentRow = {
 	paymentId: string
@@ -42,10 +42,14 @@ export type ManagerPaymentRow = {
 	kind: MonthPaymentKind
 	amount: number
 	date: string
+	/** Только у строк вкладки «Через 3 дня» — сколько дней осталось до срока. */
+	daysUntilDue?: number
 }
 
 type ManagerPaymentsBoardProps = {
 	rows: ManagerPaymentRow[]
+	/** Оплаты со сроком в ближайшие N дней — отдельная вкладка «Через 3 дня». */
+	upcomingRows: ManagerPaymentRow[]
 	summary: {
 		overdueCount: number
 		overdueSum: number
@@ -54,6 +58,12 @@ type ManagerPaymentsBoardProps = {
 		paidCount: number
 		paidSum: number
 	}
+}
+
+function formatDueHint(daysUntilDue: number): string {
+	if (daysUntilDue <= 0) return 'Сегодня'
+	if (daysUntilDue === 1) return 'Завтра'
+	return `Через ${daysUntilDue} дн.`
 }
 
 function formatMoney(amount: number): string {
@@ -76,6 +86,7 @@ function todayValue(): string {
 
 export function ManagerPaymentsBoard({
 	rows,
+	upcomingRows,
 	summary,
 }: ManagerPaymentsBoardProps) {
 	const router = useRouter()
@@ -86,6 +97,8 @@ export function ManagerPaymentsBoard({
 	const [amount, setAmount] = useState('')
 	const [paidAt, setPaidAt] = useState(todayValue())
 	const [method, setMethod] = useState<PaymentMethod>('cash')
+	const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
+	const receiptInputRef = useRef<HTMLInputElement>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [showSuccess, setShowSuccess] = useState(false)
 
@@ -95,11 +108,15 @@ export function ManagerPaymentsBoard({
 		return () => window.clearTimeout(timer)
 	}, [showSuccess])
 
+	const sourceRows = filter === 'upcoming' ? upcomingRows : rows
+
 	const filteredRows = useMemo(() => {
 		const normalized = query.trim().toLocaleLowerCase()
 
-		return rows.filter(row => {
-			if (filter !== 'all' && row.kind !== filter) return false
+		return sourceRows.filter(row => {
+			if (filter !== 'all' && filter !== 'upcoming' && row.kind !== filter) {
+				return false
+			}
 			if (!normalized) return true
 
 			return (
@@ -108,19 +125,35 @@ export function ManagerPaymentsBoard({
 				row.groupName.toLocaleLowerCase().includes(normalized)
 			)
 		})
-	}, [filter, query, rows])
+	}, [filter, query, sourceRows])
 
 	const openRecord = (row: ManagerPaymentRow) => {
 		setActive(row)
 		setAmount(String(row.amount))
 		setPaidAt(todayValue())
 		setMethod('cash')
+		setReceiptUrl(null)
 		setError(null)
 	}
 
 	const closeRecord = () => {
+		if (receiptUrl) URL.revokeObjectURL(receiptUrl)
 		setActive(null)
+		setReceiptUrl(null)
 		setError(null)
+	}
+
+	const handleReceiptSelected = (files: FileList | null) => {
+		const file = files?.[0]
+		if (!file) return
+
+		if (receiptUrl) URL.revokeObjectURL(receiptUrl)
+		setReceiptUrl(URL.createObjectURL(file))
+	}
+
+	const removeReceipt = () => {
+		if (receiptUrl) URL.revokeObjectURL(receiptUrl)
+		setReceiptUrl(null)
 	}
 
 	const handleRecord = () => {
@@ -148,6 +181,7 @@ export function ManagerPaymentsBoard({
 					method,
 					recordedBy: MANAGER_RECORDED_BY,
 					note: null,
+					receiptUrl,
 				})
 
 				if (!updated) {
@@ -155,7 +189,10 @@ export function ManagerPaymentsBoard({
 					return
 				}
 
-				closeRecord()
+				/* Чек теперь принадлежит сохранённой записи — не отзываем object URL, только сбрасываем форму. */
+				setActive(null)
+				setReceiptUrl(null)
+				setError(null)
 				setShowSuccess(true)
 				router.refresh()
 			} catch {
@@ -169,6 +206,7 @@ export function ManagerPaymentsBoard({
 		{ key: 'overdue', label: 'Должники', count: summary.overdueCount },
 		{ key: 'awaiting', label: 'Ожидается', count: summary.awaitingCount },
 		{ key: 'paid', label: 'Оплатили', count: summary.paidCount },
+		{ key: 'upcoming', label: 'Через 3 дня', count: upcomingRows.length },
 	]
 
 	return (
@@ -280,7 +318,14 @@ export function ManagerPaymentsBoard({
 									<td className={styles.amountCell}>
 										{formatMoney(row.amount)}
 									</td>
-									<td>{formatRuDate(row.date)}</td>
+									<td>
+									{formatRuDate(row.date)}
+									{row.daysUntilDue !== undefined ? (
+										<span className={styles.dueHint}>
+											{formatDueHint(row.daysUntilDue)}
+										</span>
+									) : null}
+								</td>
 									<td className={styles.actionCell}>
 										{row.kind !== 'paid' ? (
 											<Button
@@ -344,6 +389,42 @@ export function ManagerPaymentsBoard({
 								onChange={value => setMethod(value as PaymentMethod)}
 								disabled={isPending}
 							/>
+
+							<div className={styles.receiptField}>
+								<span className={styles.receiptLabel}>Чек</span>
+								<input
+									ref={receiptInputRef}
+									type='file'
+									accept='image/*'
+									className={styles.srOnly}
+									onChange={event => {
+										handleReceiptSelected(event.target.files)
+										event.target.value = ''
+									}}
+								/>
+								{receiptUrl ? (
+									<div className={styles.receiptPreview}>
+										<img src={receiptUrl} alt='Чек оплаты' />
+										<Button
+											type='button'
+											variant='secondary'
+											onClick={removeReceipt}
+											disabled={isPending}
+										>
+											Убрать
+										</Button>
+									</div>
+								) : (
+									<Button
+										type='button'
+										variant='secondary'
+										onClick={() => receiptInputRef.current?.click()}
+										disabled={isPending}
+									>
+										Прикрепить чек
+									</Button>
+								)}
+							</div>
 
 							{error ? <p className={styles.error}>{error}</p> : null}
 

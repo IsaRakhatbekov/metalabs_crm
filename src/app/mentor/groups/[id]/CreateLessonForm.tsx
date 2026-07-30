@@ -11,7 +11,7 @@ import {
 	type LessonMaterialType,
 } from '@/entities/lesson'
 import { Button } from '@/shared/ui/Button'
-import { DatePicker } from '@/shared/ui/DatePicker'
+import { DateField } from '@/shared/ui/DateField'
 import { Input } from '@/shared/ui/Input'
 import { Textarea } from '@/shared/ui/Textarea'
 import styles from './page.module.scss'
@@ -217,8 +217,11 @@ export function CreateLessonForm({
 					/>
 				</label>
 				<div className={styles.deadlineField}>
-					<span className={styles.deadlineLabel}>Дедлайн ДЗ</span>
-					<DatePicker value={homeworkDueAt} onChange={setHomeworkDueAt} />
+					<DateField
+						label='Дедлайн ДЗ'
+						value={homeworkDueAt}
+						onChange={setHomeworkDueAt}
+					/>
 				</div>
 			</header>
 

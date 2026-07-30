@@ -3,10 +3,17 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
+import type { EnrollmentFormat } from '@/entities/student'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
+import { Select } from '@/shared/ui/Select'
 import { registerStudentAction } from '../api/authActions'
 import styles from './AuthForm.module.scss'
+
+const ENROLLMENT_FORMAT_OPTIONS = [
+	{ value: 'offline', label: 'Оффлайн' },
+	{ value: 'online', label: 'Онлайн' },
+]
 
 export function RegisterForm() {
 	const router = useRouter()
@@ -16,6 +23,8 @@ export function RegisterForm() {
 	const [login, setLogin] = useState('')
 	const [password, setPassword] = useState('')
 	const [groupCode, setGroupCode] = useState('')
+	const [enrollmentFormat, setEnrollmentFormat] =
+		useState<EnrollmentFormat>('offline')
 	const [error, setError] = useState('')
 
 	const handleSubmit = (event: React.FormEvent) => {
@@ -29,6 +38,7 @@ export function RegisterForm() {
 				login,
 				password,
 				groupCode,
+				enrollmentFormat,
 			})
 
 			if (!result.ok) {
@@ -67,6 +77,14 @@ export function RegisterForm() {
 				onChange={event => setGroupCode(event.target.value.toUpperCase())}
 				disabled={isPending}
 				autoComplete='off'
+			/>
+			<Select
+				label='Формат обучения'
+				name='enrollmentFormat'
+				value={enrollmentFormat}
+				options={ENROLLMENT_FORMAT_OPTIONS}
+				onChange={value => setEnrollmentFormat(value as EnrollmentFormat)}
+				disabled={isPending}
 			/>
 			<Input
 				label='Логин'

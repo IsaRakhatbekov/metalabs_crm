@@ -1,16 +1,16 @@
 'use client'
 
-/** Графики обзора студента: кольца, посещаемость, ДЗ, допуск. */
+/** Графики обзора студента: кольца, что повторить, посещаемость, ДЗ. */
 
+import Link from 'next/link'
 import { Chart } from '@/shared/ui/Chart'
+import type { TopicToReview } from '@/entities/lesson'
 import type { EChartsOption } from 'echarts'
 import styles from './page.module.scss'
 
 type StudentOverviewChartsProps = {
 	attendancePercent: number
 	attendanceModes: { online: number; offline: number; absent: number }
-	attendanceTrendLabels: string[]
-	attendanceTrendValues: number[]
 	conductedCount: number
 	plannedCount: number
 	courseProgress: number
@@ -21,13 +21,7 @@ type StudentOverviewChartsProps = {
 	missedHomework: { missed: number; total: number }
 	returnedHomework: number
 	homeworkDonePercent: number
-	admission: {
-		attendancePercent: number
-		homeworkPercent: number
-		examPercent: number
-		threshold: number
-		admitted: boolean
-	}
+	topicsToReview: TopicToReview[]
 }
 
 function formatRuDate(value: string): string {
@@ -67,8 +61,6 @@ function RingStat({
 export function StudentOverviewCharts({
 	attendancePercent,
 	attendanceModes,
-	attendanceTrendLabels,
-	attendanceTrendValues,
 	conductedCount,
 	plannedCount,
 	courseProgress,
@@ -79,48 +71,9 @@ export function StudentOverviewCharts({
 	missedHomework,
 	returnedHomework,
 	homeworkDonePercent,
-	admission,
+	topicsToReview,
 }: StudentOverviewChartsProps) {
 	const missedDoneCount = Math.max(0, missedHomework.total - missedHomework.missed)
-	const admissionScore = Math.round(
-		(admission.attendancePercent +
-			admission.homeworkPercent +
-			admission.examPercent) /
-			3,
-	)
-
-	const attendanceTrendOption: EChartsOption = {
-		color: ['#7c4dff'],
-		grid: { left: 36, right: 16, top: 28, bottom: 36 },
-		tooltip: { trigger: 'axis' },
-		xAxis: {
-			type: 'category',
-			data: attendanceTrendLabels,
-			axisLabel: { color: '#9ca3af', fontSize: 11 },
-			axisLine: { lineStyle: { color: '#e8eaf0' } },
-		},
-		yAxis: {
-			type: 'value',
-			min: 0,
-			max: 1,
-			interval: 1,
-			axisLabel: {
-				color: '#9ca3af',
-				formatter: (value: number) => (value === 1 ? 'был' : 'нет'),
-			},
-			splitLine: { lineStyle: { color: '#f3f4f8' } },
-		},
-		series: [
-			{
-				type: 'line',
-				smooth: true,
-				symbol: 'circle',
-				symbolSize: 8,
-				areaStyle: { color: 'rgba(124, 77, 255, 0.12)' },
-				data: attendanceTrendValues,
-			},
-		],
-	}
 
 	const attendancePieOption: EChartsOption = {
 		color: ['#7c4dff', '#9b7bff', '#ef4444'],
@@ -286,59 +239,6 @@ export function StudentOverviewCharts({
 		],
 	}
 
-	const admissionOption: EChartsOption = {
-		grid: { left: 48, right: 24, top: 28, bottom: 36 },
-		tooltip: {
-			trigger: 'axis',
-			valueFormatter: value => `${value}%`,
-		},
-		xAxis: {
-			type: 'category',
-			data: ['Посещ.', 'ДЗ', 'Экзамены'],
-			axisLabel: { color: '#6b7280', fontSize: 12, fontWeight: 600 },
-			axisLine: { lineStyle: { color: '#e8eaf0' } },
-			axisTick: { alignWithLabel: true },
-		},
-		yAxis: {
-			type: 'value',
-			min: 0,
-			max: 100,
-			axisLabel: { color: '#9ca3af', formatter: '{value}%' },
-			splitLine: { lineStyle: { color: '#f3f4f8' } },
-		},
-		series: [
-			{
-				type: 'bar',
-				barWidth: '52%',
-				barMaxWidth: 88,
-				data: [
-					admission.attendancePercent,
-					admission.homeworkPercent,
-					admission.examPercent,
-				],
-				itemStyle: { color: '#7c4dff', borderRadius: [10, 10, 0, 0] },
-				label: {
-					show: true,
-					position: 'top',
-					formatter: '{c}%',
-					color: '#1a1d26',
-					fontWeight: 700,
-					fontSize: 12,
-				},
-				markLine: {
-					symbol: 'none',
-					label: {
-						formatter: `${admission.threshold}%`,
-						color: '#ef4444',
-						fontSize: 11,
-					},
-					lineStyle: { color: '#ef4444', type: 'dashed', width: 2 },
-					data: [{ yAxis: admission.threshold }],
-				},
-			},
-		],
-	}
-
 	return (
 		<div className={styles.chartsStack}>
 			<section className={styles.ringsRow}>
@@ -357,26 +257,44 @@ export function StudentOverviewCharts({
 					label='Домашние задания'
 					hint={`пропущено ${missedHomework.missed}`}
 				/>
-				<RingStat
-					value={admissionScore}
-					label='Допуск'
-					hint={admission.admitted ? 'Допущен' : 'Ещё рано'}
-				/>
 			</section>
 
 			<article className={styles.card}>
 				<div className={styles.cardHead}>
-					<p className={styles.cardLabel}>Динамика посещений</p>
-					<p className={styles.progressCount}>последние уроки</p>
+					<p className={styles.cardLabel}>Рекомендуем повторить</p>
+					<p className={styles.progressCount}>{topicsToReview.length}</p>
 				</div>
-				<Chart option={attendanceTrendOption} height={220} />
+				{topicsToReview.length === 0 ? (
+					<p className={styles.cardHint}>Пропусков нет — повторять пока нечего</p>
+				) : (
+					<ul className={styles.reviewList}>
+						{topicsToReview.map(item => (
+							<li key={item.lessonId}>
+								<Link
+									href={`/student/lessons/${item.lessonId}`}
+									className={styles.reviewItem}
+								>
+									<span className={styles.reviewTopic}>{item.topic}</span>
+									<span className={styles.reviewDate}>
+										пропущено {formatRuDate(item.date)}
+									</span>
+								</Link>
+							</li>
+						))}
+					</ul>
+				)}
 			</article>
 
 			<section className={styles.splitRow}>
 				<article className={styles.card}>
 					<div className={styles.cardHead}>
 						<p className={styles.cardLabel}>Формат занятий</p>
-						<p className={styles.progressCount}>{attendancePercent}%</p>
+						<p className={styles.progressCount}>
+							{attendanceModes.online + attendanceModes.offline}/
+							{attendanceModes.online +
+								attendanceModes.offline +
+								attendanceModes.absent}
+						</p>
 					</div>
 					<Chart option={attendancePieOption} height={210} />
 				</article>
@@ -405,23 +323,6 @@ export function StudentOverviewCharts({
 					{lessonDates.length} занятий
 				</p>
 				<Chart option={lessonsCalendarOption} height={220} />
-			</article>
-
-			<article className={styles.card}>
-				<div className={styles.cardHead}>
-					<p className={styles.cardLabel}>Допуск на стажировку</p>
-					<p
-						className={
-							admission.admitted ? styles.admissionYes : styles.admissionNo
-						}
-					>
-						{admission.admitted ? 'Допущен' : 'Пока нет'}
-					</p>
-				</div>
-				<p className={styles.cardHint}>
-					Нужно ≥ {admission.threshold}% по каждому показателю
-				</p>
-				<Chart option={admissionOption} height={240} />
 			</article>
 		</div>
 	)

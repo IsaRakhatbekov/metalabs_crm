@@ -210,6 +210,14 @@
 	color: var(--color-text-secondary);
 }
 
+.dueHint {
+	display: block;
+	margin-top: 2px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
 .kindBadge {
 	display: inline-flex;
 	align-items: center;
@@ -309,6 +317,32 @@
 	font-size: 14px;
 	font-weight: 600;
 	color: #b42318;
+}
+
+.receiptField {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.receiptLabel {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-text);
+}
+
+.receiptPreview {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+
+	img {
+		width: 64px;
+		height: 64px;
+		border-radius: var(--radius-md);
+		object-fit: cover;
+		border: 1px solid var(--color-border);
+	}
 }
 
 .modalActions {

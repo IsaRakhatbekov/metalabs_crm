@@ -286,3 +286,44 @@
 	justify-content: flex-end;
 	gap: 8px;
 }
+
+.modalSubtitle {
+	margin: 4px 0 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text);
+}
+
+.newReasonField {
+	min-width: 0;
+	padding: 4px;
+	margin: -4px;
+	border-radius: var(--radius-md);
+	transition:
+		box-shadow 0.35s ease,
+		background 0.35s ease;
+}
+
+.newReasonFlash {
+	animation: newReasonFlash 2s ease;
+}
+
+@keyframes newReasonFlash {
+	0%,
+	25% {
+		background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+		box-shadow: 0 0 0 2px var(--color-primary);
+	}
+
+	100% {
+		background: transparent;
+		box-shadow: 0 0 0 0 transparent;
+	}
+}
+
+.modalError {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-danger);
+}

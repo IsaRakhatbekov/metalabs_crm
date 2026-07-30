@@ -1,30 +1,28 @@
-/** Сводка студентов: KPI, должники, риск по учёбе. */
+/** Сводка студентов: KPI, должники. */
 
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import type { GroupFull } from '@/entities/group'
-import type { HomeworkFull } from '@/entities/homework'
-import type { LessonFull } from '@/entities/lesson'
 import type { PaymentFull } from '@/entities/payment'
 import { SearchField } from '@/shared/ui/SearchField'
 import { buildStudentsDashboard } from '../model/buildStudentsDashboard'
 import type { StudentFull } from '../model/types'
 import { StudentCard } from './StudentCard'
 import { StudentsDebtorsTable } from './StudentsDebtorsTable'
-import { StudentsRiskTable } from './StudentsRiskTable'
 import styles from './StudentsOverview.module.scss'
 
 type StudentsOverviewProps = {
 	students: StudentFull[]
 	groups: GroupFull[]
-	lessons: LessonFull[]
-	homeworks: HomeworkFull[]
 	payments: PaymentFull[]
 	today: string
 	/** Базовый путь профиля, напр. /director/students */
 	studentProfileBasePath: string
+	/** Имя только что удалённого студента — из query-параметра ?deletedStudent= */
+	deletedStudentName?: string
 }
 
 function matchesStudentQuery(student: StudentFull, query: string): boolean {
@@ -42,21 +40,27 @@ function matchesStudentQuery(student: StudentFull, query: string): boolean {
 export function StudentsOverview({
 	students,
 	groups,
-	lessons,
-	homeworks,
 	payments,
 	today,
 	studentProfileBasePath,
+	deletedStudentName,
 }: StudentsOverviewProps) {
+	const router = useRouter()
 	const [query, setQuery] = useState('')
-	const dashboard = buildStudentsDashboard({
-		students,
-		groups,
-		lessons,
-		homeworks,
-		payments,
-		today,
-	})
+	const [toastDismissed, setToastDismissed] = useState(false)
+	const showDeletedToast = Boolean(deletedStudentName) && !toastDismissed
+
+	useEffect(() => {
+		if (!deletedStudentName) return
+
+		const timer = window.setTimeout(() => {
+			setToastDismissed(true)
+			router.replace(studentProfileBasePath)
+		}, 3000)
+
+		return () => window.clearTimeout(timer)
+	}, [deletedStudentName, studentProfileBasePath, router])
+	const dashboard = buildStudentsDashboard({ students, payments, today })
 
 	const groupById = new Map(groups.map(group => [group.id, group.name]))
 	const trimmedQuery = query.trim()
@@ -67,6 +71,12 @@ export function StudentsOverview({
 
 	return (
 		<section className={styles.page}>
+			{showDeletedToast ? (
+				<p className={styles.toast}>
+					Студент «{deletedStudentName}» удалён, причина ухода сохранена.
+				</p>
+			) : null}
+
 			<header className={styles.header}>
 				<div className={styles.headerTitle}>
 					<h1 className={styles.title}>Студенты</h1>
@@ -126,29 +136,6 @@ export function StudentsOverview({
 				) : (
 					<StudentsDebtorsTable
 						rows={dashboard.debtorRows}
-						studentProfileBasePath={studentProfileBasePath}
-					/>
-				)}
-			</section>
-
-			<section className={styles.riskSection}>
-				<div className={styles.riskHead}>
-					<h2 className={styles.riskTitle}>Риск по учёбе</h2>
-					<div className={styles.riskMeta}>
-						<span className={styles.riskMetaCritical}>
-							Плохо {dashboard.criticalCount}
-						</span>
-						<span className={styles.riskMetaStruggling}>
-							Хромает {dashboard.strugglingCount}
-						</span>
-					</div>
-				</div>
-
-				{dashboard.riskRows.length === 0 ? (
-					<p className={styles.empty}>Нет студентов в риске</p>
-				) : (
-					<StudentsRiskTable
-						rows={dashboard.riskRows}
 						studentProfileBasePath={studentProfileBasePath}
 					/>
 				)}

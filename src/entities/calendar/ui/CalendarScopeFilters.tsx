@@ -2,6 +2,7 @@
 
 /** Фильтры календаря: группы и аудитории (query: groups, classrooms). */
 
+import { Fragment, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { CheckboxGroup } from '@/shared/ui/Checkbox'
 import styles from './CalendarScopeFilters.module.scss'
@@ -24,6 +25,8 @@ export type CalendarScopeFilterOption = {
 type CalendarScopeFiltersProps = {
 	groups: CalendarScopeFilterOption[]
 	classrooms: CalendarScopeFilterOption[]
+	/** Доп. секция в начале панели (например переключатель слоёв) — попадает в ту же карточку. */
+	beforeContent?: ReactNode
 }
 
 function parseSelected(
@@ -53,6 +56,7 @@ function toParam(checked: Record<string, boolean>, allIds: string[]): string | n
 export function CalendarScopeFilters({
 	groups,
 	classrooms,
+	beforeContent,
 }: CalendarScopeFiltersProps) {
 	const router = useRouter()
 	const pathname = usePathname()
@@ -100,34 +104,52 @@ export function CalendarScopeFilters({
 		patchParams({ classrooms: toParam(checked, classroomIds) })
 	}
 
-	if (groups.length === 0 && classrooms.length === 0) return null
+	const sections: ReactNode[] = []
+
+	if (beforeContent) sections.push(beforeContent)
+
+	if (groups.length > 0) {
+		sections.push(
+			<CheckboxGroup
+				key='groups'
+				aria-label='Группы'
+				items={groups.map((group, index) => ({
+					id: group.id,
+					label: group.label,
+					color: GROUP_COLORS[index % GROUP_COLORS.length],
+				}))}
+				checked={groupChecked}
+				onCheckedChange={onGroupChange}
+			/>,
+		)
+	}
+
+	if (classrooms.length > 0) {
+		sections.push(
+			<CheckboxGroup
+				key='classrooms'
+				aria-label='Аудитории'
+				items={classrooms.map(room => ({
+					id: room.id,
+					label: room.label,
+					color: CLASSROOM_COLOR,
+				}))}
+				checked={classroomChecked}
+				onCheckedChange={onClassroomChange}
+			/>,
+		)
+	}
+
+	if (sections.length === 0) return null
 
 	return (
 		<div className={styles.root}>
-			{groups.length > 0 ? (
-				<CheckboxGroup
-					aria-label='Группы'
-					items={groups.map((group, index) => ({
-						id: group.id,
-						label: group.label,
-						color: GROUP_COLORS[index % GROUP_COLORS.length],
-					}))}
-					checked={groupChecked}
-					onCheckedChange={onGroupChange}
-				/>
-			) : null}
-			{classrooms.length > 0 ? (
-				<CheckboxGroup
-					aria-label='Аудитории'
-					items={classrooms.map(room => ({
-						id: room.id,
-						label: room.label,
-						color: CLASSROOM_COLOR,
-					}))}
-					checked={classroomChecked}
-					onCheckedChange={onClassroomChange}
-				/>
-			) : null}
+			{sections.map((section, index) => (
+				<Fragment key={index}>
+					{index > 0 ? <span className={styles.divider} aria-hidden /> : null}
+					{section}
+				</Fragment>
+			))}
 		</div>
 	)
 }

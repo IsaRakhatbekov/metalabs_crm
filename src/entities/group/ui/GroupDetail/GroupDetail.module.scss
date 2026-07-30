@@ -331,7 +331,7 @@
 }
 
 .progressValue {
-	font-size: 34px;
+	font-size: 28px;
 	font-weight: 700;
 	letter-spacing: -0.03em;
 	color: var(--color-text);
@@ -479,30 +479,4 @@
 
 .studentName {
 	font-weight: 600;
-}
-
-.levelBadge {
-	display: inline-flex;
-	align-items: center;
-	min-height: 28px;
-	padding: 0 10px;
-	border-radius: var(--radius-pill);
-	font-size: 14px;
-	font-weight: 700;
-	white-space: nowrap;
-}
-
-.levelBadgeOk {
-	background: #e8f8ef;
-	color: #027a48;
-}
-
-.levelBadgeStruggling {
-	background: #fff4e5;
-	color: #b54708;
-}
-
-.levelBadgeCritical {
-	background: #fde8e8;
-	color: #b42318;
 }

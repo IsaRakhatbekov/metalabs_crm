@@ -1,13 +1,19 @@
-/** Оплаты менеджера: очередь месяца и фиксация факта оплаты. */
+/** Оплаты менеджера: очередь месяца, напоминание за 3 дня и фиксация факта оплаты. */
 
 import { getGroups } from '@/entities/group'
-import { calcMonthPaymentBuckets, getPayments } from '@/entities/payment'
+import {
+	calcMonthPaymentBuckets,
+	calcUpcomingPayments,
+	getPayments,
+} from '@/entities/payment'
 import { getStudents } from '@/entities/student'
 import {
 	ManagerPaymentsBoard,
 	type ManagerPaymentRow,
 } from './ManagerPaymentsBoard'
 import styles from './page.module.scss'
+
+const UPCOMING_WINDOW_DAYS = 3
 
 function todayValue(): string {
 	const now = new Date()
@@ -27,6 +33,15 @@ export default async function ManagerPaymentsPage() {
 
 	const studentsById = new Map(students.map(student => [student.id, student]))
 	const groupsById = new Map(groups.map(group => [group.id, group.name]))
+	const groupPriceByStudentId = new Map<string, number>()
+	const groupPriceById = new Map(groups.map(group => [group.id, group.price]))
+	for (const student of students) {
+		const price = groupPriceById.get(student.groupId)
+		if (price != null) {
+			groupPriceByStudentId.set(student.id, price)
+		}
+	}
+
 	const buckets = calcMonthPaymentBuckets(payments, today)
 
 	const rows: ManagerPaymentRow[] = buckets.rows.map(row => {
@@ -45,6 +60,30 @@ export default async function ManagerPaymentsPage() {
 		}
 	})
 
+	const upcoming = calcUpcomingPayments(
+		payments,
+		today,
+		UPCOMING_WINDOW_DAYS,
+		groupPriceByStudentId,
+	)
+
+	const upcomingRows: ManagerPaymentRow[] = upcoming.map(row => {
+		const student = studentsById.get(row.studentId)
+		return {
+			paymentId: row.paymentId,
+			studentId: row.studentId,
+			fullName: student?.fullName ?? row.studentId,
+			phone: student?.phone ?? '—',
+			groupName: student
+				? (groupsById.get(student.groupId) ?? student.groupId)
+				: '—',
+			kind: 'awaiting',
+			amount: row.amount,
+			date: row.dueDate,
+			daysUntilDue: row.daysUntilDue,
+		}
+	})
+
 	const monthTitle = `${buckets.month.slice(5)}.${buckets.month.slice(0, 4)}`
 
 	return (
@@ -56,6 +95,7 @@ export default async function ManagerPaymentsPage() {
 
 			<ManagerPaymentsBoard
 				rows={rows}
+				upcomingRows={upcomingRows}
 				summary={{
 					overdueCount: buckets.overdue.studentCount,
 					overdueSum: buckets.overdue.amountSum,

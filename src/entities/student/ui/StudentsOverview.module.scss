@@ -4,6 +4,16 @@
 	gap: 28px;
 }
 
+.toast {
+	margin: 0;
+	padding: 12px 16px;
+	border-radius: var(--radius-md);
+	background: var(--color-success-soft);
+	color: var(--color-success);
+	font-size: 14px;
+	font-weight: 600;
+}
+
 .header {
 	display: flex;
 	align-items: center;
@@ -171,57 +181,4 @@
 	margin: 0;
 	font-size: 15px;
 	color: var(--color-text-secondary);
-}
-
-.riskSection {
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-	padding: 20px 22px;
-	border-radius: var(--radius-xl);
-	background: var(--color-surface);
-	box-shadow: var(--shadow-card);
-}
-
-.riskHead {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	flex-wrap: wrap;
-}
-
-.riskTitle {
-	margin: 0;
-	font-size: 22px;
-	font-weight: 700;
-	letter-spacing: -0.02em;
-}
-
-.riskMeta {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	flex-wrap: wrap;
-}
-
-.riskMetaCritical,
-.riskMetaStruggling {
-	display: inline-flex;
-	align-items: center;
-	min-height: 28px;
-	padding: 0 10px;
-	border-radius: var(--radius-pill);
-	font-size: 14px;
-	font-weight: 700;
-}
-
-.riskMetaCritical {
-	background: #fde8e8;
-	color: #b42318;
-}
-
-.riskMetaStruggling {
-	background: #fff4e5;
-	color: #b54708;
 }

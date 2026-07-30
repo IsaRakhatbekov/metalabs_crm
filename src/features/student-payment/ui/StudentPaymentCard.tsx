@@ -91,12 +91,14 @@ function PaymentRow({
 	sideLabel,
 	sideValue,
 	tone = 'neutral',
+	receiptUrl,
 }: {
 	dateLabel: string
 	amount: string
 	sideLabel: string
 	sideValue: string
 	tone?: 'neutral' | 'ok' | 'warn' | 'danger'
+	receiptUrl?: string | null
 }) {
 	return (
 		<li
@@ -127,6 +129,17 @@ function PaymentRow({
 				<span className={styles.cellLabel}>{sideLabel}</span>
 				<strong className={styles.cellValue}>{sideValue}</strong>
 			</div>
+
+			{receiptUrl ? (
+				<a
+					href={receiptUrl}
+					target='_blank'
+					rel='noreferrer'
+					className={styles.receiptThumb}
+				>
+					<img src={receiptUrl} alt='Чек оплаты' />
+				</a>
+			) : null}
 		</li>
 	)
 }
@@ -773,6 +786,7 @@ export function StudentPaymentCard({
 									sideLabel='Способ'
 									sideValue={METHOD_LABEL[record.method]}
 									tone='ok'
+									receiptUrl={record.receiptUrl}
 								/>
 							))}
 						</ul>

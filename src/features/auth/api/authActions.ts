@@ -4,7 +4,7 @@
 
 import { getGroupByCode } from '@/entities/group'
 import { ensurePaymentFromGroup } from '@/entities/payment'
-import { createStudent } from '@/entities/student'
+import { createStudent, type EnrollmentFormat } from '@/entities/student'
 import {
 	createAuthUser,
 	getUserById,
@@ -61,6 +61,7 @@ export async function registerStudentAction(input: {
 	login: string
 	password: string
 	groupCode: string
+	enrollmentFormat: EnrollmentFormat
 }): Promise<AuthActionResult> {
 	const fullName = input.fullName.trim()
 	const phone = input.phone.trim()
@@ -70,6 +71,10 @@ export async function registerStudentAction(input: {
 
 	if (!fullName || !phone || !login || !password || !groupCode) {
 		return { ok: false, error: 'Заполните все поля' }
+	}
+
+	if (input.enrollmentFormat !== 'online' && input.enrollmentFormat !== 'offline') {
+		return { ok: false, error: 'Укажите формат обучения' }
 	}
 
 	if (password.length < 6) {
@@ -95,6 +100,7 @@ export async function registerStudentAction(input: {
 			login,
 			groupId: group.id,
 			status: 'active',
+			enrollmentFormat: input.enrollmentFormat,
 		})
 
 		await ensurePaymentFromGroup(student.id, group.id)

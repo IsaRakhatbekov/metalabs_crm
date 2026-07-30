@@ -10,6 +10,7 @@ import {
 } from '@/entities/group'
 import { getHomeworksByGroupId } from '@/entities/homework'
 import {
+	calcConductedLessonsCount,
 	calcGroupCourseProgress,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
@@ -44,6 +45,7 @@ export default async function DirectorGroupDetailsPage({
 		group.plannedLessonsCount,
 		lessons,
 	)
+	const conductedLessonsCount = calcConductedLessonsCount(lessons)
 	const stats = calcGroupStats(students, lessons, homeworks)
 	const studentIds = new Set(students.map(student => student.id))
 	const studentRows = buildGroupStudentRows(students, lessons, homeworks, {
@@ -60,6 +62,7 @@ export default async function DirectorGroupDetailsPage({
 			classroomName={classroomName}
 			studentsCount={students.length}
 			courseProgress={courseProgress}
+			conductedLessonsCount={conductedLessonsCount}
 			backHref='/director/groups'
 			studentsBasePath='/director/students'
 			monthLabel={stats.monthLabel}

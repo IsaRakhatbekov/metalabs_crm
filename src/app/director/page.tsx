@@ -4,12 +4,19 @@
 
 import { getGroups } from '@/entities/group'
 import { getLessons } from '@/entities/lesson'
-import { calcMonthPaymentBuckets, getPayments, resolveEffectivePaymentAmount } from '@/entities/payment'
+import {
+	calcMonthPaymentBuckets,
+	calcUpcomingPayments,
+	getPayments,
+	resolveEffectivePaymentAmount,
+} from '@/entities/payment'
 import { getStudents } from '@/entities/student'
 import { DirectorAttendanceChart } from './DirectorAttendanceChart'
 import { DirectorPaymentsCharts } from './DirectorPaymentsCharts'
 import { DirectorStudentsChart } from './DirectorStudentsChart'
 import styles from './page.module.scss'
+
+const UPCOMING_WINDOW_DAYS = 3
 
 function todayValue(): string {
 	const now = new Date()
@@ -64,6 +71,25 @@ export default async function DirectorPage() {
 			resolveEffectivePaymentAmount(payment, groupPrice, currentMonth).amount
 		)
 	}, 0)
+
+	const upcomingPayments = calcUpcomingPayments(
+		payments,
+		today,
+		UPCOMING_WINDOW_DAYS,
+		groupPriceByStudentId,
+	)
+	const upcomingRows = upcomingPayments.map(row => {
+		const student = studentsById.get(row.studentId)
+		return {
+			paymentId: row.paymentId,
+			studentId: row.studentId,
+			fullName: student?.fullName ?? row.studentId,
+			phone: student?.phone ?? '—',
+			kind: 'awaiting' as const,
+			date: row.dueDate,
+			daysUntilDue: row.daysUntilDue,
+		}
+	})
 
 	/** Последние 6 месяцев поступлений из history. */
 	const monthlyIncomeMap = new Map<string, number>()
@@ -142,6 +168,7 @@ export default async function DirectorPage() {
 						date: row.date,
 					}
 				})}
+				upcomingRows={upcomingRows}
 			/>
 
 			<DirectorAttendanceChart

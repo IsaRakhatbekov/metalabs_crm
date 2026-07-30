@@ -42,3 +42,31 @@
 	font-weight: 700;
 	color: var(--color-text-secondary);
 }
+
+.advancesSection {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.sectionHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.sectionTitle {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.sectionHint {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-muted);
+}

@@ -1,9 +1,8 @@
 'use client'
 
-/** Таблица студентов группы с уровнем риска. */
+/** Таблица студентов группы с успеваемостью. */
 
 import { useRouter } from 'next/navigation'
-import type { StudyRiskLevel } from '@/entities/homework'
 import type { GroupStudentRow } from '../../model/buildGroupStudentRows'
 import { formatGroupPrice } from '../../model/formatGroupPrice'
 import styles from './GroupDetail.module.scss'
@@ -12,17 +11,14 @@ type GroupStudentsTableProps = {
 	rows: GroupStudentRow[]
 	/** Базовый путь профиля, напр. /director/students */
 	studentsBasePath: string
-}
-
-const LEVEL_CLASS: Record<StudyRiskLevel, string> = {
-	ok: styles.levelBadgeOk,
-	struggling: styles.levelBadgeStruggling,
-	critical: styles.levelBadgeCritical,
+	/** Показывать колонку «Оплата / мес» — по умолчанию да, у ментора/саппорта скрываем. */
+	showPayment?: boolean
 }
 
 export function GroupStudentsTable({
 	rows,
 	studentsBasePath,
+	showPayment = true,
 }: GroupStudentsTableProps) {
 	const router = useRouter()
 	const base = studentsBasePath.replace(/\/$/, '')
@@ -34,11 +30,10 @@ export function GroupStudentsTable({
 					<tr>
 						<th scope='col'>№</th>
 						<th scope='col'>Студент</th>
-						<th scope='col'>Оплата / мес</th>
+						{showPayment ? <th scope='col'>Оплата / мес</th> : null}
 						<th scope='col'>Посещаемость</th>
 						<th scope='col'>ДЗ</th>
 						<th scope='col'>Экзамены</th>
-						<th scope='col'>Уровень</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -64,21 +59,25 @@ export function GroupStudentsTable({
 							>
 								<td className={styles.tableIndex}>{index + 1}</td>
 								<td className={styles.studentName}>{row.fullName}</td>
-								<td className={styles.paymentCell}>
-									{formatGroupPrice(row.monthlyAmount)}
-								</td>
-								<td>{row.attendancePercent}%</td>
-								<td>{row.homeworkPercent}%</td>
-								<td>{row.examPercent}%</td>
+								{showPayment ? (
+									<td className={styles.paymentCell}>
+										{formatGroupPrice(row.monthlyAmount)}
+									</td>
+								) : null}
 								<td>
-									<span
-										className={[
-											styles.levelBadge,
-											LEVEL_CLASS[row.level],
-										].join(' ')}
-									>
-										{row.levelLabel}
-									</span>
+									{row.attendanceCounts.total === 0
+										? '—'
+										: `${row.attendanceCounts.present}/${row.attendanceCounts.total}`}
+								</td>
+								<td>
+									{row.homeworkCounts.max === 0
+										? '—'
+										: `${row.homeworkCounts.earned}/${row.homeworkCounts.max}`}
+								</td>
+								<td>
+									{row.examCounts.max === 0
+										? '—'
+										: `${row.examCounts.earned}/${row.examCounts.max}`}
 								</td>
 							</tr>
 						)

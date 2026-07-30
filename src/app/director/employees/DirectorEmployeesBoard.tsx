@@ -11,6 +11,7 @@ import {
 	type EmployeeFilterSection,
 	type EmployeePair,
 } from '@/entities/employee'
+import type { LeaveReasonFull } from '@/entities/leave-reason'
 import type { PositionFull } from '@/entities/position'
 import { Button } from '@/shared/ui/Button'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
@@ -26,6 +27,7 @@ import formStyles from './CreateEmployeePanel.module.scss'
 import styles from './page.module.scss'
 
 const NEW_POSITION = '__new__'
+const NEW_REASON = '__new__'
 
 const SECTION_OPTIONS = [
 	{ value: 'all', label: 'Все' },
@@ -58,6 +60,7 @@ type DirectorEmployeesBoardProps = {
 	directoryRows: EmployeeDirectoryRow[]
 	pairs: EmployeePair[]
 	positions: PositionFull[]
+	leaveReasons: LeaveReasonFull[]
 	groupBasePath: string
 }
 
@@ -84,6 +87,7 @@ export function DirectorEmployeesBoard({
 	directoryRows,
 	pairs,
 	positions,
+	leaveReasons,
 	groupBasePath,
 }: DirectorEmployeesBoardProps) {
 	const router = useRouter()
@@ -95,8 +99,13 @@ export function DirectorEmployeesBoard({
 	const [error, setError] = useState('')
 	const [isPending, startTransition] = useTransition()
 	const [dismissId, setDismissId] = useState<string | null>(null)
-	const [dismissReason, setDismissReason] = useState('')
+	const [dismissReasonId, setDismissReasonId] = useState('')
+	const [dismissNewReasonLabel, setDismissNewReasonLabel] = useState('')
+	const [dismissComment, setDismissComment] = useState('')
 	const [dismissError, setDismissError] = useState('')
+	const isDismissNewReason = dismissReasonId === NEW_REASON
+	const [flashDismissReason, setFlashDismissReason] = useState(false)
+	const newDismissReasonRef = useRef<HTMLDivElement>(null)
 	const [showSuccess, setShowSuccess] = useState(false)
 	const [successText, setSuccessText] = useState('Сотрудник создан')
 
@@ -114,6 +123,32 @@ export function DirectorEmployeesBoard({
 			directoryRows.find(row => row.id === dismissId)?.fullName ?? ''
 		)
 	}, [directoryRows, dismissId])
+
+	const reasonOptions = useMemo(
+		() => [
+			...leaveReasons.map(reason => ({ value: reason.id, label: reason.label })),
+			{ value: NEW_REASON, label: 'Создать новую причину' },
+		],
+		[leaveReasons],
+	)
+
+	useEffect(() => {
+		if (!isDismissNewReason) return
+
+		const frame = window.requestAnimationFrame(() => {
+			newDismissReasonRef.current?.scrollIntoView({
+				behavior: 'smooth',
+				block: 'nearest',
+			})
+			newDismissReasonRef.current?.querySelector('input')?.focus()
+		})
+		const timer = window.setTimeout(() => setFlashDismissReason(false), 2000)
+
+		return () => {
+			window.cancelAnimationFrame(frame)
+			window.clearTimeout(timer)
+		}
+	}, [isDismissNewReason])
 
 	const positionOptions = useMemo(
 		() => [
@@ -265,7 +300,9 @@ export function DirectorEmployeesBoard({
 
 	const handleDismissOpen = (employeeId: string) => {
 		setDismissId(employeeId)
-		setDismissReason('')
+		setDismissReasonId('')
+		setDismissNewReasonLabel('')
+		setDismissComment('')
 		setDismissError('')
 		setError('')
 	}
@@ -273,24 +310,41 @@ export function DirectorEmployeesBoard({
 	const handleDismissClose = () => {
 		if (isPending) return
 		setDismissId(null)
-		setDismissReason('')
+		setDismissReasonId('')
+		setDismissNewReasonLabel('')
+		setDismissComment('')
 		setDismissError('')
 	}
 
 	const handleDismissConfirm = () => {
 		if (!dismissId) return
+		if (!dismissReasonId) {
+			setDismissError('Выберите причину')
+			return
+		}
+		if (isDismissNewReason && !dismissNewReasonLabel.trim()) {
+			setDismissError('Укажите новую причину')
+			return
+		}
+
 		setDismissError('')
 		startTransition(async () => {
 			const result = await dismissEmployeeAction({
 				employeeId: dismissId,
-				reason: dismissReason,
+				reasonId: dismissReasonId,
+				newReasonLabel: isDismissNewReason ? dismissNewReasonLabel : undefined,
+				comment: dismissComment,
 			})
 			if (!result.ok) {
 				setDismissError(result.error)
 				return
 			}
 			setDismissId(null)
-			setDismissReason('')
+			setDismissReasonId('')
+			setDismissNewReasonLabel('')
+			setDismissComment('')
+			setSuccessText('Сотрудник уволен, причина сохранена')
+			setShowSuccess(true)
 			router.refresh()
 		})
 	}
@@ -544,13 +598,46 @@ export function DirectorEmployeesBoard({
 				{dismissEmployeeName ? (
 					<p className={styles.modalText}>{dismissEmployeeName}</p>
 				) : null}
-				<Textarea
-					label='Причина увольнения'
-					name='dismissReason'
-					value={dismissReason}
-					onChange={event => setDismissReason(event.target.value)}
+
+				<h3 className={styles.modalSubtitle}>Укажите причину увольнения</h3>
+				<Select
+					options={reasonOptions}
+					value={dismissReasonId}
+					onChange={value => {
+						setDismissReasonId(value)
+						if (value === NEW_REASON) {
+							setFlashDismissReason(true)
+						} else {
+							setDismissNewReasonLabel('')
+						}
+					}}
 					disabled={isPending}
-					rows={4}
+					placeholder='Выберите причину'
+				/>
+				{isDismissNewReason ? (
+					<div
+						ref={newDismissReasonRef}
+						className={[
+							formStyles.newPositionField,
+							flashDismissReason ? formStyles.newPositionFlash : '',
+						]
+							.filter(Boolean)
+							.join(' ')}
+					>
+						<Input
+							label='Новая причина'
+							value={dismissNewReasonLabel}
+							onChange={event => setDismissNewReasonLabel(event.target.value)}
+							disabled={isPending}
+						/>
+					</div>
+				) : null}
+				<Textarea
+					label='Комментарий (необязательно)'
+					value={dismissComment}
+					onChange={event => setDismissComment(event.target.value)}
+					disabled={isPending}
+					rows={3}
 				/>
 				{dismissError ? (
 					<p className={formStyles.error}>{dismissError}</p>

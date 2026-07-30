@@ -26,9 +26,15 @@ export { updateLessonAction } from './api/updateLessonAction'
 export { updateLessonAttendanceAction } from './api/updateLessonAttendanceAction'
 export { lessonsMock } from './api/mocks'
 export { calcGroupCourseProgress } from './model/calcGroupCourseProgress'
+export { calcConductedLessonsCount } from './model/calcConductedLessonsCount'
 export { calcPlannedLessonsCount } from './model/calcPlannedLessonsCount'
 export { calcStudentAttendanceModes } from './model/calcStudentAttendanceModes'
 export { calcStudentAttendancePercent } from './model/calcStudentAttendancePercent'
+export type { AttendanceCounts } from './model/calcStudentAttendanceCounts'
+export { calcStudentAttendanceCounts } from './model/calcStudentAttendanceCounts'
+export { calcConsecutiveMissedLessons } from './model/calcConsecutiveMissedLessons'
+export type { TopicToReview } from './model/buildTopicsToReview'
+export { buildTopicsToReview } from './model/buildTopicsToReview'
 export {
 	buildTodayAttendanceQueue,
 	isLessonAttendanceMarked,

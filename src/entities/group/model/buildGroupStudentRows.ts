@@ -1,14 +1,14 @@
-/** Строки таблицы студентов группы с уровнем риска и планом оплаты. */
+/** Строки таблицы студентов группы с успеваемостью и планом оплаты. */
 
 import {
-	calcAdmissionIndicators,
-	calcStudentStudyRisk,
-	DEFAULT_ADMISSION_THRESHOLD,
+	calcStudentScores,
 	type HomeworkFull,
-	type StudyRiskLevel,
+	type ScoreCounts,
 } from '@/entities/homework'
 import {
+	calcStudentAttendanceCounts,
 	calcStudentAttendancePercent,
+	type AttendanceCounts,
 	type LessonFull,
 } from '@/entities/lesson'
 import {
@@ -17,20 +17,15 @@ import {
 } from '@/entities/payment'
 import type { StudentFull } from '@/entities/student'
 
-const RISK_LABEL: Record<StudyRiskLevel, string> = {
-	ok: 'Норма',
-	struggling: 'Хромает',
-	critical: 'Плохо',
-}
-
 export type GroupStudentRow = {
 	studentId: string
 	fullName: string
 	attendancePercent: number
 	homeworkPercent: number
 	examPercent: number
-	level: StudyRiskLevel
-	levelLabel: string
+	attendanceCounts: AttendanceCounts
+	homeworkCounts: ScoreCounts
+	examCounts: ScoreCounts
 	/** Актуальная плановая сумма в месяц; null — нет профиля оплаты */
 	monthlyAmount: number | null
 }
@@ -59,13 +54,8 @@ export function buildGroupStudentRows(
 				student.id,
 				lessons,
 			)
-			const admission = calcAdmissionIndicators(
-				student.id,
-				attendancePercent,
-				homeworks,
-				DEFAULT_ADMISSION_THRESHOLD,
-			)
-			const level = calcStudentStudyRisk(admission)
+			const attendanceCounts = calcStudentAttendanceCounts(student.id, lessons)
+			const scores = calcStudentScores(student.id, attendancePercent, homeworks)
 			const payment = paymentByStudentId.get(student.id)
 			const monthlyAmount = payment
 				? resolveEffectivePaymentAmount(
@@ -78,11 +68,12 @@ export function buildGroupStudentRows(
 			return {
 				studentId: student.id,
 				fullName: student.fullName,
-				attendancePercent: admission.attendancePercent,
-				homeworkPercent: admission.homeworkPercent,
-				examPercent: admission.examPercent,
-				level,
-				levelLabel: RISK_LABEL[level],
+				attendancePercent: scores.attendancePercent,
+				homeworkPercent: scores.homeworkPercent,
+				examPercent: scores.examPercent,
+				attendanceCounts,
+				homeworkCounts: scores.homeworkCounts,
+				examCounts: scores.examCounts,
 				monthlyAmount,
 			}
 		})

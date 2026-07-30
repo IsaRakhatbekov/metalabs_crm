@@ -1,8 +1,5 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import type { ComponentType } from 'react'
 import {
 	CalendarIcon,
 	EmployeesIcon,
@@ -10,8 +7,13 @@ import {
 	OverviewIcon,
 	PaymentIcon,
 	PersonIcon,
+	ReportsIcon,
+	SettingsIcon,
 	type IconProps,
 } from '@/shared/ui/icons'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import type { ComponentType } from 'react'
 import styles from './layout.module.scss'
 
 type NavIcon = ComponentType<IconProps>
@@ -62,11 +64,13 @@ const NAV_ITEMS: {
 		href: '/director/reports',
 		label: 'Отчёты',
 		match: path => path.startsWith('/director/reports'),
+		Icon: ReportsIcon,
 	},
 	{
 		href: '/director/settings',
 		label: 'Настройки',
 		match: path => path.startsWith('/director/settings'),
+		Icon: SettingsIcon,
 	},
 ]
 

@@ -124,22 +124,21 @@ export default async function ManagerCalendarPage({
 				calendar={calendar}
 				basePath='/manager/calendar'
 				showPayments={false}
+				showLegend={false}
 				queryExtras={queryExtras}
 				toolbarEnd={
-					<div className={styles.toolbarFilters}>
-						<Suspense fallback={null}>
-							<CalendarScopeFilters
-								groups={groups.map(group => ({
-									id: group.id,
-									label: group.name,
-								}))}
-								classrooms={classrooms.map(room => ({
-									id: room.id,
-									label: room.name,
-								}))}
-							/>
-						</Suspense>
-					</div>
+					<Suspense fallback={null}>
+						<CalendarScopeFilters
+							groups={groups.map(group => ({
+								id: group.id,
+								label: group.name,
+							}))}
+							classrooms={classrooms.map(room => ({
+								id: room.id,
+								label: room.name,
+							}))}
+						/>
+					</Suspense>
 				}
 			/>
 		</div>

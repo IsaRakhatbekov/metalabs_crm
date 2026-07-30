@@ -1,14 +1,16 @@
 'use client'
 
+import {
+	CalendarIcon,
+	LessonIcon,
+	OverviewIcon,
+	PaymentIcon,
+	PortfolioIcon,
+	type IconProps,
+} from '@/shared/ui/icons'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ComponentType } from 'react'
-import {
-	CalendarIcon,
-	OverviewIcon,
-	PaymentIcon,
-	type IconProps,
-} from '@/shared/ui/icons'
 import styles from './layout.module.scss'
 
 type NavIcon = ComponentType<IconProps>
@@ -29,6 +31,7 @@ const NAV_ITEMS: {
 		href: '/student/lessons',
 		label: 'Уроки',
 		match: path => path.startsWith('/student/lessons'),
+		Icon: LessonIcon,
 	},
 	{
 		href: '/student/calendar',
@@ -40,6 +43,7 @@ const NAV_ITEMS: {
 		href: '/student/portfolio',
 		label: 'Портфолио',
 		match: path => path.startsWith('/student/portfolio'),
+		Icon: PortfolioIcon,
 	},
 	{
 		href: '/student/payment',

@@ -1,7 +1,7 @@
 /** Агрегаты метрик группы для деталки. */
 
 import type { HomeworkFull } from '@/entities/homework'
-import { calcAdmissionIndicators } from '@/entities/homework'
+import { calcStudentScores } from '@/entities/homework'
 import type { LessonFull } from '@/entities/lesson'
 import { calcStudentAttendancePercent } from '@/entities/lesson'
 import type { StudentFull } from '@/entities/student'
@@ -118,9 +118,9 @@ export function calcGroupStats(
 ): GroupStats {
 	const studentIds = students.map(student => student.id)
 
-	const admissionRows = students.map(student => {
+	const scoreRows = students.map(student => {
 		const attendancePercent = calcStudentAttendancePercent(student.id, lessons)
-		return calcAdmissionIndicators(student.id, attendancePercent, homeworks)
+		return calcStudentScores(student.id, attendancePercent, homeworks)
 	})
 
 	const attendanceSeries: GroupAttendancePoint[] = lessons
@@ -180,9 +180,9 @@ export function calcGroupStats(
 		})
 
 	return {
-		attendancePercent: average(admissionRows.map(row => row.attendancePercent)),
-		homeworkPercent: average(admissionRows.map(row => row.homeworkPercent)),
-		examPercent: average(admissionRows.map(row => row.examPercent)),
+		attendancePercent: average(scoreRows.map(row => row.attendancePercent)),
+		homeworkPercent: average(scoreRows.map(row => row.homeworkPercent)),
+		examPercent: average(scoreRows.map(row => row.examPercent)),
 		attendanceSeries,
 		homeworkSeries,
 		examSeries,

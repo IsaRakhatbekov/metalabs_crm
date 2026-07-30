@@ -19,22 +19,12 @@ import {
 	type LessonFull,
 } from '@/entities/lesson'
 import { getPortfolios } from '@/entities/portfolio'
-import {
-	MentorOverviewCharts,
-	type GroupProgressChart,
-} from './MentorOverviewCharts'
+import { buildAttentionOverview } from '@/entities/student'
+import { MentorOverviewCharts, type GroupProgressChart } from './MentorOverviewCharts'
 import styles from './page.module.scss'
 
 /** Пока нет авторизации — фиксированный ментор из моков. */
 const CURRENT_MENTOR_ID = 'user-m1'
-
-/** Ниже этого % посещаемости — в блок «нужно внимание». */
-const LOW_ATTENDANCE_PERCENT = 80
-
-const EMPLOYEE_STATUS_LABEL = {
-	active: 'Активен',
-	archived: 'Архив',
-} as const
 
 const DAY_LABEL: Record<string, string> = {
 	mon: 'Пн',
@@ -44,16 +34,6 @@ const DAY_LABEL: Record<string, string> = {
 	fri: 'Пт',
 	sat: 'Сб',
 	sun: 'Вс',
-}
-
-type AttentionItem = {
-	studentId: string
-	studentName: string
-	groupId: string
-	groupName: string
-	attendancePercent: number
-	missedHomework: number
-	returnedHomework: number
 }
 
 function todayValue(): string {
@@ -138,13 +118,6 @@ function buildGroupProgressCharts(
 	})
 }
 
-function getInitials(name: string): string {
-	const parts = name.trim().split(/\s+/).filter(Boolean)
-	if (parts.length === 0) return '?'
-	if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-	return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase()
-}
-
 function buildMonthGrid(anchor: string) {
 	const [yearStr, monthStr] = anchor.split('-')
 	const year = Number(yearStr)
@@ -174,57 +147,6 @@ function buildMonthGrid(anchor: string) {
 		}),
 		cells,
 	}
-}
-
-function buildAttentionItems(
-	groups: GroupFull[],
-	lessonsByGroup: Map<string, LessonFull[]>,
-	homeworksByGroup: Map<string, HomeworkFull[]>,
-): AttentionItem[] {
-	const items: AttentionItem[] = []
-
-	for (const group of groups) {
-		const lessons = lessonsByGroup.get(group.id) ?? []
-		const homeworks = homeworksByGroup.get(group.id) ?? []
-
-		for (const student of group.students) {
-			const attendancePercent = calcStudentAttendancePercent(
-				student.id,
-				lessons,
-			)
-			const { missed } = calcMissedHomework(student.id, homeworks)
-			const returned = calcReturnedHomework(student.id, homeworks)
-
-			const needsAttention =
-				attendancePercent < LOW_ATTENDANCE_PERCENT ||
-				missed > 0 ||
-				returned > 0
-
-			if (!needsAttention) continue
-
-			items.push({
-				studentId: student.id,
-				studentName: student.name,
-				groupId: group.id,
-				groupName: group.name,
-				attendancePercent,
-				missedHomework: missed,
-				returnedHomework: returned,
-			})
-		}
-	}
-
-	return items.sort((a, b) => {
-		const scoreA =
-			(a.attendancePercent < LOW_ATTENDANCE_PERCENT ? 1 : 0) +
-			a.missedHomework +
-			a.returnedHomework
-		const scoreB =
-			(b.attendancePercent < LOW_ATTENDANCE_PERCENT ? 1 : 0) +
-			b.missedHomework +
-			b.returnedHomework
-		return scoreB - scoreA || a.attendancePercent - b.attendancePercent
-	})
 }
 
 export default async function MentorPage() {
@@ -271,7 +193,7 @@ export default async function MentorPage() {
 		myGroupIds.has(item.groupId),
 	).length
 
-	const attentionItems = buildAttentionItems(
+	const attentionOverview = buildAttentionOverview(
 		myGroups,
 		lessonsByGroup,
 		homeworksByGroup,
@@ -333,23 +255,6 @@ export default async function MentorPage() {
 			? 100
 			: Math.round((okHomework / homeworkTotal) * 100)
 
-	const pastDates = lessonDates.filter(date => date <= today).slice(-12)
-	const attendanceTrendLabels = pastDates.map(formatShortDate)
-	const attendanceTrendValues = pastDates.map(date => {
-		const dayLessons = allLessons.filter(lesson => lesson.date === date)
-		let present = 0
-		let total = 0
-
-		for (const lesson of dayLessons) {
-			for (const record of lesson.attendance) {
-				total += 1
-				if (record.status === 'present') present += 1
-			}
-		}
-
-		return total === 0 ? 0 : Math.round((present / total) * 100)
-	})
-
 	const courseStart =
 		myGroups
 			.map(group => group.dates.start)
@@ -373,17 +278,8 @@ export default async function MentorPage() {
 		today,
 	)
 
-	const attentionByReason = {
-		lowAttendance: attentionItems.filter(
-			item => item.attendancePercent < LOW_ATTENDANCE_PERCENT,
-		).length,
-		missedHw: attentionItems.filter(item => item.missedHomework > 0).length,
-		returnedHw: attentionItems.filter(item => item.returnedHomework > 0).length,
-	}
-
 	const month = buildMonthGrid(today)
 	const lessonDateSet = new Set(lessonDates)
-	const activeGroups = myGroups.filter(group => group.status === 'active').length
 
 	if (!employee) {
 		return (
@@ -403,145 +299,13 @@ export default async function MentorPage() {
 			</header>
 
 			<div className={styles.dashboard}>
-				<div className={styles.leftColumn}>
-					<article className={styles.profileCard}>
-						<div className={styles.avatar} aria-hidden>
-							{getInitials(employee.fullName)}
-						</div>
-						<h2 className={styles.profileName}>{employee.fullName}</h2>
-						<p className={styles.profileRole}>Ментор</p>
-						<div className={styles.profileMeta}>
-							<span
-								className={[
-									styles.statusBadge,
-									styles[`status_${employee.status}`],
-								].join(' ')}
-							>
-								{EMPLOYEE_STATUS_LABEL[employee.status]}
-							</span>
-						</div>
-
-						<div className={styles.profileFacts}>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Группы</span>
-								<span className={styles.factValue}>
-									{myGroups.length} · активных {activeGroups}
-								</span>
-							</div>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Студенты</span>
-								<span className={styles.factValue}>{studentsTotal}</span>
-							</div>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Сегодня</span>
-								<span className={styles.factValue}>
-									{todayLessons.length === 0
-										? 'Занятий нет'
-										: `${todayLessons.length} занятий`}
-								</span>
-							</div>
-						</div>
-					</article>
-
-					<article className={styles.infoCard}>
-						<div className={styles.cardHead}>
-							<h3 className={styles.cardTitle}>Сегодня</h3>
-							{todayLessons.length > 0 ? (
-								<Link href='/mentor/attendance' className={styles.sectionLink}>
-									Все
-								</Link>
-							) : null}
-						</div>
-
-						{todayLessons.length === 0 ? (
-							<p className={styles.inlineMuted}>Занятий на сегодня нет</p>
-						) : (
-							<ul className={styles.todayList}>
-								{todayLessons.map(lesson => {
-									const group = groupById.get(lesson.groupId)
-
-									return (
-										<li key={lesson.id}>
-											<Link
-												href={`/mentor/attendance/${lesson.groupId}?date=${today}`}
-												className={styles.todayItem}
-											>
-												<div>
-													<p className={styles.todayTime}>
-														{lesson.timeStart}–{lesson.timeEnd}
-													</p>
-													<p className={styles.todayGroup}>
-														{group?.name ?? lesson.groupId}
-													</p>
-												</div>
-												<span className={styles.todayAction}>Отметить</span>
-											</Link>
-										</li>
-									)
-								})}
-							</ul>
-						)}
-					</article>
-
-					<article className={styles.infoCard}>
-						<div className={styles.cardHead}>
-							<h3 className={styles.cardTitle}>Нужно внимание</h3>
-							<Link href='/mentor/students' className={styles.sectionLink}>
-								Студенты
-							</Link>
-						</div>
-
-						{attentionItems.length === 0 ? (
-							<p className={styles.inlineMuted}>Пока без замечаний</p>
-						) : (
-							<ul className={styles.attentionList}>
-								{attentionItems.slice(0, 5).map(item => (
-									<li key={item.studentId}>
-										<Link
-											href={`/mentor/students/${item.studentId}`}
-											className={styles.attentionItem}
-										>
-											<div className={styles.attentionText}>
-												<p className={styles.attentionName}>
-													{item.studentName}
-												</p>
-												<p className={styles.attentionMeta}>
-													{item.groupName}
-												</p>
-											</div>
-											<div className={styles.attentionReasons}>
-												{item.attendancePercent < LOW_ATTENDANCE_PERCENT ? (
-													<p className={styles.attentionReasonLine}>
-														Посещение - {item.attendancePercent}%
-													</p>
-												) : null}
-												{item.missedHomework > 0 ? (
-													<p className={styles.attentionReasonLine}>
-														Просрочено ДЗ - {item.missedHomework}
-													</p>
-												) : null}
-												{item.returnedHomework > 0 ? (
-													<p className={styles.attentionReasonLine}>
-														Возврат ДЗ - {item.returnedHomework}
-													</p>
-												) : null}
-											</div>
-										</Link>
-									</li>
-								))}
-							</ul>
-						)}
-					</article>
-				</div>
-
 				<div className={styles.middleColumn}>
 					{myGroups.length === 0 ? (
 						<p className={styles.empty}>Нет назначенных групп</p>
 					) : (
 						<MentorOverviewCharts
 							avgCourseProgress={avgCourseProgress}
-							attendanceTrendLabels={attendanceTrendLabels}
-							attendanceTrendValues={attendanceTrendValues}
+							attentionOverview={attentionOverview}
 							missedHomework={missedHomework}
 							returnedHomework={returnedHomework}
 							okHomework={okHomework}
@@ -608,6 +372,46 @@ export default async function MentorPage() {
 						</div>
 					</article>
 
+					<article className={styles.infoCard}>
+						<div className={styles.cardHead}>
+							<h3 className={styles.cardTitle}>Сегодня</h3>
+							{todayLessons.length > 0 ? (
+								<Link href='/mentor/attendance' className={styles.sectionLink}>
+									Все
+								</Link>
+							) : null}
+						</div>
+
+						{todayLessons.length === 0 ? (
+							<p className={styles.inlineMuted}>Занятий на сегодня нет</p>
+						) : (
+							<ul className={styles.todayList}>
+								{todayLessons.map(lesson => {
+									const group = groupById.get(lesson.groupId)
+
+									return (
+										<li key={lesson.id}>
+											<Link
+												href={`/mentor/attendance/${lesson.groupId}?date=${today}`}
+												className={styles.todayItem}
+											>
+												<div>
+													<p className={styles.todayTime}>
+														{lesson.timeStart}–{lesson.timeEnd}
+													</p>
+													<p className={styles.todayGroup}>
+														{group?.name ?? lesson.groupId}
+													</p>
+												</div>
+												<span className={styles.todayAction}>Отметить</span>
+											</Link>
+										</li>
+									)
+								})}
+							</ul>
+						)}
+					</article>
+
 					<article className={styles.summaryCard}>
 						<h3 className={styles.cardTitle}>Сводка</h3>
 						<ul className={styles.summaryList}>
@@ -651,68 +455,6 @@ export default async function MentorPage() {
 								</li>
 							))}
 						</ul>
-
-						{attentionItems.length === 0 ? (
-							<div className={styles.summaryAttention}>
-								<p className={styles.summaryAttentionTitle}>Нужно внимание</p>
-								<p className={styles.summaryAttentionOk}>Пока всё в порядке</p>
-							</div>
-						) : (
-							<div className={styles.summaryAttention}>
-								<div className={styles.summaryAttentionHead}>
-									<p className={styles.summaryAttentionTitle}>
-										Нужно внимание
-									</p>
-									<Link
-										href='/mentor/students'
-										className={styles.sectionLink}
-									>
-										Все
-									</Link>
-								</div>
-								<ul className={styles.summaryAttentionList}>
-									{attentionByReason.lowAttendance > 0 ? (
-										<li>
-											<span>Низкая посещаемость</span>
-											<strong>{attentionByReason.lowAttendance}</strong>
-										</li>
-									) : null}
-									{attentionByReason.missedHw > 0 ? (
-										<li>
-											<span>Просрочено ДЗ</span>
-											<strong>{attentionByReason.missedHw}</strong>
-										</li>
-									) : null}
-									{attentionByReason.returnedHw > 0 ? (
-										<li>
-											<span>Возвраты ДЗ</span>
-											<strong>{attentionByReason.returnedHw}</strong>
-										</li>
-									) : null}
-								</ul>
-								<ul className={styles.summaryAttentionPeople}>
-									{attentionItems.slice(0, 3).map(item => (
-										<li key={item.studentId}>
-											<Link href={`/mentor/students/${item.studentId}`}>
-												{item.studentName}
-												<span>
-													{item.groupName}
-													{item.attendancePercent < LOW_ATTENDANCE_PERCENT
-														? ` · посещение ${item.attendancePercent}%`
-														: ''}
-													{item.missedHomework > 0
-														? ` · просрочено ДЗ ${item.missedHomework}`
-														: ''}
-													{item.returnedHomework > 0
-														? ` · возврат ДЗ ${item.returnedHomework}`
-														: ''}
-												</span>
-											</Link>
-										</li>
-									))}
-								</ul>
-							</div>
-						)}
 					</article>
 				</aside>
 			</div>

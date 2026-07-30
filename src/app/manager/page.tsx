@@ -1,26 +1,22 @@
 /**
- * Обзор кабинета менеджера: профиль, оплаты, должники, риск, календарь.
+ * Обзор кабинета менеджера: план, оплаты, должники, кто пропускает, календарь.
  */
 
 import Link from 'next/link'
+import { EmployeePlanSummary, getEmployeeById } from '@/entities/employee'
 import { getGroups, GROUP_STATUS_LABEL, type GroupStatus } from '@/entities/group'
-import { getHomeworks } from '@/entities/homework'
-import { getLessons } from '@/entities/lesson'
+import { getHomeworks, type HomeworkFull } from '@/entities/homework'
+import { getLessons, type LessonFull } from '@/entities/lesson'
 import { calcMonthPaymentBuckets, getPayments } from '@/entities/payment'
-import { buildStudentsDashboard, getStudents } from '@/entities/student'
+import {
+	buildAttentionOverview,
+	getStudents,
+	RISK_MISSED_LESSONS,
+} from '@/entities/student'
 import styles from './page.module.scss'
 
 /** Пока нет авторизации — фиксированный менеджер. */
-const CURRENT_MANAGER = {
-	id: 'user-mgr1',
-	fullName: 'Айгерим Сатарова',
-	status: 'active' as const,
-}
-
-const EMPLOYEE_STATUS_LABEL = {
-	active: 'Активен',
-	archived: 'Архив',
-} as const
+const CURRENT_MANAGER_ID = 'user-mgr1'
 
 function todayValue(): string {
 	const now = new Date()
@@ -34,6 +30,14 @@ function formatMoney(amount: number): string {
 	return `${amount.toLocaleString('ru-RU')} сом`
 }
 
+function pluralizeLessons(count: number): string {
+	const mod10 = count % 10
+	const mod100 = count % 100
+	if (mod10 === 1 && mod100 !== 11) return 'урок'
+	if ([2, 3, 4].includes(mod10) && ![12, 13, 14].includes(mod100)) return 'урока'
+	return 'уроков'
+}
+
 function formatDisplayDate(value: string): string {
 	const date = new Date(`${value}T12:00:00`)
 	if (Number.isNaN(date.getTime())) return value
@@ -42,13 +46,6 @@ function formatDisplayDate(value: string): string {
 		day: 'numeric',
 		month: 'short',
 	})
-}
-
-function getInitials(name: string): string {
-	const parts = name.trim().split(/\s+/).filter(Boolean)
-	if (parts.length === 0) return '?'
-	if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-	return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase()
 }
 
 function buildMonthGrid(anchor: string) {
@@ -85,7 +82,7 @@ function buildMonthGrid(anchor: string) {
 export default async function ManagerPage() {
 	const today = todayValue()
 
-	const [groups, students, payments, todayLessons, allLessons, homeworks] =
+	const [groups, students, payments, todayLessons, allLessons, homeworks, manager] =
 		await Promise.all([
 			getGroups(),
 			getStudents(),
@@ -93,20 +90,35 @@ export default async function ManagerPage() {
 			getLessons({ date: today }),
 			getLessons(),
 			getHomeworks(),
+			getEmployeeById(CURRENT_MANAGER_ID),
 		])
 
 	const groupById = new Map(groups.map(group => [group.id, group]))
 	const studentsById = new Map(students.map(student => [student.id, student]))
 
-	const paymentBuckets = calcMonthPaymentBuckets(payments, today)
-	const dashboard = buildStudentsDashboard({
-		students,
+	const lessonsByGroup = new Map<string, LessonFull[]>()
+	for (const lesson of allLessons) {
+		const list = lessonsByGroup.get(lesson.groupId) ?? []
+		list.push(lesson)
+		lessonsByGroup.set(lesson.groupId, list)
+	}
+
+	const homeworksByGroup = new Map<string, HomeworkFull[]>()
+	for (const homework of homeworks) {
+		const list = homeworksByGroup.get(homework.groupId) ?? []
+		list.push(homework)
+		homeworksByGroup.set(homework.groupId, list)
+	}
+
+	const missedInRow = buildAttentionOverview(
 		groups,
-		lessons: allLessons,
-		homeworks,
-		payments,
-		today,
-	})
+		lessonsByGroup,
+		homeworksByGroup,
+	)
+		.filter(item => item.consecutiveMissedLessons >= RISK_MISSED_LESSONS)
+		.sort((a, b) => b.consecutiveMissedLessons - a.consecutiveMissedLessons)
+
+	const paymentBuckets = calcMonthPaymentBuckets(payments, today)
 
 	const debtors = paymentBuckets.rows
 		.filter(row => row.kind === 'overdue')
@@ -121,8 +133,6 @@ export default async function ManagerPage() {
 			}
 		})
 		.slice(0, 5)
-
-	const riskRows = dashboard.riskRows.slice(0, 6)
 
 	const todayLessonsSorted = [...todayLessons].sort((a, b) =>
 		a.timeStart.localeCompare(b.timeStart),
@@ -139,42 +149,6 @@ export default async function ManagerPage() {
 		{} as Partial<Record<GroupStatus, number>>,
 	)
 
-	const activeGroups = groupStatusCounts.active ?? 0
-	const activeStudents = students.filter(
-		student => student.status === 'active',
-	).length
-
-	const paymentKpis = [
-		{
-			label: 'Должники',
-			count: paymentBuckets.overdue.studentCount,
-			sum: paymentBuckets.overdue.amountSum,
-			tone: 'danger' as const,
-			href: '/manager/payments',
-		},
-		{
-			label: 'Ожидается',
-			count: paymentBuckets.awaiting.studentCount,
-			sum: paymentBuckets.awaiting.amountSum,
-			tone: 'warn' as const,
-			href: '/manager/payments',
-		},
-		{
-			label: 'Оплатили',
-			count: paymentBuckets.paid.studentCount,
-			sum: paymentBuckets.paid.amountSum,
-			tone: 'ok' as const,
-			href: '/manager/payments',
-		},
-	]
-
-	const quickLinks = [
-		{ href: '/manager/payments', label: 'Оплаты' },
-		{ href: '/manager/students', label: 'Студенты' },
-		{ href: '/manager/employees', label: 'Сотрудники' },
-		{ href: '/manager/groups', label: 'Группы' },
-	]
-
 	return (
 		<div className={styles.page}>
 			<header className={styles.pageHeader}>
@@ -186,214 +160,89 @@ export default async function ManagerPage() {
 
 			<div className={styles.dashboard}>
 				<div className={styles.leftColumn}>
-					<article className={styles.profileCard}>
-						<div className={styles.avatar} aria-hidden>
-							{getInitials(CURRENT_MANAGER.fullName)}
-						</div>
-						<h2 className={styles.profileName}>{CURRENT_MANAGER.fullName}</h2>
-						<p className={styles.profileRole}>Менеджер</p>
-						<div className={styles.profileMeta}>
-							<span
-								className={[
-									styles.statusBadge,
-									styles[`status_${CURRENT_MANAGER.status}`],
-								].join(' ')}
-							>
-								{EMPLOYEE_STATUS_LABEL[CURRENT_MANAGER.status]}
-							</span>
-						</div>
-
-						<div className={styles.profileFacts}>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Группы</span>
-								<span className={styles.factValue}>
-									{groups.length} · активных {activeGroups}
-								</span>
-							</div>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Студенты</span>
-								<span className={styles.factValue}>
-									{students.length} · активных {activeStudents}
-								</span>
-							</div>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Должники</span>
-								<span className={styles.factValue}>
-									{paymentBuckets.overdue.studentCount}
-								</span>
-							</div>
-						</div>
-					</article>
-
-					<article className={styles.infoCard}>
-						<div className={styles.cardHead}>
-							<h3 className={styles.cardTitle}>Сегодня</h3>
-							{todayLessonsSorted.length > 0 ? (
-								<Link href='/manager/calendar' className={styles.sectionLink}>
-									Календарь
-								</Link>
-							) : null}
-						</div>
-
-						{todayLessonsSorted.length === 0 ? (
-							<p className={styles.inlineMuted}>Занятий нет</p>
-						) : (
-							<ul className={styles.todayList}>
-								{todayLessonsSorted.slice(0, 5).map(lesson => {
-									const group = groupById.get(lesson.groupId)
-
-									return (
-										<li key={lesson.id}>
-											<Link
-												href={`/manager/groups/${lesson.groupId}`}
-												className={styles.todayItem}
-											>
-												<div>
-													<p className={styles.todayTime}>
-														{lesson.timeStart}–{lesson.timeEnd}
-													</p>
-													<p className={styles.todayGroup}>
-														{group?.name ?? lesson.groupId}
-													</p>
-												</div>
-												<span className={styles.todayAction}>Группа</span>
-											</Link>
-										</li>
-									)
-								})}
-							</ul>
-						)}
-					</article>
-
-					<article className={styles.infoCard}>
-						<div className={styles.cardHead}>
-							<h3 className={styles.cardTitle}>Должники</h3>
-							<Link href='/manager/payments' className={styles.sectionLink}>
-								Оплаты
-							</Link>
-						</div>
-
-						{debtors.length === 0 ? (
-							<p className={styles.inlineMuted}>Нет должников</p>
-						) : (
-							<ul className={styles.attentionList}>
-								{debtors.map(item => (
-									<li key={item.paymentId}>
-										<Link
-											href={`/manager/students/${item.studentId}`}
-											className={styles.attentionItem}
-										>
-											<div className={styles.attentionText}>
-												<p className={styles.attentionName}>{item.fullName}</p>
-												<p className={styles.attentionMeta}>
-													{formatDisplayDate(item.date)}
-												</p>
-											</div>
-											<div className={styles.attentionReasons}>
-												<p className={styles.attentionReasonLine}>
-													{formatMoney(item.amount)}
-												</p>
-											</div>
-										</Link>
-									</li>
-								))}
-							</ul>
-						)}
-					</article>
+					{manager ? <EmployeePlanSummary plans={manager.plans} /> : null}
 				</div>
 
 				<div className={styles.middleColumn}>
-					<div className={styles.kpiGrid}>
-						{paymentKpis.map(item => (
-							<Link
-								key={item.label}
-								href={item.href}
-								className={[
-									styles.kpiCard,
-									item.tone === 'danger' ? styles.kpiDanger : '',
-									item.tone === 'warn' ? styles.kpiWarn : '',
-									item.tone === 'ok' ? styles.kpiOk : '',
-								]
-									.filter(Boolean)
-									.join(' ')}
-							>
-								<span className={styles.kpiLabel}>{item.label}</span>
-								<span className={styles.kpiValue}>{item.count}</span>
-								<span className={styles.kpiSum}>{formatMoney(item.sum)}</span>
-							</Link>
-						))}
-					</div>
-
-					<article className={styles.panelCard}>
-						<div className={styles.cardHead}>
-							<h3 className={styles.cardTitle}>Риск по учёбе</h3>
-							<div className={styles.riskMeta}>
-								<span className={styles.riskMetaCritical}>
-									Плохо {dashboard.criticalCount}
-								</span>
-								<span className={styles.riskMetaStruggling}>
-									Хромает {dashboard.strugglingCount}
-								</span>
-							</div>
-						</div>
-
-						{riskRows.length === 0 ? (
-							<p className={styles.inlineMuted}>Нет студентов в риске</p>
-						) : (
-							<ul className={styles.riskList}>
-								{riskRows.map(row => (
-									<li key={row.studentId}>
-										<Link
-											href={`/manager/students/${row.studentId}`}
-											className={styles.riskItem}
-										>
-											<div className={styles.riskText}>
-												<p className={styles.riskName}>{row.fullName}</p>
-												<p className={styles.riskGroup}>{row.groupName}</p>
-											</div>
-											<div className={styles.riskStats}>
-												<span>
-													{row.attendancePercent}% / {row.homeworkPercent}% /{' '}
-													{row.examPercent}%
-												</span>
-												<span
-													className={[
-														styles.riskBadge,
-														row.level === 'critical'
-															? styles.riskBadgeCritical
-															: styles.riskBadgeStruggling,
-													].join(' ')}
-												>
-													{row.levelLabel}
-												</span>
-											</div>
-										</Link>
-									</li>
-								))}
-							</ul>
-						)}
-
-						{dashboard.riskRows.length > riskRows.length ? (
-							<Link href='/manager/students' className={styles.sectionLink}>
-								Все в риске · {dashboard.riskRows.length}
-							</Link>
-						) : null}
-					</article>
-
-					<article className={styles.panelCard}>
-						<h3 className={styles.cardTitle}>Разделы</h3>
-						<div className={styles.quickLinks}>
-							{quickLinks.map(link => (
-								<Link
-									key={link.href}
-									href={link.href}
-									className={styles.quickLink}
-								>
-									{link.label}
+					<div className={styles.splitRow}>
+						<article className={styles.infoCard}>
+							<div className={styles.cardHead}>
+								<h3 className={styles.cardTitle}>Должники</h3>
+								<Link href='/manager/payments' className={styles.sectionLink}>
+									Оплаты
 								</Link>
-							))}
-						</div>
-					</article>
+							</div>
+
+							{debtors.length === 0 ? (
+								<p className={styles.inlineMuted}>Нет должников</p>
+							) : (
+								<ul className={styles.attentionList}>
+									{debtors.map(item => (
+										<li key={item.paymentId}>
+											<Link
+												href={`/manager/students/${item.studentId}`}
+												className={styles.attentionItem}
+											>
+												<div className={styles.attentionText}>
+													<p className={styles.attentionName}>
+														{item.fullName}
+													</p>
+													<p className={styles.attentionMeta}>
+														{formatDisplayDate(item.date)}
+													</p>
+												</div>
+												<div className={styles.attentionReasons}>
+													<p className={styles.attentionReasonLine}>
+														{formatMoney(item.amount)}
+													</p>
+												</div>
+											</Link>
+										</li>
+									))}
+								</ul>
+							)}
+						</article>
+
+						<article className={styles.infoCard}>
+							<div className={styles.cardHead}>
+								<h3 className={styles.cardTitle}>Пропустили подряд</h3>
+								<Link href='/manager/students' className={styles.sectionLink}>
+									Студенты
+								</Link>
+							</div>
+
+							{missedInRow.length === 0 ? (
+								<p className={styles.inlineMuted}>Все посещают регулярно</p>
+							) : (
+								<ul className={styles.attentionList}>
+									{missedInRow.slice(0, 5).map(item => (
+										<li key={item.studentId}>
+											<Link
+												href={`/manager/students/${item.studentId}`}
+												className={styles.attentionItem}
+											>
+												<div className={styles.attentionText}>
+													<p className={styles.attentionName}>
+														{item.studentName}
+													</p>
+													<p className={styles.attentionMeta}>
+														{item.groupName}
+													</p>
+												</div>
+												<div className={styles.attentionReasons}>
+													<p className={styles.attentionReasonLine}>
+														Пропустил {item.consecutiveMissedLessons}{' '}
+														{pluralizeLessons(item.consecutiveMissedLessons)}{' '}
+														подряд
+													</p>
+												</div>
+											</Link>
+										</li>
+									))}
+								</ul>
+							)}
+						</article>
+					</div>
 				</div>
 
 				<aside className={styles.rightColumn}>
@@ -445,6 +294,46 @@ export default async function ManagerPage() {
 						<Link href='/manager/calendar' className={styles.sectionLink}>
 							Открыть календарь
 						</Link>
+					</article>
+
+					<article className={styles.infoCard}>
+						<div className={styles.cardHead}>
+							<h3 className={styles.cardTitle}>Сегодня</h3>
+							{todayLessonsSorted.length > 0 ? (
+								<Link href='/manager/calendar' className={styles.sectionLink}>
+									Календарь
+								</Link>
+							) : null}
+						</div>
+
+						{todayLessonsSorted.length === 0 ? (
+							<p className={styles.inlineMuted}>Занятий нет</p>
+						) : (
+							<ul className={styles.todayList}>
+								{todayLessonsSorted.slice(0, 5).map(lesson => {
+									const group = groupById.get(lesson.groupId)
+
+									return (
+										<li key={lesson.id}>
+											<Link
+												href={`/manager/groups/${lesson.groupId}`}
+												className={styles.todayItem}
+											>
+												<div>
+													<p className={styles.todayTime}>
+														{lesson.timeStart}–{lesson.timeEnd}
+													</p>
+													<p className={styles.todayGroup}>
+														{group?.name ?? lesson.groupId}
+													</p>
+												</div>
+												<span className={styles.todayAction}>Группа</span>
+											</Link>
+										</li>
+									)
+								})}
+							</ul>
+						)}
 					</article>
 
 					<article className={styles.summaryCard}>

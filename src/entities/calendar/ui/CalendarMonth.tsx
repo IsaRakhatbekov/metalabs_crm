@@ -46,6 +46,8 @@ type CalendarMonthProps = {
 	showLessons?: boolean
 	/** Показывать плановые оплаты. По умолчанию true. */
 	showPayments?: boolean
+	/** Показывать легенду цветов групп сверху. По умолчанию true. */
+	showLegend?: boolean
 	/** Доп. query (например layers), сохраняются при навигации. */
 	queryExtras?: Record<string, string>
 	/** Базовый путь профиля студента — для ссылки в карточке оплаты. */
@@ -239,6 +241,7 @@ export function CalendarMonth({
 	basePath,
 	showLessons = true,
 	showPayments = true,
+	showLegend = true,
 	queryExtras,
 	studentProfileBasePath,
 	toolbarEnd,
@@ -379,34 +382,42 @@ export function CalendarMonth({
 					</Link>
 				</div>
 
-				<div className={styles.legend} aria-label='Обозначения цветов'>
-					{legendItems.map(item => (
-						<span key={item.groupId} className={styles.legendItem}>
-							<span
-								className={[styles.legendSwatch, SWATCH_TONES[item.toneIndex]].join(
-									' ',
-								)}
-							/>
-							{item.groupName}
-						</span>
-					))}
-					{hasStarts ? (
-						<span className={styles.legendItem}>
-							<span className={[styles.legendSwatch, styles.legendSwatchStart].join(' ')} />
-							Старт группы
-						</span>
-					) : null}
-					{hasPaymentsVisible ? (
-						<span className={styles.legendItem}>
-							<span
-								className={[styles.legendSwatch, styles.legendSwatchPayment].join(
-									' ',
-								)}
-							/>
-							Оплата
-						</span>
-					) : null}
-				</div>
+				{showLegend ? (
+					<div className={styles.legend} aria-label='Обозначения цветов'>
+						{legendItems.map(item => (
+							<span key={item.groupId} className={styles.legendItem}>
+								<span
+									className={[
+										styles.legendSwatch,
+										SWATCH_TONES[item.toneIndex],
+									].join(' ')}
+								/>
+								{item.groupName}
+							</span>
+						))}
+						{hasStarts ? (
+							<span className={styles.legendItem}>
+								<span
+									className={[styles.legendSwatch, styles.legendSwatchStart].join(
+										' ',
+									)}
+								/>
+								Старт группы
+							</span>
+						) : null}
+						{hasPaymentsVisible ? (
+							<span className={styles.legendItem}>
+								<span
+									className={[
+										styles.legendSwatch,
+										styles.legendSwatchPayment,
+									].join(' ')}
+								/>
+								Оплата
+							</span>
+						) : null}
+					</div>
+				) : null}
 			</div>
 
 			<div className={styles.toolbar}>

@@ -1,8 +1,6 @@
-/** Раздел студентов директора: сводка, должники, риск по учёбе. */
+/** Раздел студентов директора: сводка, должники. */
 
 import { getGroups } from '@/entities/group'
-import { getHomeworks } from '@/entities/homework'
-import { getLessons } from '@/entities/lesson'
 import { getPayments } from '@/entities/payment'
 import { getStudents, StudentsOverview } from '@/entities/student'
 
@@ -14,14 +12,19 @@ function todayValue(): string {
 	return `${y}-${m}-${d}`
 }
 
-export default async function DirectorStudentsPage() {
+type DirectorStudentsPageProps = {
+	searchParams: Promise<{ deletedStudent?: string }>
+}
+
+export default async function DirectorStudentsPage({
+	searchParams,
+}: DirectorStudentsPageProps) {
+	const { deletedStudent } = await searchParams
 	const today = todayValue()
 
-	const [students, groups, lessons, homeworks, payments] = await Promise.all([
+	const [students, groups, payments] = await Promise.all([
 		getStudents(),
 		getGroups(),
-		getLessons(),
-		getHomeworks(),
 		getPayments(),
 	])
 
@@ -29,11 +32,10 @@ export default async function DirectorStudentsPage() {
 		<StudentsOverview
 			students={students}
 			groups={groups}
-			lessons={lessons}
-			homeworks={homeworks}
 			payments={payments}
 			today={today}
 			studentProfileBasePath='/director/students'
+			deletedStudentName={deletedStudent}
 		/>
 	)
 }

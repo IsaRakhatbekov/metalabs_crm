@@ -6,9 +6,16 @@ import styles from './GroupDetail.module.scss'
 
 type CourseProgressPieProps = {
 	progress: number
+	/** Сколько уроков прошло / сколько запланировано — показывается в центре графика вместо процента. */
+	conducted: number
+	planned: number
 }
 
-export function CourseProgressPie({ progress }: CourseProgressPieProps) {
+export function CourseProgressPie({
+	progress,
+	conducted,
+	planned,
+}: CourseProgressPieProps) {
 	const done = Math.min(100, Math.max(0, Math.round(progress)))
 	const left = Math.max(0, 100 - done)
 
@@ -21,7 +28,7 @@ export function CourseProgressPie({ progress }: CourseProgressPieProps) {
 		series: [
 			{
 				type: 'pie',
-				radius: ['52%', '78%'],
+				radius: ['58%', '78%'],
 				center: ['50%', '52%'],
 				padAngle: 4,
 				itemStyle: {
@@ -49,7 +56,9 @@ export function CourseProgressPie({ progress }: CourseProgressPieProps) {
 			<div className={styles.progressChartWrap}>
 				<Chart option={option} height={200} />
 				<div className={styles.progressCenter}>
-					<span className={styles.progressValue}>{done}%</span>
+					<span className={styles.progressValue}>
+						{conducted}/{planned}
+					</span>
 				</div>
 			</div>
 		</div>

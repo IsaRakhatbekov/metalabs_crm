@@ -11,10 +11,7 @@ import {
 	GroupCard,
 	GROUP_STATUS_LABEL,
 } from '@/entities/group'
-import {
-	DEFAULT_ADMISSION_THRESHOLD,
-	getHomeworksByGroupId,
-} from '@/entities/homework'
+import { getHomeworksByGroupId } from '@/entities/homework'
 import {
 	calcGroupCourseProgress,
 	getLessonsByGroupId,
@@ -116,13 +113,6 @@ export default async function DirectorGroupReportPage({
 		payments: payments.filter(payment => studentIds.has(payment.studentId)),
 		groupPrice: group.price,
 	})
-	const admittedCount = rows.filter(
-		row =>
-			row.attendancePercent >= DEFAULT_ADMISSION_THRESHOLD &&
-			row.homeworkPercent >= DEFAULT_ADMISSION_THRESHOLD &&
-			row.examPercent >= DEFAULT_ADMISSION_THRESHOLD,
-	).length
-	const riskCount = rows.filter(row => row.level !== 'ok').length
 
 	const buckets = calcMonthPaymentBuckets(
 		payments.filter(payment => studentIds.has(payment.studentId)),
@@ -157,9 +147,7 @@ export default async function DirectorGroupReportPage({
 				<header className={styles.reportHead}>
 					<p className={styles.reportEyebrow}>Отчёт по группе</p>
 					<h1 className={styles.reportTitle}>{group.name}</h1>
-					<p className={styles.reportMeta}>
-						{formatRuDate(today)} · порог допуска {DEFAULT_ADMISSION_THRESHOLD}%
-					</p>
+					<p className={styles.reportMeta}>{formatRuDate(today)}</p>
 				</header>
 
 				<section className={styles.reportSection}>
@@ -211,12 +199,6 @@ export default async function DirectorGroupReportPage({
 					<div className={styles.reportSectionHead}>
 						<h2 className={styles.reportSectionTitle}>Сводка</h2>
 						<div className={styles.reportSectionMeta}>
-							<span className={[styles.badge, styles.badgeOk].join(' ')}>
-								Допуск {admittedCount}
-							</span>
-							<span className={[styles.badge, styles.badgeWarn].join(' ')}>
-								Риск {riskCount}
-							</span>
 							<span className={[styles.badge, styles.badgeDanger].join(' ')}>
 								Долг {buckets.overdue.studentCount}
 							</span>
@@ -250,16 +232,6 @@ export default async function DirectorGroupReportPage({
 								<tr>
 									<td>Средний % экзаменов</td>
 									<td>{stats.examPercent}%</td>
-								</tr>
-								<tr>
-									<td>На допуске</td>
-									<td>
-										{admittedCount} из {students.length}
-									</td>
-								</tr>
-								<tr>
-									<td>В риске</td>
-									<td>{riskCount}</td>
 								</tr>
 								<tr>
 									<td>Оплатили (мес.)</td>
@@ -304,58 +276,37 @@ export default async function DirectorGroupReportPage({
 										<th scope='col'>Посещаемость</th>
 										<th scope='col'>ДЗ</th>
 										<th scope='col'>Экзамены</th>
-										<th scope='col'>Допуск</th>
-										<th scope='col'>Риск</th>
 									</tr>
 								</thead>
 								<tbody>
-									{rows.map((row, index) => {
-										const admitted =
-											row.attendancePercent >= DEFAULT_ADMISSION_THRESHOLD &&
-											row.homeworkPercent >= DEFAULT_ADMISSION_THRESHOLD &&
-											row.examPercent >= DEFAULT_ADMISSION_THRESHOLD
-
-										return (
-											<tr key={row.studentId}>
-												<td className={styles.tableIndex}>{index + 1}</td>
-												<td>
-													<Link
-														href={`/director/students/${row.studentId}`}
-														className={styles.nameLink}
-													>
-														{row.fullName}
-													</Link>
-												</td>
-												<td>{row.attendancePercent}%</td>
-												<td>{row.homeworkPercent}%</td>
-												<td>{row.examPercent}%</td>
-												<td>
-													<span
-														className={[
-															styles.badge,
-															admitted ? styles.badgeOk : styles.badgeMuted,
-														].join(' ')}
-													>
-														{admitted ? 'Да' : 'Нет'}
-													</span>
-												</td>
-												<td>
-													<span
-														className={[
-															styles.badge,
-															row.level === 'ok'
-																? styles.badgeOk
-																: row.level === 'critical'
-																	? styles.badgeDanger
-																	: styles.badgeWarn,
-														].join(' ')}
-													>
-														{row.levelLabel}
-													</span>
-												</td>
-											</tr>
-										)
-									})}
+									{rows.map((row, index) => (
+										<tr key={row.studentId}>
+											<td className={styles.tableIndex}>{index + 1}</td>
+											<td>
+												<Link
+													href={`/director/students/${row.studentId}`}
+													className={styles.nameLink}
+												>
+													{row.fullName}
+												</Link>
+											</td>
+											<td>
+												{row.attendanceCounts.total === 0
+													? '—'
+													: `${row.attendanceCounts.present}/${row.attendanceCounts.total}`}
+											</td>
+											<td>
+												{row.homeworkCounts.max === 0
+													? '—'
+													: `${row.homeworkCounts.earned}/${row.homeworkCounts.max}`}
+											</td>
+											<td>
+												{row.examCounts.max === 0
+													? '—'
+													: `${row.examCounts.earned}/${row.examCounts.max}`}
+											</td>
+										</tr>
+									))}
 								</tbody>
 							</table>
 						</div>

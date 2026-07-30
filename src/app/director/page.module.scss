@@ -444,6 +444,11 @@
 	white-space: nowrap;
 }
 
+.payDueHint {
+	font-weight: 600;
+	color: var(--color-primary);
+}
+
 .payBadge {
 	display: inline-flex;
 	align-items: center;

@@ -3,14 +3,19 @@
 import { notFound } from 'next/navigation'
 import { getGroups } from '@/entities/group'
 import {
-	calcAdmissionIndicators,
+	calcMissedHomework,
+	calcStudentScores,
+	calcSubmittedHomework,
 	getHomeworksByGroupId,
 } from '@/entities/homework'
 import {
+	calcConductedLessonsCount,
 	calcGroupCourseProgress,
+	calcStudentAttendanceCounts,
 	calcStudentAttendancePercent,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
+import { getLeaveReasons } from '@/entities/leave-reason'
 import { getPaymentByStudentId } from '@/entities/payment'
 import { getStudentById } from '@/entities/student'
 import { StudentProfile } from '@/app/manager/students/[id]/StudentProfile'
@@ -32,26 +37,37 @@ export default async function DirectorStudentDetailsPage({
 		notFound()
 	}
 
-	const [groups, groupLessons, homeworks, payment] = await Promise.all([
-		getGroups(),
-		getLessonsByGroupId(student.groupId),
-		getHomeworksByGroupId(student.groupId),
-		getPaymentByStudentId(student.id),
-	])
+	const [groups, groupLessons, homeworks, payment, leaveReasons] =
+		await Promise.all([
+			getGroups(),
+			getLessonsByGroupId(student.groupId),
+			getHomeworksByGroupId(student.groupId),
+			getPaymentByStudentId(student.id),
+			getLeaveReasons(),
+		])
 
 	const group = groups.find(item => item.id === student.groupId)
 	const courseProgress = group
 		? calcGroupCourseProgress(group.plannedLessonsCount, groupLessons)
 		: 0
+	const courseProgressCounts = {
+		conducted: calcConductedLessonsCount(groupLessons),
+		planned: group?.plannedLessonsCount ?? 0,
+	}
 	const attendancePercent = calcStudentAttendancePercent(
 		student.id,
 		groupLessons,
 	)
-	const admission = calcAdmissionIndicators(
+	const attendanceCounts = calcStudentAttendanceCounts(student.id, groupLessons)
+	const scores = calcStudentScores(
 		student.id,
 		attendancePercent,
 		homeworks,
 	)
+	const homeworkSubmittedCounts = {
+		submitted: calcSubmittedHomework(student.id, homeworks),
+		total: calcMissedHomework(student.id, homeworks).total,
+	}
 
 	const groupOptions = groups.map(item => ({
 		id: item.id,
@@ -66,10 +82,14 @@ export default async function DirectorStudentDetailsPage({
 				groups={groupOptions}
 				courseProgress={courseProgress}
 				attendancePercent={attendancePercent}
-				homeworkPercent={admission.homeworkPercent}
-				examPercent={admission.examPercent}
+				examPercent={scores.examPercent}
+				attendanceCounts={attendanceCounts}
+				examCounts={scores.examCounts}
+				courseProgressCounts={courseProgressCounts}
+				homeworkSubmittedCounts={homeworkSubmittedCounts}
 				groupBasePath='/director/groups'
 				studentsListPath='/director/students'
+				leaveReasons={leaveReasons}
 				afterHero={
 					payment ? (
 						<DirectorStudentPayment

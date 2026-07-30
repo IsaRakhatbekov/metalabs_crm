@@ -19,7 +19,10 @@
  *   ответ: полный PaymentFull
  *
  * Контракт POST /payments/:id/records:
- *   body: { amount, paidAt, method, recordedBy, note? }
+ *   body: { amount, paidAt, method, recordedBy, note?, receiptUrl? }
+ *   receiptUrl — пока нет S3, фронт присылает локальный object URL выбранного файла
+ *   (тот же приём, что для фото материалов урока в CreateLessonForm); когда будет
+ *   хранилище, сюда нужно будет слать уже реальную загруженную ссылку.
  *   пишет history, status=paid, двигает nextPlannedDate на след. месяц по paymentDay
  *   ответ: полный PaymentFull
  */
@@ -368,6 +371,7 @@ export async function addPaymentRecord(
 		method: input.method,
 		recordedBy: input.recordedBy,
 		note: input.note?.trim() ? input.note.trim() : null,
+		receiptUrl: input.receiptUrl?.trim() ? input.receiptUrl.trim() : null,
 	}
 
 	const nextPlannedDate = advancePlannedDate(

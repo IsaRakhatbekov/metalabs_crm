@@ -17,6 +17,7 @@ import type {
 	AdvanceRecord,
 	CreateEmployeeInput,
 	EmployeeFull,
+	EmployeePlan,
 	EmployeeRole,
 	EmployeeStatus,
 	SalaryChange,
@@ -137,7 +138,7 @@ export async function createEmployee(
 		return readJson(response)
 	}
 
-	const { password, salaryHistory, advances, ...profile } = input
+	const { password, salaryHistory, advances, plans, ...profile } = input
 	const login = profile.login.trim().toLowerCase()
 
 	if (password) {
@@ -163,6 +164,7 @@ export async function createEmployee(
 		login: password ? login : '',
 		salaryHistory: buildSalaryHistorySeed(profile.salary, salaryHistory),
 		advances: advances ?? [],
+		plans: plans ?? [],
 	}
 
 	employeesMock.push(employee)
@@ -235,6 +237,7 @@ export async function updateEmployee(
 		salary: nextSalary,
 		salaryHistory: nextHistory,
 		advances: input.advances ?? current.advances,
+		plans: input.plans ?? current.plans,
 	}
 
 	employeesMock[index] = updated
@@ -285,6 +288,100 @@ export async function addEmployeeAdvance(
 	const updated: EmployeeFull = {
 		...current,
 		advances: [record, ...current.advances],
+	}
+
+	employeesMock[index] = updated
+	return updated
+}
+
+export async function addEmployeePlan(
+	employeeId: string,
+	input: {
+		title: string
+		targetValue: number
+		description?: string
+		bonusAmount: number
+		deadline: string
+	},
+): Promise<EmployeeFull | null> {
+	if (API_BASE) {
+		const response = await fetch(
+			`${API_BASE}/employees/${employeeId}/plans`,
+			{
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(input),
+			},
+		)
+
+		if (response.status === 404) return null
+		if (!response.ok) throw new Error('Не удалось создать план')
+		return readJson(response)
+	}
+
+	const index = employeesMock.findIndex(employee => employee.id === employeeId)
+	if (index === -1) return null
+
+	if (!input.title.trim()) {
+		throw new Error('Укажите название плана')
+	}
+	if (!Number.isFinite(input.targetValue) || input.targetValue <= 0) {
+		throw new Error('Укажите значение цели')
+	}
+	if (!Number.isFinite(input.bonusAmount) || input.bonusAmount < 0) {
+		throw new Error('Укажите сумму премии')
+	}
+	if (!input.deadline.trim()) {
+		throw new Error('Укажите дедлайн плана')
+	}
+
+	const plan: EmployeePlan = {
+		id: `plan-${Date.now()}`,
+		title: input.title.trim(),
+		targetValue: input.targetValue,
+		description: input.description?.trim() || undefined,
+		bonusAmount: input.bonusAmount,
+		deadline: input.deadline,
+		status: 'active',
+		createdAt: todayIsoDate(),
+	}
+
+	const current = employeesMock[index]
+	const updated: EmployeeFull = {
+		...current,
+		plans: [plan, ...current.plans],
+	}
+
+	employeesMock[index] = updated
+	return updated
+}
+
+export async function markEmployeePlanFulfilled(
+	employeeId: string,
+	planId: string,
+): Promise<EmployeeFull | null> {
+	if (API_BASE) {
+		const response = await fetch(
+			`${API_BASE}/employees/${employeeId}/plans/${planId}/fulfill`,
+			{ method: 'POST' },
+		)
+
+		if (response.status === 404) return null
+		if (!response.ok) throw new Error('Не удалось отметить план выполненным')
+		return readJson(response)
+	}
+
+	const index = employeesMock.findIndex(employee => employee.id === employeeId)
+	if (index === -1) return null
+
+	const current = employeesMock[index]
+	const updated: EmployeeFull = {
+		...current,
+		plans: current.plans.map(plan =>
+			plan.id === planId
+				? { ...plan, status: 'fulfilled' as const, fulfilledAt: todayIsoDate() }
+				: plan,
+		),
 	}
 
 	employeesMock[index] = updated

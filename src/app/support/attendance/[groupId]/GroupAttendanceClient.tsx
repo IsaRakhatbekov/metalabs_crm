@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import type { GroupMember } from '@/entities/group'
 import type { LessonAttendance, LessonFull } from '@/entities/lesson'
-import { DatePicker } from '@/shared/ui/DatePicker'
+import { DateField } from '@/shared/ui/DateField'
 import { AttendanceMarkClient } from './AttendanceMarkClient'
 import styles from './page.module.scss'
 
@@ -40,12 +40,6 @@ function buildAttendance(
 	})
 }
 
-function formatDisplayDate(value: string): string {
-	const [year, month, day] = value.split('-')
-	if (!year || !month || !day) return value
-	return `${day}.${month}.${year}`
-}
-
 export function GroupAttendanceClient({
 	groupId,
 	students,
@@ -58,45 +52,36 @@ export function GroupAttendanceClient({
 
 	return (
 		<div className={styles.layout}>
-			<aside className={styles.sidebar}>
+			<div className={styles.toolbar}>
 				<div className={styles.dateBlock}>
-					<p className={styles.dateLabel}>
-						Дата урока
-						<span className={styles.dateValue}>
-							{' '}
-							· {formatDisplayDate(date)}
-						</span>
-					</p>
-					<DatePicker
+					<DateField
+						label='Дата урока'
 						name='attendance-date'
 						value={date}
 						onChange={setDate}
 					/>
-					{lesson ? (
-						<p className={styles.lessonMeta}>
-							Время урока
-							<span className={styles.lessonMetaValue}>
-								{' '}
-								· {lesson.timeStart}–{lesson.timeEnd}
-							</span>
-						</p>
-					) : null}
 				</div>
-			</aside>
+				{lesson ? (
+					<p className={styles.lessonMeta}>
+						Время урока
+						<span className={styles.lessonMetaValue}>
+							{' '}
+							· {lesson.timeStart}–{lesson.timeEnd}
+						</span>
+					</p>
+				) : null}
+			</div>
 
-			<section className={styles.listPanel}>
-				<div className={styles.listAlign} aria-hidden='true' />
-				{!lesson ? (
-					<p className={styles.emptyLesson}>Нет урока на {date}</p>
-				) : (
-					<AttendanceMarkClient
-						key={lesson.id}
-						lessonId={lesson.id}
-						groupId={groupId}
-						initialAttendance={attendance}
-					/>
-				)}
-			</section>
+			{!lesson ? (
+				<p className={styles.emptyLesson}>Нет урока на {date}</p>
+			) : (
+				<AttendanceMarkClient
+					key={lesson.id}
+					lessonId={lesson.id}
+					groupId={groupId}
+					initialAttendance={attendance}
+				/>
+			)}
 		</div>
 	)
 }

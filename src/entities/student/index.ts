@@ -1,5 +1,6 @@
 export type {
 	CreateStudentInput,
+	EnrollmentFormat,
 	StudentFull,
 	StudentParentContacts,
 	StudentStatus,
@@ -25,9 +26,16 @@ export type {
 	StudentsDashboard,
 	StudentsDashboardSummaryItem,
 	StudentsDebtorRow,
-	StudentsRiskRow,
 } from './model/buildStudentsDashboard'
 export { buildStudentsDashboard } from './model/buildStudentsDashboard'
+
+export type { AttentionItem, AttentionSeverity } from './model/buildAttentionOverview'
+export {
+	buildAttentionOverview,
+	filterNeedsAttention,
+	RISK_MISSED_HOMEWORK,
+	RISK_MISSED_LESSONS,
+} from './model/buildAttentionOverview'
 
 export {
 	createStudent,
@@ -38,9 +46,14 @@ export {
 } from './api/studentApi'
 export { createStudentAction } from './api/createStudentAction'
 export { deleteStudentAction } from './api/deleteStudentAction'
+export type {
+	DeleteStudentInput,
+	DeleteStudentResult,
+} from './api/deleteStudentAction'
 export { updateStudentAction } from './api/updateStudentAction'
 export { studentsMock } from './api/mocks'
+export { AttentionOverview } from './ui/AttentionOverview'
 export { StudentCard } from './ui/StudentCard'
+export { StudentsBoard } from './ui/StudentsBoard'
 export { StudentsDebtorsTable } from './ui/StudentsDebtorsTable'
 export { StudentsOverview } from './ui/StudentsOverview'
-export { StudentsRiskTable } from './ui/StudentsRiskTable'

@@ -1,19 +1,19 @@
 import { getGroupById } from '@/entities/group'
 import type { StudentGroupView } from '@/entities/group'
 import {
-	calcAdmissionIndicators,
 	calcMissedHomework,
 	calcReturnedHomework,
 	getHomeworksByGroupId,
 } from '@/entities/homework'
 import {
+	buildTopicsToReview,
 	calcGroupCourseProgress,
+	calcStudentAttendanceCounts,
 	calcStudentAttendanceModes,
 	calcStudentAttendancePercent,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
 import { getStudentById } from '@/entities/student'
-import type { StudentStatus } from '@/entities/student'
 import { EmailIcon, PhoneIcon } from '@/shared/ui/icons'
 import { StudentOverviewCharts } from './StudentOverviewCharts'
 import styles from './page.module.scss'
@@ -29,12 +29,6 @@ const DAY_LABEL: Record<string, string> = {
 	fri: 'Пт',
 	sat: 'Сб',
 	sun: 'Вс',
-}
-
-const STATUS_LABEL: Record<StudentStatus, string> = {
-	active: 'Активен',
-	completed: 'Завершил',
-	expelled: 'Отчислен',
 }
 
 const WEEKDAY_INDEX: Record<string, number> = {
@@ -53,11 +47,6 @@ function todayValue(): string {
 	const m = String(now.getMonth() + 1).padStart(2, '0')
 	const d = String(now.getDate()).padStart(2, '0')
 	return `${y}-${m}-${d}`
-}
-
-function formatShortDate(value: string): string {
-	const [, month, day] = value.split('-')
-	return `${day}.${month}`
 }
 
 function formatRuDate(value: string): string {
@@ -135,27 +124,11 @@ export default async function StudentPage() {
 	const courseEnd =
 		groupFull?.dates.end ?? lessonDates[lessonDates.length - 1] ?? today
 	const attendancePercent = calcStudentAttendancePercent(student.id, lessons)
+	const attendanceCounts = calcStudentAttendanceCounts(student.id, lessons)
 	const attendanceModes = calcStudentAttendanceModes(student.id, lessons)
 	const missedHomework = calcMissedHomework(student.id, homeworks)
 	const returnedHomework = calcReturnedHomework(student.id, homeworks)
-	const admission = calcAdmissionIndicators(
-		student.id,
-		attendancePercent,
-		homeworks,
-	)
-
-	const pastLessons = lessons
-		.filter(lesson => lesson.date <= today)
-		.sort((a, b) => a.date.localeCompare(b.date))
-		.slice(-12)
-
-	const attendanceTrendLabels = pastLessons.map(lesson =>
-		formatShortDate(lesson.date),
-	)
-	const attendanceTrendValues = pastLessons.map(lesson => {
-		const record = lesson.attendance.find(item => item.studentId === student.id)
-		return record?.status === 'present' ? 1 : 0
-	})
+	const topicsToReview = buildTopicsToReview(student.id, lessons, today)
 
 	const homeworkDonePercent =
 		missedHomework.total === 0
@@ -189,48 +162,7 @@ export default async function StudentPage() {
 						</div>
 						<h2 className={styles.profileName}>{student.fullName}</h2>
 						{group ? <p className={styles.profileRole}>{group.name}</p> : null}
-						<div className={styles.profileMeta}>
-							<span className={styles.metaId}>ID · {student.login}</span>
-							<span
-								className={[
-									styles.statusBadge,
-									styles[`status_${student.status}`],
-								].join(' ')}
-							>
-								{STATUS_LABEL[student.status]}
-							</span>
-						</div>
 
-						<div className={styles.profileFacts}>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Формат</span>
-								<span className={styles.factValue}>Обучение в группе</span>
-							</div>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Расписание</span>
-								<span className={styles.factValue}>
-									{group
-										? `${group.schedule.days.map(d => DAY_LABEL[d] ?? d).join(', ')} · ${group.schedule.time}`
-										: '—'}
-								</span>
-							</div>
-							<div className={styles.fact}>
-								<span className={styles.factLabel}>Курс</span>
-								<span className={styles.factValue}>
-									{formatRuDate(courseStart)} — {formatRuDate(courseEnd)}
-								</span>
-							</div>
-						</div>
-
-						<div className={styles.socialRow}>
-							<span className={styles.socialChip}>Портфолио</span>
-							<span className={styles.socialChip}>GitHub</span>
-							<span className={styles.socialChip}>LinkedIn</span>
-						</div>
-					</article>
-
-					<article className={styles.infoCard}>
-						<h3 className={styles.cardTitle}>Личные данные</h3>
 						<ul className={styles.infoList}>
 							<li className={styles.infoItem}>
 								<span className={styles.infoIcon} aria-hidden>
@@ -273,6 +205,36 @@ export default async function StudentPage() {
 								</div>
 							</li>
 						</ul>
+
+						<div className={styles.socialRow}>
+							<span className={styles.socialChip}>Портфолио</span>
+							<span className={styles.socialChip}>GitHub</span>
+							<span className={styles.socialChip}>LinkedIn</span>
+						</div>
+					</article>
+
+					<article className={styles.infoCard}>
+						<h3 className={styles.cardTitle}>Обучение</h3>
+						<div className={styles.profileFacts}>
+							<div className={styles.fact}>
+								<span className={styles.factLabel}>Формат</span>
+								<span className={styles.factValue}>Обучение в группе</span>
+							</div>
+							<div className={styles.fact}>
+								<span className={styles.factLabel}>Расписание</span>
+								<span className={styles.factValue}>
+									{group
+										? `${group.schedule.days.map(d => DAY_LABEL[d] ?? d).join(', ')} · ${group.schedule.time}`
+										: '—'}
+								</span>
+							</div>
+							<div className={styles.fact}>
+								<span className={styles.factLabel}>Курс</span>
+								<span className={styles.factValue}>
+									{formatRuDate(courseStart)} — {formatRuDate(courseEnd)}
+								</span>
+							</div>
+						</div>
 					</article>
 				</div>
 
@@ -282,8 +244,6 @@ export default async function StudentPage() {
 						<StudentOverviewCharts
 							attendancePercent={attendancePercent}
 							attendanceModes={attendanceModes}
-							attendanceTrendLabels={attendanceTrendLabels}
-							attendanceTrendValues={attendanceTrendValues}
 							conductedCount={conductedCount}
 							plannedCount={plannedCount}
 							courseProgress={courseProgress}
@@ -294,7 +254,7 @@ export default async function StudentPage() {
 							missedHomework={missedHomework}
 							returnedHomework={returnedHomework}
 							homeworkDonePercent={homeworkDonePercent}
-							admission={admission}
+							topicsToReview={topicsToReview}
 						/>
 					) : (
 						<p>Группа не найдена</p>
@@ -392,23 +352,21 @@ export default async function StudentPage() {
 								</li>
 								<li>
 									<span>Посещаемость</span>
-									<strong>{attendancePercent}%</strong>
+									<strong>
+										{attendanceCounts.total === 0
+											? '—'
+											: `${attendanceCounts.present}/${attendanceCounts.total}`}
+									</strong>
 								</li>
 								<li>
 									<span>ДЗ сдано</span>
-									<strong>{homeworkDonePercent}%</strong>
+									<strong>
+										{missedHomework.total === 0
+											? '—'
+											: `${missedHomework.total - missedHomework.missed}/${missedHomework.total}`}
+									</strong>
 								</li>
 							</ul>
-							<div className={styles.summaryTotal}>
-								<span>Допуск на стажировку</span>
-								<strong
-									className={
-										admission.admitted ? styles.admissionYes : styles.admissionNo
-									}
-								>
-									{admission.admitted ? 'Допущен' : 'Пока нет'}
-								</strong>
-							</div>
 						</article>
 					) : null}
 				</aside>

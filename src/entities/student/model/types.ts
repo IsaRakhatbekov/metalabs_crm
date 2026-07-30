@@ -1,5 +1,8 @@
 export type StudentStatus = 'active' | 'completed' | 'expelled'
 
+/** Формат обучения студента при зачислении — не путать с AttendanceMode (посещение конкретного урока). */
+export type EnrollmentFormat = 'online' | 'offline'
+
 export type StudentParentContacts = {
 	name: string
 	phone: string
@@ -15,6 +18,7 @@ export type StudentFull = {
 	login: string
 	groupId: string
 	status: StudentStatus
+	enrollmentFormat: EnrollmentFormat
 	/** Дата поступления YYYY-MM-DD */
 	enrolledAt: string
 	/**

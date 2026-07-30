@@ -3,6 +3,19 @@
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
-	gap: 8px 16px;
+	gap: 4px 6px;
 	max-width: min(720px, 100%);
+	margin-left: auto;
+	padding: 6px 10px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+}
+
+.divider {
+	width: 1px;
+	align-self: stretch;
+	min-height: 22px;
+	margin: 0 4px;
+	background: var(--color-border);
 }

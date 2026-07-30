@@ -28,9 +28,11 @@ export type PaymentStudentRow = {
 	kind: MonthPaymentKind
 	/** YYYY-MM-DD — факт оплаты или срок nextPlannedDate */
 	date: string
+	/** Только у строк вкладки «Через 3 дня» — сколько дней осталось до срока. */
+	daysUntilDue?: number
 }
 
-type FilterKey = 'all' | MonthPaymentKind
+type FilterKey = 'all' | MonthPaymentKind | 'upcoming'
 
 type DirectorPaymentsChartsProps = {
 	monthLabel: string
@@ -43,6 +45,8 @@ type DirectorPaymentsChartsProps = {
 	incomePlan: number
 	monthlyIncome: MonthlyIncomePoint[]
 	students: PaymentStudentRow[]
+	/** Оплаты со сроком в ближайшие N дней (включая сегодня) — вкладка «Через 3 дня». */
+	upcomingRows: PaymentStudentRow[]
 }
 
 const COLOR = {
@@ -62,7 +66,14 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 	{ key: 'paid', label: 'Оплатил' },
 	{ key: 'awaiting', label: 'Ожидается' },
 	{ key: 'overdue', label: 'Должен' },
+	{ key: 'upcoming', label: 'Через 3 дня' },
 ]
+
+function formatDueHint(daysUntilDue: number): string {
+	if (daysUntilDue <= 0) return 'Сегодня'
+	if (daysUntilDue === 1) return 'Завтра'
+	return `Через ${daysUntilDue} дн.`
+}
 
 function formatMoney(amount: number): string {
 	return `${amount.toLocaleString('ru-RU')} сом`
@@ -139,6 +150,7 @@ export function DirectorPaymentsCharts({
 	incomePlan,
 	monthlyIncome,
 	students,
+	upcomingRows,
 }: DirectorPaymentsChartsProps) {
 	const [filter, setFilter] = useState<FilterKey>('all')
 	const [query, setQuery] = useState('')
@@ -200,14 +212,18 @@ export function DirectorPaymentsCharts({
 
 	const normalizedQuery = debouncedQuery.trim().toLowerCase()
 
-	const filteredStudents = students.filter(row => {
-		if (filter !== 'all' && row.kind !== filter) return false
-		if (!normalizedQuery) return true
-		return (
-			row.fullName.toLowerCase().includes(normalizedQuery) ||
-			row.phone.toLowerCase().includes(normalizedQuery)
-		)
-	})
+	const filteredStudents = (filter === 'upcoming' ? upcomingRows : students).filter(
+		row => {
+			if (filter !== 'all' && filter !== 'upcoming' && row.kind !== filter) {
+				return false
+			}
+			if (!normalizedQuery) return true
+			return (
+				row.fullName.toLowerCase().includes(normalizedQuery) ||
+				row.phone.toLowerCase().includes(normalizedQuery)
+			)
+		},
+	)
 
 	useEffect(() => {
 		const list = tableRef.current
@@ -401,14 +417,14 @@ export function DirectorPaymentsCharts({
 					aria-label='Статус оплаты'
 				>
 					{FILTERS.map(item => {
-						const count =
-							item.key === 'all'
-								? students.length
-								: item.key === 'paid'
-									? paidStudentCount
-									: item.key === 'awaiting'
-										? awaitingStudentCount
-										: overdueStudentCount
+						const countByKey: Record<FilterKey, number> = {
+							all: students.length,
+							paid: paidStudentCount,
+							awaiting: awaitingStudentCount,
+							overdue: overdueStudentCount,
+							upcoming: upcomingRows.length,
+						}
+						const count = countByKey[item.key]
 
 						return (
 							<button
@@ -530,6 +546,12 @@ export function DirectorPaymentsCharts({
 												className={styles.payCellLink}
 											>
 												{formatRuDate(row.date)}
+												{row.daysUntilDue !== undefined ? (
+													<span className={styles.payDueHint}>
+														{' '}
+														· {formatDueHint(row.daysUntilDue)}
+													</span>
+												) : null}
 											</Link>
 										</td>
 									</tr>

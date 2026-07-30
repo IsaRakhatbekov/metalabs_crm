@@ -32,7 +32,7 @@ import { type StudentFull } from '@/entities/student'
 import { GroupPriceEditButton } from '@/features/group-price'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
-import { DatePicker } from '@/shared/ui/DatePicker'
+import { DateField } from '@/shared/ui/DateField'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
@@ -113,6 +113,7 @@ type GroupDetailsClientProps = {
 	allGroups: GroupFull[]
 	students: StudentFull[]
 	courseProgress: number
+	conductedLessonsCount: number
 	monthLabel: string
 	monthPoints: GroupMonthLessonPoint[]
 	studentRows: GroupStudentRow[]
@@ -126,6 +127,7 @@ export function GroupDetailsClient({
 	allGroups,
 	students,
 	courseProgress,
+	conductedLessonsCount,
 	monthLabel,
 	monthPoints,
 	studentRows,
@@ -413,6 +415,7 @@ export function GroupDetailsClient({
 					classroomName={classroomName}
 					studentsCount={students.length}
 					courseProgress={courseProgress}
+					conductedLessonsCount={conductedLessonsCount}
 					backHref='/manager/groups'
 					studentsBasePath='/manager/students'
 					monthLabel={monthLabel}
@@ -547,8 +550,8 @@ export function GroupDetailsClient({
 
 					<div className={formStyles.datesRow}>
 						<div className={formStyles.dateField}>
-							<span className={formStyles.dateHeading}>Дата начала</span>
-							<DatePicker
+							<DateField
+								label='Дата начала'
 								name='start'
 								value={startDate}
 								onChange={setStartDate}

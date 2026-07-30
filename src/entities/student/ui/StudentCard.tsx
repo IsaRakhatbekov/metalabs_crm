@@ -35,7 +35,6 @@ export function StudentCard({ student, groupName }: StudentCardProps) {
 
 			<div className={styles.identity}>
 				<h2 className={styles.name}>{student.fullName}</h2>
-				<p className={styles.subtitle}>@{student.login}</p>
 			</div>
 
 			<div className={styles.details}>

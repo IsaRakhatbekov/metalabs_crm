@@ -23,6 +23,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-1-rec-2',
@@ -31,6 +32,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-1-rec-3',
@@ -39,6 +41,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-1-rec-4',
@@ -47,6 +50,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-1-rec-5',
@@ -55,6 +59,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -76,6 +81,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-2-rec-2',
@@ -84,6 +90,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-2-rec-3',
@@ -92,6 +99,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: 'С задержкой',
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-2-rec-4',
@@ -100,6 +108,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-2-rec-5',
@@ -108,6 +117,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -129,6 +139,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-3-rec-2',
@@ -137,6 +148,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-3-rec-3',
@@ -145,6 +157,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-3-rec-4',
@@ -153,6 +166,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -174,6 +188,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-4-rec-2',
@@ -182,6 +197,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-4-rec-3',
@@ -190,6 +206,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -211,6 +228,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-5-rec-2',
@@ -219,6 +237,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-5-rec-3',
@@ -227,6 +246,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-5-rec-4',
@@ -235,6 +255,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-5-rec-5',
@@ -243,6 +264,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: 'Оплата за июль',
+				receiptUrl: null,
 			},
 		],
 	},
@@ -265,6 +287,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-6-rec-2',
@@ -273,6 +296,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-6-rec-3',
@@ -281,6 +305,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-6-rec-4',
@@ -289,6 +314,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-6-rec-5',
@@ -297,6 +323,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: 'Последний месяц курса',
+				receiptUrl: null,
 			},
 		],
 	},
@@ -318,6 +345,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-7-rec-2',
@@ -326,6 +354,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-7-rec-3',
@@ -334,6 +363,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-7-rec-4',
@@ -342,6 +372,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-7-rec-5',
@@ -350,6 +381,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -371,6 +403,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-8-rec-2',
@@ -379,6 +412,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-8-rec-3',
@@ -387,6 +421,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-8-rec-4',
@@ -395,6 +430,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-8-rec-5',
@@ -403,6 +439,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -424,6 +461,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-9-rec-2',
@@ -432,6 +470,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-9-rec-3',
@@ -440,6 +479,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-9-rec-4',
@@ -448,6 +488,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-9-rec-5',
@@ -456,6 +497,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -477,6 +519,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-10-rec-2',
@@ -485,6 +528,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-10-rec-3',
@@ -493,6 +537,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-10-rec-4',
@@ -501,6 +546,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-10-rec-5',
@@ -509,6 +555,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -530,6 +577,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-11-rec-2',
@@ -538,6 +586,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-11-rec-3',
@@ -546,6 +595,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-11-rec-4',
@@ -554,6 +604,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-11-rec-5',
@@ -562,6 +613,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -607,6 +659,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-14-rec-2',
@@ -615,6 +668,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-14-rec-3',
@@ -623,6 +677,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-14-rec-4',
@@ -631,6 +686,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-14-rec-5',
@@ -639,6 +695,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -660,6 +717,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-15-rec-2',
@@ -668,6 +726,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-15-rec-3',
@@ -676,6 +735,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-15-rec-4',
@@ -684,6 +744,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-15-rec-5',
@@ -692,6 +753,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -713,6 +775,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-16-rec-2',
@@ -721,6 +784,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -742,6 +806,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -763,6 +828,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},
@@ -784,6 +850,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'cash',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 			{
 				id: 'pay-19-rec-2',
@@ -792,6 +859,7 @@ export const paymentsMock: PaymentFull[] = [
 				method: 'online',
 				recordedBy: 'user-dir1',
 				note: null,
+				receiptUrl: null,
 			},
 		],
 	},

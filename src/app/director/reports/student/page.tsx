@@ -2,14 +2,10 @@
 
 import Link from 'next/link'
 import { getGroupById, getGroups } from '@/entities/group'
-import {
-	calcAdmissionIndicators,
-	calcStudentStudyRisk,
-	DEFAULT_ADMISSION_THRESHOLD,
-	getHomeworksByGroupId,
-} from '@/entities/homework'
+import { calcStudentScores, getHomeworksByGroupId } from '@/entities/homework'
 import {
 	calcGroupCourseProgress,
+	calcStudentAttendanceCounts,
 	calcStudentAttendancePercent,
 	getLessonsByGroupId,
 } from '@/entities/lesson'
@@ -18,14 +14,10 @@ import {
 	resolveEffectivePaymentAmount,
 	type PaymentStatus,
 } from '@/entities/payment'
-import {
-	getStudentById,
-	getStudents,
-	StudentCard,
-} from '@/entities/student'
+import { getStudentById, getStudents } from '@/entities/student'
 import { BackLink } from '@/shared/ui/BackLink'
-import { ReportEntitySelect } from '../ReportEntitySelect'
 import styles from '../page.module.scss'
+import { StudentPickerTable } from './StudentPickerTable'
 
 const STATUS_LABEL = {
 	active: 'Активен',
@@ -38,12 +30,6 @@ const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
 	due: 'К оплате',
 	overdue: 'Просрочено',
 }
-
-const RISK_LABEL = {
-	ok: 'Норма',
-	struggling: 'Хромает',
-	critical: 'Плохо',
-} as const
 
 const METHOD_LABEL = {
 	cash: 'Наличные',
@@ -121,41 +107,12 @@ export default async function DirectorStudentReportPage({
 					</div>
 				</header>
 
-				<div className={styles.toolbar}>
-					<ReportEntitySelect
-						label='Группа'
-						paramName='groupId'
-						basePath='/director/reports/student'
-						options={groupOptions}
-						value={groupId}
-						placeholder='Все группы'
-					/>
-				</div>
-
-				{filteredStudents.length === 0 ? (
-					<p className={styles.empty}>Нет студентов</p>
-				) : (
-					<div className={styles.pickList}>
-						{filteredStudents.map(item => {
-							const href = groupId
-								? `/director/reports/student?studentId=${item.id}&groupId=${encodeURIComponent(groupId)}`
-								: `/director/reports/student?studentId=${item.id}`
-
-							return (
-								<Link
-									key={item.id}
-									href={href}
-									className={styles.pickCardLink}
-								>
-									<StudentCard
-										student={item}
-										groupName={groupById.get(item.groupId)}
-									/>
-								</Link>
-							)
-						})}
-					</div>
-				)}
+				<StudentPickerTable
+					students={filteredStudents}
+					groupById={groupById}
+					groupFilterId={groupId}
+					groupOptions={groupOptions}
+				/>
 			</section>
 		)
 	}
@@ -168,13 +125,8 @@ export default async function DirectorStudentReportPage({
 	])
 
 	const attendancePercent = calcStudentAttendancePercent(student.id, lessons)
-	const admission = calcAdmissionIndicators(
-		student.id,
-		attendancePercent,
-		homeworks,
-		DEFAULT_ADMISSION_THRESHOLD,
-	)
-	const risk = calcStudentStudyRisk(admission)
+	const attendanceCounts = calcStudentAttendanceCounts(student.id, lessons)
+	const scores = calcStudentScores(student.id, attendancePercent, homeworks)
 	const courseProgress = group
 		? calcGroupCourseProgress(group.plannedLessonsCount, lessons)
 		: 0
@@ -195,9 +147,7 @@ export default async function DirectorStudentReportPage({
 				<header className={styles.reportHead}>
 					<p className={styles.reportEyebrow}>Отчёт по студенту</p>
 					<h1 className={styles.reportTitle}>{student.fullName}</h1>
-					<p className={styles.reportMeta}>
-						{formatRuDate(today)} · порог допуска {DEFAULT_ADMISSION_THRESHOLD}%
-					</p>
+					<p className={styles.reportMeta}>{formatRuDate(today)}</p>
 				</header>
 
 				<section className={styles.reportSection}>
@@ -264,28 +214,6 @@ export default async function DirectorStudentReportPage({
 				<section className={styles.reportSection}>
 					<div className={styles.reportSectionHead}>
 						<h2 className={styles.reportSectionTitle}>Учёба</h2>
-						<div className={styles.reportSectionMeta}>
-							<span
-								className={[
-									styles.badge,
-									admission.admitted ? styles.badgeOk : styles.badgeMuted,
-								].join(' ')}
-							>
-								{admission.admitted ? 'Допуск' : 'Без допуска'}
-							</span>
-							<span
-								className={[
-									styles.badge,
-									risk === 'ok'
-										? styles.badgeOk
-										: risk === 'critical'
-											? styles.badgeDanger
-											: styles.badgeWarn,
-								].join(' ')}
-							>
-								{RISK_LABEL[risk]}
-							</span>
-						</div>
 					</div>
 					<div className={styles.reportTableWrap}>
 						<table className={styles.reportTable}>
@@ -298,27 +226,31 @@ export default async function DirectorStudentReportPage({
 							<tbody>
 								<tr>
 									<td>Посещаемость</td>
-									<td>{admission.attendancePercent}%</td>
+									<td>
+										{attendanceCounts.total === 0
+											? '—'
+											: `${attendanceCounts.present}/${attendanceCounts.total}`}
+									</td>
 								</tr>
 								<tr>
 									<td>ДЗ</td>
-									<td>{admission.homeworkPercent}%</td>
+									<td>
+										{scores.homeworkCounts.max === 0
+											? '—'
+											: `${scores.homeworkCounts.earned}/${scores.homeworkCounts.max}`}
+									</td>
 								</tr>
 								<tr>
 									<td>Экзамены</td>
-									<td>{admission.examPercent}%</td>
+									<td>
+										{scores.examCounts.max === 0
+											? '—'
+											: `${scores.examCounts.earned}/${scores.examCounts.max}`}
+									</td>
 								</tr>
 								<tr>
 									<td>Прогресс курса</td>
 									<td>{courseProgress}%</td>
-								</tr>
-								<tr>
-									<td>Допуск (≥{DEFAULT_ADMISSION_THRESHOLD}%)</td>
-									<td>{admission.admitted ? 'Да' : 'Нет'}</td>
-								</tr>
-								<tr>
-									<td>Риск</td>
-									<td>{RISK_LABEL[risk]}</td>
 								</tr>
 							</tbody>
 						</table>
@@ -392,6 +324,7 @@ export default async function DirectorStudentReportPage({
 										<th scope='col'>Дата</th>
 										<th scope='col'>Сумма</th>
 										<th scope='col'>Способ</th>
+										<th scope='col'>Чек</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -401,6 +334,20 @@ export default async function DirectorStudentReportPage({
 											<td>{formatDisplayDate(record.paidAt)}</td>
 											<td>{formatMoney(record.amount)}</td>
 											<td>{METHOD_LABEL[record.method]}</td>
+											<td>
+												{record.receiptUrl ? (
+													<a
+														href={record.receiptUrl}
+														target='_blank'
+														rel='noreferrer'
+														className={styles.nameLink}
+													>
+														Открыть
+													</a>
+												) : (
+													'—'
+												)}
+											</td>
 										</tr>
 									))}
 								</tbody>

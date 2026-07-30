@@ -27,6 +27,101 @@ export function OverviewIcon({ size = 20, ...props }: IconProps) {
 	)
 }
 
+export function LessonIcon({ size = 20, ...props }: IconProps) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox='0 0 24 24'
+			fill='none'
+			xmlns='http://www.w3.org/2000/svg'
+			aria-hidden
+			{...props}
+		>
+			<path
+				d='M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM13 17H8C7.45 17 7 16.55 7 16C7 15.45 7.45 15 8 15H13C13.55 15 14 15.45 14 16C14 16.55 13.55 17 13 17ZM16 13H8C7.45 13 7 12.55 7 12C7 11.45 7.45 11 8 11H16C16.55 11 17 11.45 17 12C17 12.55 16.55 13 16 13ZM16 9H8C7.45 9 7 8.55 7 8C7 7.45 7.45 7 8 7H16C16.55 7 17 7.45 17 8C17 8.55 16.55 9 16 9Z'
+				fill='currentColor'
+			/>
+		</svg>
+	)
+}
+
+export function PortfolioIcon({ size = 20, ...props }: IconProps) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox='0 0 24 24'
+			fill='none'
+			xmlns='http://www.w3.org/2000/svg'
+			aria-hidden
+			{...props}
+		>
+			<path
+				d='M20 6.5H17V4.5C17 3.39 16.11 2.5 15 2.5H9C7.89 2.5 7 3.39 7 4.5V6.5H4C2.89 6.5 2 7.39 2 8.5V19.5C2 20.61 2.89 21.5 4 21.5H20C21.11 21.5 22 20.61 22 19.5V8.5C22 7.39 21.11 6.5 20 6.5ZM9 4.5H15V6.5H9V4.5ZM20 19.5H4V17.5H20V19.5ZM20 14.5H4V9.5C4 8.95 4.45 8.5 5 8.5H7V9.5C7 10.05 7.45 10.5 8 10.5C8.55 10.5 9 10.05 9 9.5V8.5H15V9.5C15 10.05 15.45 10.5 16 10.5C16.55 10.5 17 10.05 17 9.5V8.5H19C19.55 8.5 20 8.95 20 9.5V14.5Z'
+				fill='currentColor'
+			/>
+		</svg>
+	)
+}
+
+export function AttendanceIcon({ size = 20, ...props }: IconProps) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox='0 0 24 24'
+			fill='none'
+			xmlns='http://www.w3.org/2000/svg'
+			aria-hidden
+			{...props}
+		>
+			<path
+				d='M19 4H14.82C14.4 2.84 13.3 2 12 2C10.7 2 9.6 2.84 9.18 4H5C3.9 4 3 4.9 3 6V20C3 21.1 3.9 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4ZM12 4C12.55 4 13 4.45 13 5C13 5.55 12.55 6 12 6C11.45 6 11 5.55 11 5C11 4.45 11.45 4 12 4ZM9.29 17.29L6.7 14.7C6.31 14.31 6.31 13.68 6.7 13.29C7.09 12.9 7.72 12.9 8.11 13.29L10 15.17L15.88 9.29C16.27 8.9 16.9 8.9 17.29 9.29C17.68 9.68 17.68 10.31 17.29 10.7L10.7 17.29C10.32 17.68 9.68 17.68 9.29 17.29Z'
+				fill='currentColor'
+			/>
+		</svg>
+	)
+}
+
+export function ReportsIcon({ size = 20, ...props }: IconProps) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox='0 0 24 24'
+			fill='none'
+			xmlns='http://www.w3.org/2000/svg'
+			aria-hidden
+			{...props}
+		>
+			<path
+				d='M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM8 17C7.45 17 7 16.55 7 16V11C7 10.45 7.45 10 8 10C8.55 10 9 10.45 9 11V16C9 16.55 8.55 17 8 17ZM12 17C11.45 17 11 16.55 11 16V8C11 7.45 11.45 7 12 7C12.55 7 13 7.45 13 8V16C13 16.55 12.55 17 12 17ZM16 17C15.45 17 15 16.55 15 16V14C15 13.45 15.45 13 16 13C16.55 13 17 13.45 17 14V16C17 16.55 16.55 17 16 17Z'
+				fill='currentColor'
+			/>
+		</svg>
+	)
+}
+
+export function SettingsIcon({ size = 20, ...props }: IconProps) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox='0 0 24 24'
+			fill='none'
+			xmlns='http://www.w3.org/2000/svg'
+			aria-hidden
+			{...props}
+		>
+			<path
+				d='M20 15.3099L22.6 12.7099C22.99 12.3199 22.99 11.6899 22.6 11.2999L20 8.68992V4.99992C20 4.44992 19.55 3.99992 19 3.99992H15.31L12.71 1.39992C12.32 1.00992 11.69 1.00992 11.3 1.39992L8.69 3.99992H5C4.45 3.99992 4 4.44992 4 4.99992V8.68992L1.4 11.2899C1.01 11.6799 1.01 12.3099 1.4 12.6999L4 15.2999V18.9999C4 19.5499 4.45 19.9999 5 19.9999H8.69L11.29 22.5999C11.68 22.9899 12.31 22.9899 12.7 22.5999L15.3 19.9999H19C19.55 19.9999 20 19.5499 20 18.9999V15.3099ZM12 17.9999C8.69 17.9999 6 15.3099 6 11.9999C6 8.68992 8.69 5.99992 12 5.99992C15.31 5.99992 18 8.68992 18 11.9999C18 15.3099 15.31 17.9999 12 17.9999Z'
+				fill='currentColor'
+			/>
+		</svg>
+	)
+}
+
 export function EmployeesIcon({ size = 20, ...props }: IconProps) {
 	return (
 		<svg
@@ -215,6 +310,44 @@ export function PersonIcon({ size = 20, ...props }: IconProps) {
 			/>
 			<path
 				d='M12 6C13.1046 6 14 5.10457 14 4C14 2.89543 13.1046 2 12 2C10.8954 2 10 2.89543 10 4C10 5.10457 10.8954 6 12 6Z'
+				fill='currentColor'
+			/>
+		</svg>
+	)
+}
+
+export function GridViewIcon({ size = 20, ...props }: IconProps) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox='0 0 24 24'
+			fill='none'
+			xmlns='http://www.w3.org/2000/svg'
+			aria-hidden
+			{...props}
+		>
+			<path
+				d='M9 3H5C3.9 3 3 3.9 3 5V9C3 10.1 3.9 11 5 11H9C10.1 11 11 10.1 11 9V5C11 3.9 10.1 3 9 3ZM9 9H5V5H9V9ZM19 3H15C13.9 3 13 3.9 13 5V9C13 10.1 13.9 11 15 11H19C20.1 11 21 10.1 21 9V5C21 3.9 20.1 3 19 3ZM19 9H15V5H19V9ZM9 13H5C3.9 13 3 13.9 3 15V19C3 20.1 3.9 21 5 21H9C10.1 21 11 20.1 11 19V15C11 13.9 10.1 13 9 13ZM9 19H5V15H9V19ZM19 13H15C13.9 13 13 13.9 13 15V19C13 20.1 13.9 21 15 21H19C20.1 21 21 20.1 21 19V15C21 13.9 20.1 13 19 13ZM19 19H15V15H19V19Z'
+				fill='currentColor'
+			/>
+		</svg>
+	)
+}
+
+export function ListViewIcon({ size = 20, ...props }: IconProps) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox='0 0 24 24'
+			fill='none'
+			xmlns='http://www.w3.org/2000/svg'
+			aria-hidden
+			{...props}
+		>
+			<path
+				d='M4 6C4 5.44772 4.44772 5 5 5H19C19.5523 5 20 5.44772 20 6C20 6.55228 19.5523 7 19 7H5C4.44772 7 4 6.55228 4 6ZM4 12C4 11.4477 4.44772 11 5 11H19C19.5523 11 20 11.4477 20 12C20 12.5523 19.5523 13 19 13H5C4.44772 13 4 12.5523 4 12ZM5 17C4.44772 17 4 17.4477 4 18C4 18.5523 4.44772 19 5 19H19C19.5523 19 20 18.5523 20 18C20 17.4477 19.5523 17 19 17H5Z'
 				fill='currentColor'
 			/>
 		</svg>

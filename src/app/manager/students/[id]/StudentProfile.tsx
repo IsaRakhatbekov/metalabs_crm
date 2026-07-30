@@ -4,10 +4,14 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
+import type { ScoreCounts } from '@/entities/homework'
+import type { AttendanceCounts } from '@/entities/lesson'
+import type { LeaveReasonFull } from '@/entities/leave-reason'
 import {
 	deleteStudentAction,
 	updateStudentAction,
+	type EnrollmentFormat,
 	type StudentFull,
 	type StudentStatus,
 } from '@/entities/student'
@@ -18,7 +22,10 @@ import { EmailIcon, PhoneIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
 import { Select } from '@/shared/ui/Select'
+import { Textarea } from '@/shared/ui/Textarea'
 import styles from './page.module.scss'
+
+const NEW_REASON = '__new__'
 
 const STATUS_OPTIONS = [
 	{ value: 'active', label: 'Активен' },
@@ -32,6 +39,16 @@ const statusLabel: Record<StudentStatus, string> = {
 	expelled: 'Отчислен',
 }
 
+const ENROLLMENT_FORMAT_OPTIONS = [
+	{ value: 'offline', label: 'Оффлайн' },
+	{ value: 'online', label: 'Онлайн' },
+] as const
+
+const enrollmentFormatLabel: Record<EnrollmentFormat, string> = {
+	offline: 'Оффлайн',
+	online: 'Онлайн',
+}
+
 type GroupOption = {
 	id: string
 	name: string
@@ -42,8 +59,14 @@ type StudentProfileProps = {
 	groups: GroupOption[]
 	courseProgress: number
 	attendancePercent: number
-	homeworkPercent: number
 	examPercent: number
+	/** Точные цифры для подписи под кольцами — если не переданы, кольцо покажет старую описательную подпись. */
+	attendanceCounts?: AttendanceCounts
+	examCounts?: ScoreCounts
+	/** Прошло уроков / запланировано — для кольца «Прогресс курса». */
+	courseProgressCounts?: { conducted: number; planned: number }
+	/** Сколько ДЗ реально сдал студент / сколько назначено — кольцо «Домашние задания» показывает сдачу, а не баллы. */
+	homeworkSubmittedCounts?: { submitted: number; total: number }
 	/** Базовый путь группы, напр. /manager/groups. null — только название. */
 	groupBasePath?: string | null
 	/** Куда вести после удаления */
@@ -52,6 +75,18 @@ type StudentProfileProps = {
 	readOnly?: boolean
 	/** Блок сразу после имени (напр. оплата у директора) */
 	afterHero?: ReactNode
+	/** Справочник причин ухода — для модалки удаления. Не нужен в readOnly-режиме. */
+	leaveReasons?: LeaveReasonFull[]
+}
+
+function formatRatioHint(
+	earned: number,
+	total: number,
+	unit: string,
+	fallback: string,
+): string {
+	if (total === 0) return fallback
+	return `${earned} из ${total} ${unit}`
 }
 
 function getInitials(fullName: string) {
@@ -105,17 +140,28 @@ export function StudentProfile({
 	groups,
 	courseProgress,
 	attendancePercent,
-	homeworkPercent,
 	examPercent,
+	attendanceCounts,
+	examCounts,
+	courseProgressCounts,
+	homeworkSubmittedCounts,
 	groupBasePath = '/manager/groups',
 	studentsListPath = '/manager/students',
 	readOnly = false,
 	afterHero,
+	leaveReasons = [],
 }: StudentProfileProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
 	const [isEditing, setIsEditing] = useState(false)
 	const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+	const [deleteReasonId, setDeleteReasonId] = useState('')
+	const [newReasonLabel, setNewReasonLabel] = useState('')
+	const [deleteComment, setDeleteComment] = useState('')
+	const [deleteError, setDeleteError] = useState('')
+	const isNewReason = deleteReasonId === NEW_REASON
+	const [flashNewReason, setFlashNewReason] = useState(false)
+	const newReasonRef = useRef<HTMLDivElement>(null)
 	const [fullName, setFullName] = useState(student.fullName)
 	const [phone, setPhone] = useState(student.phone)
 	const [gmail, setGmail] = useState(student.gmail)
@@ -123,6 +169,35 @@ export function StudentProfile({
 	const [parentPhone, setParentPhone] = useState(student.parentContacts.phone)
 	const [groupId, setGroupId] = useState(student.groupId)
 	const [status, setStatus] = useState<StudentStatus>(student.status)
+	const [enrollmentFormat, setEnrollmentFormat] = useState<EnrollmentFormat>(
+		student.enrollmentFormat,
+	)
+
+	const reasonOptions = useMemo(
+		() => [
+			...leaveReasons.map(reason => ({ value: reason.id, label: reason.label })),
+			{ value: NEW_REASON, label: 'Создать новую причину' },
+		],
+		[leaveReasons],
+	)
+
+	useEffect(() => {
+		if (!isNewReason) return
+
+		const frame = window.requestAnimationFrame(() => {
+			newReasonRef.current?.scrollIntoView({
+				behavior: 'smooth',
+				block: 'nearest',
+			})
+			newReasonRef.current?.querySelector('input')?.focus()
+		})
+		const timer = window.setTimeout(() => setFlashNewReason(false), 2000)
+
+		return () => {
+			window.cancelAnimationFrame(frame)
+			window.clearTimeout(timer)
+		}
+	}, [isNewReason])
 
 	const groupName =
 		groups.find(group => group.id === student.groupId)?.name ?? student.groupId
@@ -140,6 +215,7 @@ export function StudentProfile({
 		setParentPhone(student.parentContacts.phone)
 		setGroupId(student.groupId)
 		setStatus(student.status)
+		setEnrollmentFormat(student.enrollmentFormat)
 	}
 
 	const handleCancel = () => {
@@ -159,6 +235,7 @@ export function StudentProfile({
 				},
 				groupId,
 				status,
+				enrollmentFormat,
 			})
 
 			if (!updated) {
@@ -170,16 +247,45 @@ export function StudentProfile({
 		})
 	}
 
-	const handleDelete = () => {
-		startTransition(async () => {
-			const deleted = await deleteStudentAction(student.id)
+	const closeDeleteModal = () => {
+		setIsDeleteOpen(false)
+		setDeleteReasonId('')
+		setNewReasonLabel('')
+		setDeleteComment('')
+		setDeleteError('')
+	}
 
-			if (!deleted) {
+	const handleDelete = () => {
+		if (!deleteReasonId) {
+			setDeleteError('Выберите причину')
+			return
+		}
+		if (isNewReason && !newReasonLabel.trim()) {
+			setDeleteError('Укажите новую причину')
+			return
+		}
+
+		setDeleteError('')
+		startTransition(async () => {
+			const result = await deleteStudentAction(student.id, {
+				reasonId: deleteReasonId,
+				newReasonLabel: isNewReason ? newReasonLabel : undefined,
+				comment: deleteComment,
+			})
+
+			if (!result.ok) {
+				setDeleteError(result.error)
 				return
 			}
 
-			setIsDeleteOpen(false)
-			router.push(studentsListPath)
+			/*
+			 * Не задерживаем переход: эта страница вызвала действие сама на себе,
+			 * и как только студента больше нет — она тут же попытается уйти в notFound().
+			 * Подтверждение показываем уже на странице списка через query-параметр.
+			 */
+			router.push(
+				`${studentsListPath}?deletedStudent=${encodeURIComponent(student.fullName)}`,
+			)
 			router.refresh()
 		})
 	}
@@ -237,6 +343,15 @@ export function StudentProfile({
 								value={groupId}
 								options={groupOptions}
 								onChange={setGroupId}
+								disabled={isPending}
+							/>
+							<Select
+								label='Формат обучения'
+								value={enrollmentFormat}
+								options={[...ENROLLMENT_FORMAT_OPTIONS]}
+								onChange={value =>
+									setEnrollmentFormat(value as EnrollmentFormat)
+								}
 								disabled={isPending}
 							/>
 						</div>
@@ -345,6 +460,9 @@ export function StudentProfile({
 									<span className={styles.groupLink}>{groupName}</span>
 								)}
 							</Field>
+							<Field label='Формат обучения'>
+								{enrollmentFormatLabel[student.enrollmentFormat]}
+							</Field>
 						</div>
 					</article>
 
@@ -368,43 +486,120 @@ export function StudentProfile({
 							<RingStat
 								value={courseProgress}
 								label='Прогресс курса'
-								hint='по пройденным урокам'
+								hint={
+									courseProgressCounts
+										? formatRatioHint(
+												courseProgressCounts.conducted,
+												courseProgressCounts.planned,
+												'уроков',
+												'по пройденным урокам',
+											)
+										: 'по пройденным урокам'
+								}
 							/>
 							<RingStat
 								value={attendancePercent}
 								label='Посещаемость'
-								hint='по занятиям группы'
+								hint={
+									attendanceCounts
+										? formatRatioHint(
+												attendanceCounts.present,
+												attendanceCounts.total,
+												'уроков',
+												'по занятиям группы',
+											)
+										: 'по занятиям группы'
+								}
 							/>
 							<RingStat
-								value={homeworkPercent}
+								value={
+									homeworkSubmittedCounts && homeworkSubmittedCounts.total > 0
+										? Math.round(
+												(homeworkSubmittedCounts.submitted /
+													homeworkSubmittedCounts.total) *
+													100,
+											)
+										: 0
+								}
 								label='Домашние задания'
-								hint='средний балл по ДЗ'
+								hint={
+									homeworkSubmittedCounts && homeworkSubmittedCounts.total > 0
+										? `сдано ${homeworkSubmittedCounts.submitted} из ${homeworkSubmittedCounts.total}`
+										: 'сдано ДЗ'
+								}
 							/>
 							<RingStat
 								value={examPercent}
 								label='Экзамены'
-								hint='средний балл по экзаменам'
+								hint={
+									examCounts
+										? formatRatioHint(
+												examCounts.earned,
+												examCounts.max,
+												'баллов',
+												'средний балл по экзаменам',
+											)
+										: 'средний балл по экзаменам'
+								}
 							/>
 						</div>
 					</article>
 				</aside>
 			</div>
 
-			<Modal
-				open={isDeleteOpen}
-				onClose={() => setIsDeleteOpen(false)}
-				title='Удалить студента?'
-			>
+			<Modal open={isDeleteOpen} onClose={closeDeleteModal} title='Удалить студента?'>
 				<p className={styles.modalText}>
 					Вы точно хотите удалить студента «{student.fullName}»? Это действие
 					нельзя отменить.
 				</p>
-				<div className={styles.modalActions}>
-					<Button
-						variant='secondary'
-						onClick={() => setIsDeleteOpen(false)}
-						disabled={isPending}
+
+				<h3 className={styles.modalSubtitle}>
+					Укажите причину удаления студента
+				</h3>
+				<Select
+					options={reasonOptions}
+					value={deleteReasonId}
+					onChange={value => {
+						setDeleteReasonId(value)
+						if (value === NEW_REASON) {
+							setFlashNewReason(true)
+						} else {
+							setNewReasonLabel('')
+						}
+					}}
+					disabled={isPending}
+					placeholder='Выберите причину'
+				/>
+				{isNewReason ? (
+					<div
+						ref={newReasonRef}
+						className={[
+							styles.newReasonField,
+							flashNewReason ? styles.newReasonFlash : '',
+						]
+							.filter(Boolean)
+							.join(' ')}
 					>
+						<Input
+							label='Новая причина'
+							value={newReasonLabel}
+							onChange={event => setNewReasonLabel(event.target.value)}
+							disabled={isPending}
+						/>
+					</div>
+				) : null}
+				<Textarea
+					label='Комментарий (необязательно)'
+					value={deleteComment}
+					onChange={event => setDeleteComment(event.target.value)}
+					disabled={isPending}
+					rows={3}
+				/>
+
+				{deleteError ? <p className={styles.modalError}>{deleteError}</p> : null}
+
+				<div className={styles.modalActions}>
+					<Button variant='secondary' onClick={closeDeleteModal} disabled={isPending}>
 						Отмена
 					</Button>
 					<DeleteButton onClick={handleDelete} disabled={isPending}>
