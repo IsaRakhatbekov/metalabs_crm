@@ -15,11 +15,12 @@ import {
 	resolveEffectivePaymentAmount,
 	type PaymentFull,
 } from '@/entities/payment'
-import type { StudentFull } from '@/entities/student'
+import type { StudentFull, StudentStatus } from '@/entities/student'
 
 export type GroupStudentRow = {
 	studentId: string
 	fullName: string
+	status: StudentStatus
 	attendancePercent: number
 	homeworkPercent: number
 	examPercent: number
@@ -68,6 +69,7 @@ export function buildGroupStudentRows(
 			return {
 				studentId: student.id,
 				fullName: student.fullName,
+				status: student.status,
 				attendancePercent: scores.attendancePercent,
 				homeworkPercent: scores.homeworkPercent,
 				examPercent: scores.examPercent,

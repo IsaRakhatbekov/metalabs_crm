@@ -1,7 +1,4 @@
 import { groupsMock } from '@/entities/group'
-import { homeworksMock } from '@/entities/homework'
-import { lessonsMock } from '@/entities/lesson'
-import { paymentsMock } from '@/entities/payment'
 import type {
 	CreateStudentInput,
 	StudentFull,
@@ -16,11 +13,13 @@ import { studentsMock } from './mocks'
  *
  * Пути:
  *   GET    /students
- *   GET    /students?groupId=
+ *   GET    /students?groupId=&status=
  *   GET    /students/:id
  *   POST   /students
  *   PATCH  /students/:id
- *   DELETE /students/:id
+ *
+ * Удаления (DELETE) нет — отчисление студента это PATCH {status:'expelled'}
+ * (см. expelStudentAction), история (оплаты/ДЗ/посещаемость) не трогается.
  */
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL
@@ -64,10 +63,25 @@ function resolveStatusChangedAt(
 	return todayValue()
 }
 
-export async function getStudents(groupId?: string): Promise<StudentFull[]> {
+export type GetStudentsParams = {
+	groupId?: string
+	status?: StudentStatus
+}
+
+/** Второй способ вызова — просто groupId строкой, для обратной совместимости. */
+export async function getStudents(
+	params: GetStudentsParams | string = {},
+): Promise<StudentFull[]> {
+	const { groupId, status }: GetStudentsParams =
+		typeof params === 'string' ? { groupId: params } : params
+
 	if (API_BASE) {
-		const query = groupId ? `?groupId=${encodeURIComponent(groupId)}` : ''
-		const response = await fetch(`${API_BASE}/students${query}`, {
+		const search = new URLSearchParams()
+		if (groupId) search.set('groupId', groupId)
+		if (status) search.set('status', status)
+		const query = search.toString()
+
+		const response = await fetch(`${API_BASE}/students${query ? `?${query}` : ''}`, {
 			cache: 'no-store',
 		})
 
@@ -78,11 +92,11 @@ export async function getStudents(groupId?: string): Promise<StudentFull[]> {
 		return readJson(response)
 	}
 
-	if (!groupId) {
-		return studentsMock
-	}
-
-	return studentsMock.filter(student => student.groupId === groupId)
+	return studentsMock.filter(student => {
+		if (groupId && student.groupId !== groupId) return false
+		if (status && student.status !== status) return false
+		return true
+	})
 }
 
 export async function getStudentById(id: string): Promise<StudentFull | null> {
@@ -181,69 +195,16 @@ export async function updateStudent(
 }
 
 /**
- * Hard delete: помимо самой записи студента чистим все ссылки на его id
- * в других сущностях (группа, оплата, ДЗ, посещаемость) — иначе они остаются
- * висячими и в таблицах вида «Должники» вместо имени показывается голый id.
+ * Держим состав групп в моках согласованным при смене имени / группы / статуса —
+ * вызывается на каждый updateStudent(), поэтому отчисление (status: 'expelled')
+ * тоже освежает снимок в group.students без отдельного вызова.
  */
-export async function deleteStudent(id: string): Promise<boolean> {
-	if (API_BASE) {
-		const response = await fetch(`${API_BASE}/students/${id}`, {
-			method: 'DELETE',
-		})
-
-		if (response.status === 404) {
-			return false
-		}
-
-		if (!response.ok) {
-			throw new Error('Не удалось удалить студента')
-		}
-
-		return true
-	}
-
-	const index = studentsMock.findIndex(student => student.id === id)
-
-	if (index === -1) {
-		return false
-	}
-
-	const [removed] = studentsMock.splice(index, 1)
-
-	for (const group of groupsMock) {
-		group.students = group.students.filter(student => student.id !== id)
-	}
-
-	const paymentIndex = paymentsMock.findIndex(
-		payment => payment.studentId === id,
-	)
-	if (paymentIndex !== -1) {
-		paymentsMock.splice(paymentIndex, 1)
-	}
-
-	for (const homework of homeworksMock) {
-		homework.submissions = homework.submissions.filter(
-			submission => submission.studentId !== id,
-		)
-		if (homework.assignedStudentIds) {
-			homework.assignedStudentIds = homework.assignedStudentIds.filter(
-				studentId => studentId !== id,
-			)
-		}
-	}
-
-	for (const lesson of lessonsMock) {
-		lesson.attendance = lesson.attendance.filter(
-			record => record.studentId !== id,
-		)
-	}
-
-	return Boolean(removed)
-}
-
-/** Держим состав групп в моках согласованным при смене имени / группы. */
 function syncStudentInGroups(updated: StudentFull) {
-	const member = { id: updated.id, name: updated.fullName }
+	const member = {
+		id: updated.id,
+		name: updated.fullName,
+		status: updated.status,
+	}
 
 	for (const group of groupsMock) {
 		group.students = group.students.filter(student => student.id !== updated.id)

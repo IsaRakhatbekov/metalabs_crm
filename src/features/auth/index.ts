@@ -1,12 +1,12 @@
 /** Feature: auth — вход и регистрация студента. */
 
 export {
-	getCurrentUser,
 	loginAction,
 	logoutAction,
 	registerStudentAction,
 } from './api/authActions'
 export type { AuthActionResult } from './api/authActions'
+export { getCurrentUser } from './api/getCurrentUser'
 
 export { LoginForm } from './ui/LoginForm'
 export { LogoutButton } from './ui/LogoutButton'

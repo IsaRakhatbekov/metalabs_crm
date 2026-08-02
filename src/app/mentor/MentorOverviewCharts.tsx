@@ -4,6 +4,7 @@
 
 import { Chart } from '@/shared/ui/Chart'
 import { AttentionOverview, type AttentionItem } from '@/entities/student'
+import { AttentionIcon } from '@/shared/ui/icons'
 import type { EChartsOption } from 'echarts'
 import styles from './page.module.scss'
 
@@ -321,7 +322,10 @@ export function MentorOverviewCharts({
 		<div className={styles.chartsStack}>
 			<article className={styles.card}>
 				<div className={styles.cardHead}>
-					<p className={styles.cardLabel}>Нужно внимание</p>
+					<p className={`${styles.cardLabel} ${styles.cardLabelIcon}`}>
+						<AttentionIcon size={14} />
+						Нужно внимание
+					</p>
 				</div>
 				<AttentionOverview
 					items={attentionOverview}

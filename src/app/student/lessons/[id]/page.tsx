@@ -7,6 +7,7 @@ import {
 	type LessonMaterial,
 } from '@/entities/lesson'
 import { BackLink } from '@/shared/ui/BackLink'
+import { DeadlineIcon } from '@/shared/ui/icons'
 import { LessonHomeworkForm } from './LessonHomeworkForm'
 import styles from './page.module.scss'
 
@@ -81,11 +82,17 @@ export default async function StudentLessonDetailsPage({
 				<h1 className={styles.title}>{lesson.topic}</h1>
 				{dueAt ? (
 					<p className={styles.deadline}>
-						<span className={styles.deadlineLabel}>Дедлайн до</span>
+						<span className={styles.deadlineLabel}>
+							<DeadlineIcon size={13} />
+							Дедлайн до
+						</span>
 						<span className={styles.deadlineValue}>{formatRuDate(dueAt)}</span>
 					</p>
 				) : (
-					<p className={styles.deadlineMuted}>Дедлайн не назначен</p>
+					<p className={styles.deadlineMuted}>
+						<DeadlineIcon size={14} />
+						Дедлайн не назначен
+					</p>
 				)}
 			</header>
 

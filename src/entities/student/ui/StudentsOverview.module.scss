@@ -182,3 +182,52 @@
 	font-size: 15px;
 	color: var(--color-text-secondary);
 }
+
+.deferredList {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.deferredItem {
+	padding: 10px 14px;
+	border-radius: var(--radius-lg);
+	border: 1px solid var(--color-border);
+	background: var(--color-surface-muted);
+}
+
+.deferredLink {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	text-decoration: none;
+	color: inherit;
+}
+
+.deferredName {
+	font-weight: 600;
+	color: var(--color-text);
+}
+
+.deferredBadge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0 10px;
+	min-height: 26px;
+	border-radius: var(--radius-pill);
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
+	font-size: 13px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.deferredNote {
+	margin: 6px 0 0;
+	font-size: 13px;
+	color: var(--color-text-secondary);
+}

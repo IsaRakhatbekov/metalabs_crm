@@ -27,6 +27,9 @@ export function EmployeesDirectoryTable({
 	}
 
 	const showActions = Boolean(onEdit || onDismiss)
+	const showGroupsColumn = rows.some(
+		row => row.role === 'mentor' || row.role === 'support',
+	)
 
 	return (
 		<div className={styles.tableFrame}>
@@ -37,7 +40,7 @@ export function EmployeesDirectoryTable({
 						<th scope='col'>Имя</th>
 						<th scope='col'>Телефон</th>
 						<th scope='col'>Должность</th>
-						<th scope='col'>Группы</th>
+						{showGroupsColumn ? <th scope='col'>Группы</th> : null}
 						<th scope='col'>Оклад</th>
 						{showActions ? (
 							<th scope='col' className={styles.actionsHead}>
@@ -64,11 +67,13 @@ export function EmployeesDirectoryTable({
 							</td>
 							<td className={styles.phone}>{row.phone}</td>
 							<td>{row.roleLabel}</td>
-							<td className={styles.groups}>
-								{row.groupNames.length > 0
-									? row.groupNames.join(', ')
-									: '—'}
-							</td>
+							{showGroupsColumn ? (
+								<td className={styles.groups}>
+									{row.groupNames.length > 0
+										? row.groupNames.join(', ')
+										: '—'}
+								</td>
+							) : null}
 							<td className={styles.salary}>
 								{formatEmployeeSalary(row.salary)}
 							</td>

@@ -4,6 +4,7 @@ import { getGroups } from '@/entities/group'
 import {
 	AttendanceHub,
 	buildTodayAttendanceQueue,
+	calcGroupAttendanceStats,
 	getLessons,
 } from '@/entities/lesson'
 
@@ -20,18 +21,25 @@ function todayValue(): string {
 
 export default async function SupportAttendancePage() {
 	const today = todayValue()
-	const [myGroups, lessonsToday] = await Promise.all([
+	const [myGroups, lessons] = await Promise.all([
 		getGroups({ supportId: CURRENT_SUPPORT_ID }),
-		getLessons({ date: today }),
+		getLessons(),
 	])
 
-	const todayItems = buildTodayAttendanceQueue(myGroups, lessonsToday)
+	const lessonsToday = lessons.filter(lesson => lesson.date === today)
+	const activeRosterGroups = myGroups.map(group => ({
+		...group,
+		students: group.students.filter(student => student.status === 'active'),
+	}))
+	const todayItems = buildTodayAttendanceQueue(activeRosterGroups, lessonsToday)
+	const groupStats = calcGroupAttendanceStats(lessons)
 
 	return (
 		<AttendanceHub
 			basePath='/support/attendance'
 			todayItems={todayItems}
 			groups={myGroups}
+			groupStats={groupStats}
 		/>
 	)
 }

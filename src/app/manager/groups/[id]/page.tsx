@@ -5,6 +5,7 @@ import { getClassrooms } from '@/entities/classroom'
 import {
 	buildEmployeeSelectOptions,
 	getEmployees,
+	isRestrictedManagerAccess,
 	type EmployeeSelectOption,
 } from '@/entities/employee'
 import {
@@ -21,6 +22,7 @@ import {
 } from '@/entities/lesson'
 import { getPayments } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { GroupDetailsClient } from './GroupDetailsClient'
 
 type ManagerGroupDetailsPageProps = {
@@ -47,7 +49,7 @@ export default async function ManagerGroupDetailsPage({
 		notFound()
 	}
 
-	const [students, lessons, homeworks, employees, classrooms, allGroups, payments] =
+	const [students, lessons, homeworks, employees, classrooms, allGroups, payments, reviewer] =
 		await Promise.all([
 			getStudents(group.id),
 			getLessonsByGroupId(group.id),
@@ -56,7 +58,12 @@ export default async function ManagerGroupDetailsPage({
 			getClassrooms(),
 			getGroups(),
 			getPayments(),
+			getCurrentUser(),
 		])
+
+	const canDelete =
+		reviewer?.role === 'director' ||
+		(reviewer?.role === 'manager' && !(await isRestrictedManagerAccess(reviewer)))
 
 	const courseProgress = calcGroupCourseProgress(
 		group.plannedLessonsCount,
@@ -92,6 +99,7 @@ export default async function ManagerGroupDetailsPage({
 			mentorOptions={mentorOptions}
 			supportOptions={supportOptions}
 			classrooms={classrooms}
+			canDelete={canDelete}
 		/>
 	)
 }

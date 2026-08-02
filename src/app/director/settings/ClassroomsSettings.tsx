@@ -10,6 +10,7 @@ import {
 } from '@/entities/classroom'
 import { Button } from '@/shared/ui/Button'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
+import { PlusIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import styles from './page.module.scss'
 
@@ -87,6 +88,7 @@ export function ClassroomsSettings({ initialItems }: ClassroomsSettingsProps) {
 				<div className={styles.createAction}>
 					<Button onClick={handleCreate} disabled={isPending}>
 						Создать аудиторию
+						<PlusIcon size={16} />
 					</Button>
 				</div>
 			</div>

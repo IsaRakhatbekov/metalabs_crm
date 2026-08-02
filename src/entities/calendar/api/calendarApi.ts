@@ -7,7 +7,12 @@ import { getClassrooms } from '@/entities/classroom'
 import { getGroups } from '@/entities/group'
 import { getLessons } from '@/entities/lesson'
 import { buildCalendar } from '../model/buildCalendar'
-import type { CalendarModel, CalendarPaymentItem, CalendarViewMode } from '../model/types'
+import type {
+	CalendarAdvanceItem,
+	CalendarModel,
+	CalendarPaymentItem,
+	CalendarViewMode,
+} from '../model/types'
 
 export type GetCalendarParams = {
 	mode: CalendarViewMode
@@ -19,6 +24,8 @@ export type GetCalendarParams = {
 	groupIds?: string[]
 	/** Срез оплат роли (директор/менеджер — все; студент на /payment — свои). */
 	payments?: CalendarPaymentItem[]
+	/** Авансы сотрудников — только для директора. */
+	advances?: CalendarAdvanceItem[]
 }
 
 export async function getCalendar(
@@ -46,5 +53,6 @@ export async function getCalendar(
 		groups: filteredGroups,
 		classrooms,
 		payments: params.payments ?? [],
+		advances: params.advances ?? [],
 	})
 }

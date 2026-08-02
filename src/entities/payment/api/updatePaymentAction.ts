@@ -1,15 +1,32 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { isRestrictedManagerAccess } from '@/entities/employee'
+import { getCurrentUser } from '@/features/auth'
 import { getPaymentById, updatePayment } from './paymentApi'
 import type { UpdatePaymentInput } from '../model/types'
 
-/** Server Action: правка суммы / дня оплаты. */
+/**
+ * Server Action: правка суммы / дня / скидки / отсрочки оплаты.
+ * Директор — всегда; менеджер — только не «ограниченный» (см. EmployeeAccessLevel):
+ * это правка финансовых условий, не просто фиксация факта оплаты.
+ */
 export async function updatePaymentAction(
 	id: string,
 	input: UpdatePaymentInput,
 ) {
 	try {
+		const reviewer = await getCurrentUser()
+		if (
+			!reviewer ||
+			(reviewer.role !== 'director' && reviewer.role !== 'manager')
+		) {
+			return null
+		}
+		if (reviewer.role === 'manager' && (await isRestrictedManagerAccess(reviewer))) {
+			return null
+		}
+
 		const previous = await getPaymentById(id)
 		if (!previous) {
 			return null

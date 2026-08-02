@@ -2,6 +2,7 @@
 
 import type { GroupFull } from '@/entities/group'
 import type {
+	EmployeeAccessLevel,
 	EmployeeFilterSection,
 	EmployeeFull,
 	EmployeeRole,
@@ -33,6 +34,7 @@ export type EmployeeDirectoryRow = {
 	/** null — оклад ещё не задан */
 	salary: number | null
 	filterSection: EmployeeFilterSection
+	accessLevel: EmployeeAccessLevel
 }
 
 export function buildEmployeeDirectoryRows(
@@ -65,6 +67,7 @@ export function buildEmployeeDirectoryRows(
 			groupNames: groupsByEmployeeId.get(employee.id) ?? [],
 			salary: employee.salary,
 			filterSection: employee.filterSection,
+			accessLevel: employee.accessLevel,
 		}))
 		.sort((a, b) => {
 			const byRole = roleSortIndex(a.role) - roleSortIndex(b.role)
@@ -75,7 +78,7 @@ export function buildEmployeeDirectoryRows(
 
 export function filterEmployeeDirectoryBySection(
 	rows: EmployeeDirectoryRow[],
-	section: Exclude<EmployeeFilterSection, 'all'>,
+	section: string,
 ): EmployeeDirectoryRow[] {
 	return rows.filter(row => row.filterSection === section)
 }

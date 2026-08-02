@@ -10,6 +10,7 @@ export const employeesMock: EmployeeFull[] = [
 		role: 'mentor',
 		positionId: 'pos-mentor',
 		status: 'active',
+		accessLevel: 'full',
 		salary: 55000,
 		salaryHistory: [
 			{ id: 'sal-m1-1', amount: 50000, changedAt: '2026-01-15' },
@@ -27,6 +28,7 @@ export const employeesMock: EmployeeFull[] = [
 		role: 'mentor',
 		positionId: 'pos-mentor',
 		status: 'active',
+		accessLevel: 'full',
 		salary: 52000,
 		salaryHistory: [
 			{ id: 'sal-m2-1', amount: 52000, changedAt: '2026-02-01' },
@@ -43,6 +45,7 @@ export const employeesMock: EmployeeFull[] = [
 		role: 'mentor',
 		positionId: 'pos-mentor',
 		status: 'active',
+		accessLevel: 'full',
 		salary: 50000,
 		salaryHistory: [
 			{ id: 'sal-m3-1', amount: 50000, changedAt: '2025-09-01' },
@@ -59,6 +62,7 @@ export const employeesMock: EmployeeFull[] = [
 		role: 'support',
 		positionId: 'pos-support',
 		status: 'active',
+		accessLevel: 'full',
 		salary: 35000,
 		salaryHistory: [
 			{ id: 'sal-s1-1', amount: 35000, changedAt: '2026-01-10' },
@@ -75,6 +79,7 @@ export const employeesMock: EmployeeFull[] = [
 		role: 'support',
 		positionId: 'pos-support',
 		status: 'active',
+		accessLevel: 'full',
 		salary: 32000,
 		salaryHistory: [
 			{ id: 'sal-s2-1', amount: 32000, changedAt: '2026-03-01' },
@@ -91,6 +96,7 @@ export const employeesMock: EmployeeFull[] = [
 		role: 'manager',
 		positionId: 'pos-manager',
 		status: 'active',
+		accessLevel: 'full',
 		salary: 60000,
 		salaryHistory: [
 			{ id: 'sal-mgr1-1', amount: 55000, changedAt: '2026-01-01' },
@@ -157,6 +163,7 @@ export const employeesMock: EmployeeFull[] = [
 		role: 'support',
 		positionId: 'pos-videographer',
 		status: 'active',
+		accessLevel: 'full',
 		salary: 40000,
 		salaryHistory: [
 			{ id: 'sal-o1-1', amount: 35000, changedAt: '2026-02-01' },

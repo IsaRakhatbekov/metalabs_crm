@@ -26,6 +26,8 @@ export type StudentFull = {
 	 * Пока status === 'active' — null.
 	 */
 	statusChangedAt: string | null
+	/** Дата рождения YYYY-MM-DD; null — не указана. Для карточки дней рождения у ментора/саппорта. */
+	birthDate: string | null
 }
 
 /**

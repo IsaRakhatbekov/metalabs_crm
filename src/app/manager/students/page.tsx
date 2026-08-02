@@ -4,6 +4,9 @@ import { getGroups } from '@/entities/group'
 import { getPayments } from '@/entities/payment'
 import { getStudents, StudentsOverview } from '@/entities/student'
 
+/** Пока нет auth — фиксируем от имени менеджера-мока. */
+const MANAGER_RECORDED_BY = 'user-mgr1'
+
 function todayValue(): string {
 	const now = new Date()
 	const y = now.getFullYear()
@@ -13,13 +16,13 @@ function todayValue(): string {
 }
 
 type ManagerStudentsPageProps = {
-	searchParams: Promise<{ deletedStudent?: string }>
+	searchParams: Promise<{ expelledStudent?: string }>
 }
 
 export default async function ManagerStudentsPage({
 	searchParams,
 }: ManagerStudentsPageProps) {
-	const { deletedStudent } = await searchParams
+	const { expelledStudent } = await searchParams
 	const today = todayValue()
 
 	const [students, groups, payments] = await Promise.all([
@@ -35,7 +38,8 @@ export default async function ManagerStudentsPage({
 			payments={payments}
 			today={today}
 			studentProfileBasePath='/manager/students'
-			deletedStudentName={deletedStudent}
+			expelledStudentName={expelledStudent}
+			recordedBy={MANAGER_RECORDED_BY}
 		/>
 	)
 }

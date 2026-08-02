@@ -10,10 +10,12 @@ import {
 	getWeekRange,
 	getYearRange,
 	parseCalendarScopeIds,
+	type CalendarAdvanceItem,
 	type CalendarPaymentItem,
 	type CalendarViewMode,
 } from '@/entities/calendar'
 import { getClassrooms } from '@/entities/classroom'
+import { getEmployees } from '@/entities/employee'
 import { getGroups } from '@/entities/group'
 import { getPayments, resolveEffectivePaymentAmount } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
@@ -35,6 +37,7 @@ type DirectorCalendarPageProps = {
 type CalendarLayers = {
 	lessons: boolean
 	payments: boolean
+	advances: boolean
 	param: string
 }
 
@@ -76,10 +79,10 @@ function resolveDateParts(params: {
 	return { year, month, date }
 }
 
-/** По умолчанию только уроки; оплаты включаются чекбоксом. */
+/** По умолчанию только уроки; оплаты и авансы включаются чекбоксами. */
 function resolveLayers(layersParam?: string): CalendarLayers {
 	if (!layersParam?.trim()) {
-		return { lessons: true, payments: false, param: 'lessons' }
+		return { lessons: true, payments: false, advances: false, param: 'lessons' }
 	}
 
 	const parts = new Set(
@@ -91,16 +94,28 @@ function resolveLayers(layersParam?: string): CalendarLayers {
 
 	const lessons = parts.has('lessons')
 	const payments = parts.has('payments')
+	const advances = parts.has('advances')
 
 	if (!lessons && !payments) {
-		return { lessons: true, payments: false, param: 'lessons' }
+		return {
+			lessons: true,
+			payments: false,
+			advances,
+			param: ['lessons', advances ? 'advances' : null]
+				.filter(Boolean)
+				.join(','),
+		}
 	}
 
-	const param = [lessons ? 'lessons' : null, payments ? 'payments' : null]
+	const param = [
+		lessons ? 'lessons' : null,
+		payments ? 'payments' : null,
+		advances ? 'advances' : null,
+	]
 		.filter(Boolean)
 		.join(',')
 
-	return { lessons, payments, param }
+	return { lessons, payments, advances, param }
 }
 
 export default async function DirectorCalendarPage({
@@ -120,11 +135,12 @@ export default async function DirectorCalendarPage({
 				? getWeekRange(date)
 				: getMonthRange(year, month)
 
-	const [payments, students, groups, classrooms] = await Promise.all([
+	const [payments, students, groups, classrooms, employees] = await Promise.all([
 		getPayments(),
 		getStudents(),
 		getGroups(),
 		getClassrooms(),
+		getEmployees({ status: 'active' }),
 	])
 	const studentsById = new Map(students.map(student => [student.id, student]))
 	const groupsById = new Map(groups.map(group => [group.id, group.name]))
@@ -155,10 +171,21 @@ export default async function DirectorCalendarPage({
 		}
 	})
 
+	const calendarAdvances: CalendarAdvanceItem[] = employees.flatMap(employee =>
+		employee.advances.map(advance => ({
+			employeeId: employee.id,
+			employeeName: employee.fullName,
+			issuedAt: advance.issuedAt,
+			amount: advance.amount,
+			note: advance.note,
+		})),
+	)
+
 	const calendarRaw = await getCalendar({
 		mode,
 		range,
 		payments: calendarPayments,
+		advances: calendarAdvances,
 	})
 
 	const calendar = filterCalendarByScope(calendarRaw, {
@@ -193,9 +220,11 @@ export default async function DirectorCalendarPage({
 				basePath='/director/calendar'
 				showLessons={layers.lessons}
 				showPayments={layers.payments}
+				showAdvances={layers.advances}
 				showLegend={false}
 				queryExtras={queryExtras}
 				studentProfileBasePath='/director/students'
+				employeeProfileBasePath='/director/employees'
 				toolbarEnd={
 					<Suspense fallback={null}>
 						<CalendarScopeFilters

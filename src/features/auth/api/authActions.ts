@@ -7,26 +7,14 @@ import { ensurePaymentFromGroup } from '@/entities/payment'
 import { createStudent, type EnrollmentFormat } from '@/entities/student'
 import {
 	createAuthUser,
-	getUserById,
 	getUserByLogin,
 	homePathForRole,
-	type AuthUser,
 } from '@/entities/user'
-import { clearSession, getSession, setSession } from '@/shared/lib/session'
+import { clearSession, setSession } from '@/shared/lib/session'
 
 export type AuthActionResult =
 	| { ok: true; redirectTo: string }
 	| { ok: false; error: string }
-
-export async function getCurrentUser(): Promise<AuthUser | null> {
-	const session = await getSession()
-	if (!session) return null
-
-	const user = await getUserById(session.userId)
-	if (!user || user.status !== 'active') return null
-
-	return user
-}
 
 export async function loginAction(
 	login: string,
@@ -101,6 +89,7 @@ export async function registerStudentAction(input: {
 			groupId: group.id,
 			status: 'active',
 			enrollmentFormat: input.enrollmentFormat,
+			birthDate: null,
 		})
 
 		await ensurePaymentFromGroup(student.id, group.id)

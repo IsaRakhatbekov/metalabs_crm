@@ -31,8 +31,8 @@
 	min-width: 220px;
 	padding: 22px 28px;
 	border-radius: var(--radius-lg);
-	border: 1px solid #abefc6;
-	background: #ecfdf3;
+	border: 1px solid var(--status-success-text);
+	background: var(--status-success-bg);
 	box-shadow: var(--shadow-md);
 	text-align: center;
 }
@@ -45,7 +45,7 @@
 	height: 40px;
 	margin-bottom: 4px;
 	border-radius: 50%;
-	background: #12b76a;
+	background: var(--color-success);
 	color: #fff;
 	font-size: 20px;
 	font-weight: 700;
@@ -56,14 +56,14 @@
 	margin: 0;
 	font-size: 18px;
 	font-weight: 700;
-	color: #067647;
+	color: var(--status-success-text);
 }
 
 .successText {
 	margin: 0;
 	font-size: 15px;
 	font-weight: 500;
-	color: #027a48;
+	color: var(--status-success-text);
 }
 
 .head {
@@ -86,6 +86,40 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
+}
+
+.modalStudent {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 14px 16px;
+	margin-bottom: 16px;
+	border-radius: 12px;
+	background: var(--color-surface-muted);
+	border: 1px solid var(--color-border);
+}
+
+.modalStudentName {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--color-text);
+}
+
+.modalStudentMeta {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.35;
+	color: var(--color-text-secondary);
+}
+
+.dayHint {
+	margin: 4px 0 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
 }
 
 .form {
@@ -147,17 +181,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-}
-
-.durationGrid {
-	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
-	gap: 6px;
-	padding: 10px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius-md);
-	background: var(--color-surface);
-	box-shadow: var(--shadow-sm);
 }
 
 .groupPriceNote {
@@ -248,7 +271,7 @@
 	margin: 0;
 	font-size: 14px;
 	font-weight: 600;
-	color: #b42318;
+	color: var(--status-danger-text);
 }
 
 .modalActions {
@@ -353,13 +376,13 @@
 }
 
 .planBadgeIndividual {
-	background: #eef2ff;
-	color: #3730a3;
+	background: var(--status-purple-bg);
+	color: var(--status-purple-text);
 }
 
 .planBadgeTemp {
-	background: #fff7ed;
-	color: #9a3412;
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
 }
 
 .afterTempNote {
@@ -370,18 +393,18 @@
 }
 
 .status_paid {
-	background: #e8f8ef;
-	color: #067647;
+	background: var(--status-success-bg);
+	color: var(--status-success-text);
 }
 
 .status_due {
-	background: #fff7ed;
-	color: #9a3412;
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
 }
 
 .status_overdue {
-	background: #fde8e8;
-	color: #b42318;
+	background: var(--status-danger-bg);
+	color: var(--status-danger-text);
 }
 
 .timeline {
@@ -421,6 +444,20 @@
 	@media (max-width: 720px) {
 		grid-template-columns: 24px minmax(0, 1fr);
 		gap: 10px 14px;
+	}
+}
+
+.noteMark {
+	flex-shrink: 0;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--color-primary);
+	cursor: help;
+
+	@media (max-width: 720px) {
+		grid-column: 2;
+		justify-self: start;
 	}
 }
 
@@ -521,6 +558,13 @@
 	letter-spacing: -0.02em;
 	color: var(--color-text);
 	word-break: break-word;
+}
+
+.amountHint {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--status-warning-text);
+	white-space: nowrap;
 }
 
 .empty {

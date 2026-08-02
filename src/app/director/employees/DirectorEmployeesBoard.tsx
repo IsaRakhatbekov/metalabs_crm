@@ -7,20 +7,24 @@ import {
 	EmployeesTable,
 	filterEmployeeDirectoryBySection,
 	filterEmployeeDirectoryRows,
+	type EmployeeAccessLevel,
 	type EmployeeDirectoryRow,
 	type EmployeeFilterSection,
 	type EmployeePair,
 } from '@/entities/employee'
+import type { EmployeeSectionFull } from '@/entities/employee-section'
 import type { LeaveReasonFull } from '@/entities/leave-reason'
 import type { PositionFull } from '@/entities/position'
 import { Button } from '@/shared/ui/Button'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
+import { PlusIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
 import { SearchField } from '@/shared/ui/SearchField'
 import { Select } from '@/shared/ui/Select'
 import { Textarea } from '@/shared/ui/Textarea'
 import { createEmployeeAction } from './createEmployeeAction'
+import { createEmployeeSectionAction } from './createEmployeeSectionAction'
 import { dismissEmployeeAction } from './dismissEmployeeAction'
 import { updateEmployeeAction } from './updateEmployeeAction'
 import formStyles from './CreateEmployeePanel.module.scss'
@@ -28,22 +32,7 @@ import styles from './page.module.scss'
 
 const NEW_POSITION = '__new__'
 const NEW_REASON = '__new__'
-
-const SECTION_OPTIONS = [
-	{ value: 'all', label: 'Все' },
-	{ value: 'mentor-support', label: 'Ментор / саппорт' },
-	{ value: 'managers', label: 'Менеджеры' },
-	{ value: 'other', label: 'Разные' },
-]
-
-const FILTERS = [
-	{ key: 'all', label: 'Все' },
-	{ key: 'mentor-support', label: 'Ментор / саппорт' },
-	{ key: 'managers', label: 'Менеджеры' },
-	{ key: 'other', label: 'Разные' },
-] as const
-
-type FilterKey = (typeof FILTERS)[number]['key']
+const NEW_SECTION = '__new__'
 
 const emptyForm = {
 	fullName: '',
@@ -54,13 +43,21 @@ const emptyForm = {
 	password: '111111',
 	salary: '',
 	filterSection: 'all',
+	newSectionName: '',
+	accessLevel: 'full' as EmployeeAccessLevel,
 }
+
+const ACCESS_LEVEL_OPTIONS = [
+	{ value: 'full', label: 'Полный' },
+	{ value: 'restricted', label: 'Ограниченный (без удаления и финансов)' },
+]
 
 type DirectorEmployeesBoardProps = {
 	directoryRows: EmployeeDirectoryRow[]
 	pairs: EmployeePair[]
 	positions: PositionFull[]
 	leaveReasons: LeaveReasonFull[]
+	employeeSections: EmployeeSectionFull[]
 	groupBasePath: string
 }
 
@@ -88,10 +85,11 @@ export function DirectorEmployeesBoard({
 	pairs,
 	positions,
 	leaveReasons,
+	employeeSections,
 	groupBasePath,
 }: DirectorEmployeesBoardProps) {
 	const router = useRouter()
-	const [filter, setFilter] = useState<FilterKey>('all')
+	const [filter, setFilter] = useState<string>('all')
 	const [open, setOpen] = useState(false)
 	const [editingId, setEditingId] = useState<string | null>(null)
 	const [query, setQuery] = useState('')
@@ -108,6 +106,9 @@ export function DirectorEmployeesBoard({
 	const newDismissReasonRef = useRef<HTMLDivElement>(null)
 	const [showSuccess, setShowSuccess] = useState(false)
 	const [successText, setSuccessText] = useState('Сотрудник создан')
+	const [sectionModalOpen, setSectionModalOpen] = useState(false)
+	const [newSectionOnlyName, setNewSectionOnlyName] = useState('')
+	const [sectionModalError, setSectionModalError] = useState('')
 
 	const isEditing = Boolean(editingId)
 
@@ -193,34 +194,65 @@ export function DirectorEmployeesBoard({
 		[positions, form.positionId],
 	)
 
+	const sectionOptions = useMemo(
+		() => [
+			{ value: 'all', label: 'Все' },
+			...employeeSections.map(section => ({
+				value: section.id,
+				label: section.name,
+			})),
+			{ value: NEW_SECTION, label: 'Создать новый раздел' },
+		],
+		[employeeSections],
+	)
+
+	const filterTabs = useMemo(
+		() => [
+			{ key: 'all', label: 'Все' },
+			...employeeSections.map(section => ({
+				key: section.id,
+				label: section.name,
+			})),
+		],
+		[employeeSections],
+	)
+
+	const isNewSection = form.filterSection === NEW_SECTION
+	const newSectionRef = useRef<HTMLDivElement>(null)
+
+	useEffect(() => {
+		if (!isNewSection) return
+
+		const frame = window.requestAnimationFrame(() => {
+			newSectionRef.current?.scrollIntoView({
+				behavior: 'smooth',
+				block: 'nearest',
+			})
+			const input = newSectionRef.current?.querySelector('input')
+			input?.focus()
+		})
+
+		return () => {
+			window.cancelAnimationFrame(frame)
+		}
+	}, [isNewSection])
+
 	const needsCredentials =
 		!isNewPosition &&
 		(selectedPosition?.systemRole === 'mentor' ||
 			selectedPosition?.systemRole === 'support' ||
 			selectedPosition?.systemRole === 'manager')
 
-	const filteredDirectory = useMemo(
-		() => filterEmployeeDirectoryRows(directoryRows, query),
-		[directoryRows, query],
-	)
+	const showAccessLevel =
+		!isNewPosition && selectedPosition?.systemRole === 'manager'
 
-	const filteredManagers = useMemo(
-		() =>
-			filterEmployeeDirectoryRows(
-				filterEmployeeDirectoryBySection(directoryRows, 'managers'),
-				query,
-			),
-		[directoryRows, query],
-	)
-
-	const filteredOther = useMemo(
-		() =>
-			filterEmployeeDirectoryRows(
-				filterEmployeeDirectoryBySection(directoryRows, 'other'),
-				query,
-			),
-		[directoryRows, query],
-	)
+	const filteredBySection = useMemo(() => {
+		const rows =
+			filter === 'all'
+				? directoryRows
+				: filterEmployeeDirectoryBySection(directoryRows, filter)
+		return filterEmployeeDirectoryRows(rows, query)
+	}, [directoryRows, query, filter])
 
 	const filteredPairs = useMemo(() => filterPairs(pairs, query), [pairs, query])
 
@@ -257,6 +289,8 @@ export function DirectorEmployeesBoard({
 			password: '',
 			salary: row.salary != null ? String(row.salary) : '',
 			filterSection: row.filterSection,
+			newSectionName: '',
+			accessLevel: row.accessLevel,
 		})
 		setError('')
 		setShowSuccess(false)
@@ -275,6 +309,8 @@ export function DirectorEmployeesBoard({
 				password: needsCredentials ? form.password : '',
 				salary: form.salary,
 				filterSection: form.filterSection as EmployeeFilterSection,
+				newSectionName: isNewSection ? form.newSectionName : undefined,
+				accessLevel: showAccessLevel ? form.accessLevel : undefined,
 			}
 
 			const result = editingId
@@ -349,6 +385,42 @@ export function DirectorEmployeesBoard({
 		})
 	}
 
+	const handleSectionModalOpen = () => {
+		setNewSectionOnlyName('')
+		setSectionModalError('')
+		setSectionModalOpen(true)
+	}
+
+	const handleSectionModalClose = () => {
+		if (isPending) return
+		setSectionModalOpen(false)
+		setNewSectionOnlyName('')
+		setSectionModalError('')
+	}
+
+	const handleSectionCreate = () => {
+		if (!newSectionOnlyName.trim()) {
+			setSectionModalError('Укажите название раздела')
+			return
+		}
+
+		setSectionModalError('')
+		startTransition(async () => {
+			const result = await createEmployeeSectionAction({
+				name: newSectionOnlyName,
+			})
+			if (!result.ok) {
+				setSectionModalError(result.error)
+				return
+			}
+			setSectionModalOpen(false)
+			setNewSectionOnlyName('')
+			setSuccessText('Раздел создан')
+			setShowSuccess(true)
+			router.refresh()
+		})
+	}
+
 	return (
 		<>
 			<header className={styles.header}>
@@ -369,6 +441,7 @@ export function DirectorEmployeesBoard({
 					disabled={isPending}
 				>
 					Создать сотрудника
+					<PlusIcon size={16} />
 				</Button>
 			</header>
 
@@ -453,16 +526,55 @@ export function DirectorEmployeesBoard({
 								/>
 							</div>
 						) : null}
+						{showAccessLevel ? (
+							<Select
+								label='Уровень доступа'
+								name='accessLevel'
+								value={form.accessLevel}
+								onChange={value =>
+									setForm(current => ({
+										...current,
+										accessLevel: value as EmployeeAccessLevel,
+									}))
+								}
+								options={ACCESS_LEVEL_OPTIONS}
+								disabled={isPending}
+							/>
+						) : null}
 						<Select
 							label='Раздел'
 							name='filterSection'
 							value={form.filterSection}
 							onChange={value =>
-								setForm(current => ({ ...current, filterSection: value }))
+								setForm(current => ({
+									...current,
+									filterSection: value,
+									newSectionName:
+										value === NEW_SECTION ? current.newSectionName : '',
+								}))
 							}
-							options={SECTION_OPTIONS}
+							options={sectionOptions}
 							disabled={isPending}
 						/>
+						{isNewSection ? (
+							<div
+								ref={newSectionRef}
+								className={`${formStyles.newPositionField} ${formStyles.newPositionFlash}`}
+							>
+								<Input
+									label='Новый раздел'
+									name='newSectionName'
+									value={form.newSectionName}
+									onChange={event =>
+										setForm(current => ({
+											...current,
+											newSectionName: event.target.value,
+										}))
+									}
+									disabled={isPending}
+								/>
+							</div>
+						) : null}
 						{needsCredentials ? (
 							<>
 								<Input
@@ -531,7 +643,7 @@ export function DirectorEmployeesBoard({
 			) : null}
 
 			<div className={styles.filters} role='tablist' aria-label='Тип сотрудников'>
-				{FILTERS.map(item => (
+				{filterTabs.map(item => (
 					<button
 						key={item.key}
 						type='button'
@@ -548,19 +660,19 @@ export function DirectorEmployeesBoard({
 						{item.label}
 					</button>
 				))}
+				<Button
+					type='button'
+					variant='secondary'
+					className={styles.createSectionButton}
+					onClick={handleSectionModalOpen}
+					disabled={isPending}
+				>
+					Создать раздел
+					<PlusIcon size={16} />
+				</Button>
 			</div>
 
 			{error && !open ? <p className={formStyles.error}>{error}</p> : null}
-
-			{filter === 'all' ? (
-				<EmployeesDirectoryTable
-					rows={filteredDirectory}
-					employeeBasePath='/director/employees'
-					onEdit={handleEditOpen}
-					onDismiss={handleDismissOpen}
-					actionsDisabled={isPending}
-				/>
-			) : null}
 
 			{filter === 'mentor-support' ? (
 				<EmployeesTable
@@ -568,27 +680,15 @@ export function DirectorEmployeesBoard({
 					groupBasePath={groupBasePath}
 					employeeBasePath='/director/employees'
 				/>
-			) : null}
-
-			{filter === 'managers' ? (
+			) : (
 				<EmployeesDirectoryTable
-					rows={filteredManagers}
+					rows={filteredBySection}
 					employeeBasePath='/director/employees'
 					onEdit={handleEditOpen}
 					onDismiss={handleDismissOpen}
 					actionsDisabled={isPending}
 				/>
-			) : null}
-
-			{filter === 'other' ? (
-				<EmployeesDirectoryTable
-					rows={filteredOther}
-					employeeBasePath='/director/employees'
-					onEdit={handleEditOpen}
-					onDismiss={handleDismissOpen}
-					actionsDisabled={isPending}
-				/>
-			) : null}
+			)}
 
 			<Modal
 				open={Boolean(dismissId)}
@@ -657,6 +757,35 @@ export function DirectorEmployeesBoard({
 					>
 						{isPending ? 'Увольнение…' : 'Уволить'}
 					</DeleteButton>
+				</div>
+			</Modal>
+
+			<Modal
+				open={sectionModalOpen}
+				onClose={handleSectionModalClose}
+				title='Новый раздел'
+			>
+				<Input
+					label='Название раздела'
+					value={newSectionOnlyName}
+					onChange={event => setNewSectionOnlyName(event.target.value)}
+					disabled={isPending}
+					autoFocus
+				/>
+				{sectionModalError ? (
+					<p className={formStyles.error}>{sectionModalError}</p>
+				) : null}
+				<div className={styles.modalActions}>
+					<Button
+						variant='secondary'
+						onClick={handleSectionModalClose}
+						disabled={isPending}
+					>
+						Отмена
+					</Button>
+					<Button onClick={handleSectionCreate} disabled={isPending}>
+						{isPending ? 'Создание…' : 'Создать'}
+					</Button>
 				</div>
 			</Modal>
 		</>

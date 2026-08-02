@@ -18,6 +18,14 @@ export type {
 
 export type { ScoreCounts, StudentScores } from './model/calcStudentScores'
 
+export type { GradeLevel } from './model/gradeLevels'
+export {
+	GRADE_LEVEL_LABEL,
+	GRADE_LEVELS,
+	gradeLevelForScore,
+	scoreForGradeLevel,
+} from './model/gradeLevels'
+
 export {
 	createHomework,
 	deleteHomework,

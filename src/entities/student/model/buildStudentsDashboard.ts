@@ -1,6 +1,10 @@
-/** Сводка раздела студентов: KPI, должники. */
+/** Сводка раздела студентов: KPI, должники, отсрочки. */
 
-import { calcMonthPaymentBuckets, type PaymentFull } from '@/entities/payment'
+import {
+	calcMonthPaymentBuckets,
+	collectActiveDeferrals,
+	type PaymentFull,
+} from '@/entities/payment'
 import type { StudentFull } from './types'
 
 export type StudentsDebtorRow = {
@@ -10,6 +14,22 @@ export type StudentsDebtorRow = {
 	phone: string
 	date: string
 	dateLabel: string
+	/** Остаток долга (вся сумма, если оплаты не было; разница, если частично оплатил). */
+	amount: number
+	/** Уже оплачено в счёт этого месяца — только при частичной оплате. */
+	paidAmount?: number
+	/** Полная плановая сумма месяца — вместе с paidAmount. */
+	dueAmount?: number
+}
+
+export type StudentsDeferralRow = {
+	paymentId: string
+	studentId: string
+	fullName: string
+	phone: string
+	toDate: string
+	toDateLabel: string
+	note: string | null
 }
 
 export type StudentsDashboardSummaryItem = {
@@ -21,6 +41,7 @@ export type StudentsDashboard = {
 	summary: StudentsDashboardSummaryItem[]
 	debtorRows: StudentsDebtorRow[]
 	debtorsCount: number
+	deferredRows: StudentsDeferralRow[]
 }
 
 function formatRuDate(value: string): string {
@@ -50,8 +71,24 @@ export function buildStudentsDashboard(input: {
 				phone: student?.phone ?? '—',
 				date: row.date,
 				dateLabel: formatRuDate(row.date),
+				amount: row.amount,
+				paidAmount: row.paidAmount,
+				dueAmount: row.dueAmount,
 			}
 		})
+
+	const deferredRows = collectActiveDeferrals(payments, today).map(row => {
+		const student = studentsById.get(row.studentId)
+		return {
+			paymentId: row.paymentId,
+			studentId: row.studentId,
+			fullName: student?.fullName ?? row.studentId,
+			phone: student?.phone ?? '—',
+			toDate: row.toDate,
+			toDateLabel: formatRuDate(row.toDate),
+			note: row.note,
+		}
+	})
 
 	const activeCount = students.filter(student => student.status === 'active').length
 
@@ -63,5 +100,6 @@ export function buildStudentsDashboard(input: {
 		],
 		debtorRows,
 		debtorsCount: paymentBuckets.overdue.studentCount,
+		deferredRows,
 	}
 }

@@ -382,6 +382,12 @@
 	margin-bottom: 14px;
 }
 
+.studentsTitleGroup {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
 .studentsTitle {
 	margin: 0;
 	font-size: 22px;
@@ -479,4 +485,17 @@
 
 .studentName {
 	font-weight: 600;
+}
+
+.studentStatusBadge {
+	display: inline-flex;
+	align-items: center;
+	margin-left: 8px;
+	padding: 2px 8px;
+	border-radius: var(--radius-pill);
+	background: var(--status-neutral-bg);
+	color: var(--status-neutral-text);
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
 }

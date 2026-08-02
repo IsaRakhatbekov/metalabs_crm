@@ -12,6 +12,7 @@ import {
 } from '@/entities/portfolio'
 import { Button } from '@/shared/ui/Button'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
+import { PlusIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
 import { Textarea } from '@/shared/ui/Textarea'
@@ -363,7 +364,14 @@ export function StudentPortfolioClient({
 								Отменить
 							</Button>
 							<Button type='submit' disabled={isPending}>
-								{isPending ? 'Создание…' : 'Создать'}
+								{isPending ? (
+									'Создание…'
+								) : (
+									<>
+										Создать
+										<PlusIcon size={16} />
+									</>
+								)}
 							</Button>
 						</div>
 					</form>

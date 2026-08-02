@@ -7,10 +7,12 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
 	addPaymentRecordAction,
+	updatePaymentAction,
 	type MonthPaymentKind,
 	type PaymentMethod,
 } from '@/entities/payment'
 import { Button } from '@/shared/ui/Button'
+import { DateField } from '@/shared/ui/DateField'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
 import { SearchField } from '@/shared/ui/SearchField'
@@ -31,7 +33,7 @@ const METHOD_OPTIONS = [
 	{ value: 'online', label: 'Онлайн' },
 ]
 
-type FilterKey = 'all' | MonthPaymentKind | 'upcoming'
+type FilterKey = 'all' | MonthPaymentKind | 'upcoming' | 'deferred'
 
 export type ManagerPaymentRow = {
 	paymentId: string
@@ -44,12 +46,29 @@ export type ManagerPaymentRow = {
 	date: string
 	/** Только у строк вкладки «Через 3 дня» — сколько дней осталось до срока. */
 	daysUntilDue?: number
+	/** Уже оплачено в счёт этого месяца — только при частичной оплате. */
+	paidAmount?: number
+	/** Полная плановая сумма месяца — вместе с paidAmount. */
+	dueAmount?: number
+}
+
+export type ManagerDeferredRow = {
+	paymentId: string
+	studentId: string
+	fullName: string
+	phone: string
+	groupName: string
+	toDate: string
+	toDateLabel: string
+	note: string | null
 }
 
 type ManagerPaymentsBoardProps = {
 	rows: ManagerPaymentRow[]
 	/** Оплаты со сроком в ближайшие N дней — отдельная вкладка «Через 3 дня». */
 	upcomingRows: ManagerPaymentRow[]
+	/** Профили с активной отсрочкой — отдельная вкладка «Отсрочка». */
+	deferredRows: ManagerDeferredRow[]
 	summary: {
 		overdueCount: number
 		overdueSum: number
@@ -87,6 +106,7 @@ function todayValue(): string {
 export function ManagerPaymentsBoard({
 	rows,
 	upcomingRows,
+	deferredRows,
 	summary,
 }: ManagerPaymentsBoardProps) {
 	const router = useRouter()
@@ -97,10 +117,15 @@ export function ManagerPaymentsBoard({
 	const [amount, setAmount] = useState('')
 	const [paidAt, setPaidAt] = useState(todayValue())
 	const [method, setMethod] = useState<PaymentMethod>('cash')
+	const [note, setNote] = useState('')
 	const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
 	const receiptInputRef = useRef<HTMLInputElement>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [showSuccess, setShowSuccess] = useState(false)
+	const [deferTarget, setDeferTarget] = useState<ManagerPaymentRow | null>(null)
+	const [deferToDate, setDeferToDate] = useState('')
+	const [deferNote, setDeferNote] = useState('')
+	const [deferError, setDeferError] = useState<string | null>(null)
 
 	useEffect(() => {
 		if (!showSuccess) return
@@ -112,6 +137,8 @@ export function ManagerPaymentsBoard({
 
 	const filteredRows = useMemo(() => {
 		const normalized = query.trim().toLocaleLowerCase()
+
+		if (filter === 'deferred') return []
 
 		return sourceRows.filter(row => {
 			if (filter !== 'all' && filter !== 'upcoming' && row.kind !== filter) {
@@ -127,11 +154,25 @@ export function ManagerPaymentsBoard({
 		})
 	}, [filter, query, sourceRows])
 
+	const filteredDeferredRows = useMemo(() => {
+		if (filter !== 'deferred') return []
+		const normalized = query.trim().toLocaleLowerCase()
+		if (!normalized) return deferredRows
+
+		return deferredRows.filter(
+			row =>
+				row.fullName.toLocaleLowerCase().includes(normalized) ||
+				row.phone.toLocaleLowerCase().includes(normalized) ||
+				row.groupName.toLocaleLowerCase().includes(normalized),
+		)
+	}, [filter, query, deferredRows])
+
 	const openRecord = (row: ManagerPaymentRow) => {
 		setActive(row)
 		setAmount(String(row.amount))
 		setPaidAt(todayValue())
 		setMethod('cash')
+		setNote('')
 		setReceiptUrl(null)
 		setError(null)
 	}
@@ -180,8 +221,9 @@ export function ManagerPaymentsBoard({
 					paidAt,
 					method,
 					recordedBy: MANAGER_RECORDED_BY,
-					note: null,
+					note: note.trim() ? note.trim() : null,
 					receiptUrl,
+					dueAmountHint: active.dueAmount ?? active.amount,
 				})
 
 				if (!updated) {
@@ -192,11 +234,60 @@ export function ManagerPaymentsBoard({
 				/* Чек теперь принадлежит сохранённой записи — не отзываем object URL, только сбрасываем форму. */
 				setActive(null)
 				setReceiptUrl(null)
+				setNote('')
 				setError(null)
 				setShowSuccess(true)
 				router.refresh()
 			} catch {
 				setError('Не удалось зафиксировать оплату')
+			}
+		})
+	}
+
+	const openDefer = (row: ManagerPaymentRow) => {
+		setDeferTarget(row)
+		setDeferToDate('')
+		setDeferNote('')
+		setDeferError(null)
+	}
+
+	const closeDefer = () => {
+		setDeferTarget(null)
+		setDeferError(null)
+	}
+
+	const handleDefer = () => {
+		if (!deferTarget) return
+
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(deferToDate)) {
+			setDeferError('Выберите новую дату оплаты')
+			return
+		}
+
+		setDeferError(null)
+
+		startTransition(async () => {
+			try {
+				const updated = await updatePaymentAction(deferTarget.paymentId, {
+					nextPlannedDate: deferToDate,
+					activeDeferral: {
+						fromDate: deferTarget.date,
+						toDate: deferToDate,
+						note: deferNote.trim() ? deferNote.trim() : null,
+						recordedBy: MANAGER_RECORDED_BY,
+						requestedAt: todayValue(),
+					},
+				})
+
+				if (!updated) {
+					setDeferError('Не удалось сохранить отсрочку')
+					return
+				}
+
+				setDeferTarget(null)
+				router.refresh()
+			} catch {
+				setDeferError('Не удалось сохранить отсрочку')
 			}
 		})
 	}
@@ -207,6 +298,7 @@ export function ManagerPaymentsBoard({
 		{ key: 'awaiting', label: 'Ожидается', count: summary.awaitingCount },
 		{ key: 'paid', label: 'Оплатили', count: summary.paidCount },
 		{ key: 'upcoming', label: 'Через 3 дня', count: upcomingRows.length },
+		{ key: 'deferred', label: 'Отсрочка', count: deferredRows.length },
 	]
 
 	return (
@@ -275,7 +367,50 @@ export function ManagerPaymentsBoard({
 				/>
 			</div>
 
-			{filteredRows.length === 0 ? (
+			{filter === 'deferred' ? (
+				filteredDeferredRows.length === 0 ? (
+					<p className={styles.empty}>Нет отсрочек</p>
+				) : (
+					<div className={styles.tableFrame}>
+						<table className={styles.table}>
+							<thead>
+								<tr>
+									<th scope='col'>Студент</th>
+									<th scope='col'>Группа</th>
+									<th scope='col'>Новая дата</th>
+									<th scope='col'>Комментарий</th>
+								</tr>
+							</thead>
+							<tbody>
+								{filteredDeferredRows.map(row => (
+									<tr key={row.paymentId}>
+										<td>
+											<Link
+												href={`/manager/students/${row.studentId}`}
+												className={styles.nameLink}
+											>
+												{row.fullName}
+											</Link>
+											<span className={styles.phone}>{row.phone}</span>
+										</td>
+										<td>{row.groupName}</td>
+										<td>
+											<span
+												className={[styles.kindBadge, styles.kind_awaiting].join(
+													' ',
+												)}
+											>
+												До {row.toDateLabel}
+											</span>
+										</td>
+										<td title={row.note ?? undefined}>{row.note ?? '—'}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				)
+			) : filteredRows.length === 0 ? (
 				<p className={styles.empty}>Нет записей</p>
 			) : (
 				<div className={styles.tableFrame}>
@@ -317,6 +452,12 @@ export function ManagerPaymentsBoard({
 									</td>
 									<td className={styles.amountCell}>
 										{formatMoney(row.amount)}
+										{row.paidAmount != null && row.dueAmount != null ? (
+											<span className={styles.partialNote}>
+												Оплачено {formatMoney(row.paidAmount)} из{' '}
+												{formatMoney(row.dueAmount)}
+											</span>
+										) : null}
 									</td>
 									<td>
 									{formatRuDate(row.date)}
@@ -328,12 +469,20 @@ export function ManagerPaymentsBoard({
 								</td>
 									<td className={styles.actionCell}>
 										{row.kind !== 'paid' ? (
-											<Button
-												variant='secondary'
-												onClick={() => openRecord(row)}
-											>
-												Зафиксировать
-											</Button>
+											<div className={styles.actionButtons}>
+												<Button
+													variant='secondary'
+													onClick={() => openRecord(row)}
+												>
+													Зафиксировать
+												</Button>
+												<Button
+													variant='secondary'
+													onClick={() => openDefer(row)}
+												>
+													Отсрочить
+												</Button>
+											</div>
 										) : null}
 									</td>
 								</tr>
@@ -390,6 +539,15 @@ export function ManagerPaymentsBoard({
 								disabled={isPending}
 							/>
 
+							<Input
+								label='Комментарий (необязательно)'
+								type='text'
+								value={note}
+								onChange={event => setNote(event.target.value)}
+								disabled={isPending}
+								placeholder='Например: оплатил частично, остаток позже'
+							/>
+
 							<div className={styles.receiptField}>
 								<span className={styles.receiptLabel}>Чек</span>
 								<input
@@ -442,6 +600,55 @@ export function ManagerPaymentsBoard({
 							</div>
 						</form>
 					</div>
+				) : null}
+			</Modal>
+
+			<Modal
+				open={Boolean(deferTarget)}
+				onClose={closeDefer}
+				title='Отсрочить оплату'
+			>
+				{deferTarget ? (
+					<form
+						className={styles.form}
+						onSubmit={event => {
+							event.preventDefault()
+							handleDefer()
+						}}
+					>
+						<p className={styles.modalStudentName}>{deferTarget.fullName}</p>
+
+						<DateField
+							label='Новая дата оплаты'
+							value={deferToDate}
+							onChange={setDeferToDate}
+						/>
+
+						<Input
+							label='Комментарий (необязательно)'
+							type='text'
+							value={deferNote}
+							onChange={event => setDeferNote(event.target.value)}
+							disabled={isPending}
+							placeholder='Например: попросил перенести на 15-е'
+						/>
+
+						{deferError ? <p className={styles.error}>{deferError}</p> : null}
+
+						<div className={styles.modalActions}>
+							<Button
+								type='button'
+								variant='secondary'
+								onClick={closeDefer}
+								disabled={isPending}
+							>
+								Отмена
+							</Button>
+							<Button type='submit' disabled={isPending}>
+								{isPending ? 'Сохранение…' : 'Сохранить'}
+							</Button>
+						</div>
+					</form>
 				) : null}
 			</Modal>
 		</div>

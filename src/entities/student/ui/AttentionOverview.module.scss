@@ -44,8 +44,8 @@
 }
 
 .filterCritical.filterButtonActive {
-	border-color: #ef4444;
-	background: #ef4444;
+	border-color: var(--color-danger);
+	background: var(--color-danger);
 	color: #fff;
 }
 
@@ -56,8 +56,8 @@
 }
 
 .filterOk.filterButtonActive {
-	border-color: #22c55e;
-	background: #22c55e;
+	border-color: var(--color-success);
+	background: var(--color-success);
 	color: #fff;
 }
 
@@ -153,18 +153,18 @@
 }
 
 .badgeCritical {
-	background: #fde8e8;
-	color: #b42318;
+	background: var(--status-danger-bg);
+	color: var(--status-danger-text);
 }
 
 .badgeWarning {
-	background: #fff4e5;
-	color: #b54708;
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
 }
 
 .badgeOk {
-	background: #e6f6ec;
-	color: #1a7f45;
+	background: var(--status-success-bg);
+	color: var(--status-success-text);
 }
 
 .empty {

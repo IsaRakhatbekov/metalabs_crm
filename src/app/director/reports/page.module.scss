@@ -284,18 +284,18 @@
 }
 
 .badgeOk {
-	background: #e8f8ef;
-	color: #067647;
+	background: var(--status-success-bg);
+	color: var(--status-success-text);
 }
 
 .badgeWarn {
-	background: #fff4e5;
-	color: #b54708;
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
 }
 
 .badgeDanger {
-	background: #fde8e8;
-	color: #b42318;
+	background: var(--status-danger-bg);
+	color: var(--status-danger-text);
 }
 
 .factsGrid {

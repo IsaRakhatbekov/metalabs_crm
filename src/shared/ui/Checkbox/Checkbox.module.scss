@@ -14,14 +14,14 @@
 	border: none;
 	border-radius: 8px;
 	background: transparent;
-	color: #475467;
+	color: var(--color-text-secondary);
 	font-size: 14px;
 	font-weight: 600;
 	cursor: pointer;
 }
 
 .item:hover {
-	background: #f8f9fb;
+	background: var(--color-surface-muted);
 }
 
 .itemOn .label {
@@ -30,20 +30,25 @@
 
 .icon {
 	display: block;
-	width: 24px;
-	height: 24px;
+	width: 22px;
+	height: 22px;
 	flex-shrink: 0;
 }
 
 .boxEmpty {
 	display: block;
-	width: 24px;
-	height: 24px;
+	width: 22px;
+	height: 22px;
 	flex-shrink: 0;
 	box-sizing: border-box;
-	border-radius: 6px;
-	border: 2px solid #d0d5dd;
-	background: #fff;
+	border-radius: 7px;
+	border: 2px solid var(--color-border-strong);
+	background: var(--color-surface);
+	transition: border-color 0.15s ease;
+}
+
+.item:hover .boxEmpty {
+	border-color: var(--color-primary);
 }
 
 .label {

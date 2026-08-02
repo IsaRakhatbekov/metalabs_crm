@@ -9,13 +9,14 @@ import type { ScoreCounts } from '@/entities/homework'
 import type { AttendanceCounts } from '@/entities/lesson'
 import type { LeaveReasonFull } from '@/entities/leave-reason'
 import {
-	deleteStudentAction,
+	expelStudentAction,
 	updateStudentAction,
 	type EnrollmentFormat,
 	type StudentFull,
 	type StudentStatus,
 } from '@/entities/student'
 import { Button } from '@/shared/ui/Button'
+import { DateField } from '@/shared/ui/DateField'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
 import { IconLabel } from '@/shared/ui/IconLabel'
 import { EmailIcon, PhoneIcon } from '@/shared/ui/icons'
@@ -77,6 +78,8 @@ type StudentProfileProps = {
 	afterHero?: ReactNode
 	/** Справочник причин ухода — для модалки удаления. Не нужен в readOnly-режиме. */
 	leaveReasons?: LeaveReasonFull[]
+	/** false — кнопка отчисления скрыта (менеджер с ограниченным доступом); не путать с readOnly. */
+	canDelete?: boolean
 }
 
 function formatRatioHint(
@@ -87,6 +90,12 @@ function formatRatioHint(
 ): string {
 	if (total === 0) return fallback
 	return `${earned} из ${total} ${unit}`
+}
+
+function formatRuDate(value: string): string {
+	const [year, month, day] = value.split('-')
+	if (!year || !month || !day) return value
+	return `${day}.${month}.${year}`
 }
 
 function getInitials(fullName: string) {
@@ -150,6 +159,7 @@ export function StudentProfile({
 	readOnly = false,
 	afterHero,
 	leaveReasons = [],
+	canDelete = true,
 }: StudentProfileProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -172,6 +182,7 @@ export function StudentProfile({
 	const [enrollmentFormat, setEnrollmentFormat] = useState<EnrollmentFormat>(
 		student.enrollmentFormat,
 	)
+	const [birthDate, setBirthDate] = useState(student.birthDate ?? '')
 
 	const reasonOptions = useMemo(
 		() => [
@@ -216,6 +227,7 @@ export function StudentProfile({
 		setGroupId(student.groupId)
 		setStatus(student.status)
 		setEnrollmentFormat(student.enrollmentFormat)
+		setBirthDate(student.birthDate ?? '')
 	}
 
 	const handleCancel = () => {
@@ -236,6 +248,7 @@ export function StudentProfile({
 				groupId,
 				status,
 				enrollmentFormat,
+				birthDate: birthDate || null,
 			})
 
 			if (!updated) {
@@ -267,7 +280,7 @@ export function StudentProfile({
 
 		setDeleteError('')
 		startTransition(async () => {
-			const result = await deleteStudentAction(student.id, {
+			const result = await expelStudentAction(student.id, {
 				reasonId: deleteReasonId,
 				newReasonLabel: isNewReason ? newReasonLabel : undefined,
 				comment: deleteComment,
@@ -279,12 +292,12 @@ export function StudentProfile({
 			}
 
 			/*
-			 * Не задерживаем переход: эта страница вызвала действие сама на себе,
-			 * и как только студента больше нет — она тут же попытается уйти в notFound().
-			 * Подтверждение показываем уже на странице списка через query-параметр.
+			 * Отчисление мягкое — студент никуда не делся, страница профиля
+			 * продолжит открываться (просто со статусом «Отчислен»). Всё равно
+			 * уводим на список с тостом — так подтверждение действия заметнее.
 			 */
 			router.push(
-				`${studentsListPath}?deletedStudent=${encodeURIComponent(student.fullName)}`,
+				`${studentsListPath}?expelledStudent=${encodeURIComponent(student.fullName)}`,
 			)
 			router.refresh()
 		})
@@ -354,6 +367,12 @@ export function StudentProfile({
 								}
 								disabled={isPending}
 							/>
+							<DateField
+								label='Дата рождения'
+								value={birthDate}
+								onChange={setBirthDate}
+								placeholder='Не указана'
+							/>
 						</div>
 					</div>
 
@@ -422,10 +441,14 @@ export function StudentProfile({
 						>
 							Редактировать
 						</Button>
-						<DeleteButton
-							onClick={() => setIsDeleteOpen(true)}
-							disabled={isPending}
-						/>
+						{canDelete ? (
+							<DeleteButton
+								onClick={() => setIsDeleteOpen(true)}
+								disabled={isPending}
+							>
+								Отчислить
+							</DeleteButton>
+						) : null}
 					</div>
 				)}
 			</header>
@@ -462,6 +485,9 @@ export function StudentProfile({
 							</Field>
 							<Field label='Формат обучения'>
 								{enrollmentFormatLabel[student.enrollmentFormat]}
+							</Field>
+							<Field label='Дата рождения'>
+								{student.birthDate ? formatRuDate(student.birthDate) : '—'}
 							</Field>
 						</div>
 					</article>
@@ -547,14 +573,14 @@ export function StudentProfile({
 				</aside>
 			</div>
 
-			<Modal open={isDeleteOpen} onClose={closeDeleteModal} title='Удалить студента?'>
+			<Modal open={isDeleteOpen} onClose={closeDeleteModal} title='Отчислить студента?'>
 				<p className={styles.modalText}>
-					Вы точно хотите удалить студента «{student.fullName}»? Это действие
-					нельзя отменить.
+					Вы точно хотите отчислить студента «{student.fullName}»? Статус
+					сменится на «Отчислен», история (оплаты, посещаемость, ДЗ) сохранится.
 				</p>
 
 				<h3 className={styles.modalSubtitle}>
-					Укажите причину удаления студента
+					Укажите причину отчисления
 				</h3>
 				<Select
 					options={reasonOptions}
@@ -603,7 +629,7 @@ export function StudentProfile({
 						Отмена
 					</Button>
 					<DeleteButton onClick={handleDelete} disabled={isPending}>
-						{isPending ? 'Удаление…' : 'Удалить'}
+						{isPending ? 'Отчисление…' : 'Отчислить'}
 					</DeleteButton>
 				</div>
 			</Modal>

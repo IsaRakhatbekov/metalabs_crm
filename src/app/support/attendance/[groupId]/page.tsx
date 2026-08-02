@@ -76,7 +76,7 @@ export default async function SupportGroupAttendancePage({
 
 			<GroupAttendanceClient
 				groupId={group.id}
-				students={group.students}
+				students={group.students.filter(student => student.status === 'active')}
 				lessons={lessons}
 				initialDate={initialDate}
 			/>

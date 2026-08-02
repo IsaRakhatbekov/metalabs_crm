@@ -95,6 +95,7 @@ export default async function DirectorStudentDetailsPage({
 						<DirectorStudentPayment
 							payment={payment}
 							groupPrice={group?.price ?? null}
+							studentName={student.fullName}
 						/>
 					) : null
 				}

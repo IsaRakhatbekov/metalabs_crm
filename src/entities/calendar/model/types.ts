@@ -47,11 +47,24 @@ export type CalendarPaymentItem = {
 	groupName: string
 }
 
+/**
+ * Аванс сотрудника на календаре.
+ * Передаётся только в срезе директора; у остальных ролей — пустой массив.
+ */
+export type CalendarAdvanceItem = {
+	employeeId: string
+	employeeName: string
+	issuedAt: string
+	amount: number
+	note?: string
+}
+
 export type CalendarDay = {
 	date: string
 	lessons: CalendarLessonItem[]
 	groupStarts: CalendarGroupStart[]
 	payments: CalendarPaymentItem[]
+	advances: CalendarAdvanceItem[]
 }
 
 /** Базовая модель календаря — один контракт на все роли */

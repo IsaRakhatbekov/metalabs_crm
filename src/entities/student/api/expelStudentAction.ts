@@ -1,45 +1,56 @@
 'use server'
 
 /**
- * Удаление студента с фиксацией причины ухода (Шаг 5 плана правок):
- * перед удалением сохраняем снимок в leave-record — сам студент затем
- * удаляется как раньше (hard delete), но причина остаётся для аналитики директора.
+ * Отчисление студента с фиксацией причины ухода (Шаг 5 плана правок) —
+ * мягкое: сохраняем снимок в leave-record, затем меняем status на 'expelled'
+ * (как dismissEmployeeAction у сотрудников — 'archived'), history (оплаты/ДЗ/
+ * посещаемость) не трогаем.
  */
 
 import { revalidatePath } from 'next/cache'
+import { isRestrictedManagerAccess } from '@/entities/employee'
 import { getGroupById } from '@/entities/group'
 import {
 	createLeaveReason,
 	getLeaveReasonById,
 } from '@/entities/leave-reason'
 import { createLeaveRecord } from '@/entities/leave-record'
-import { getUserById } from '@/entities/user'
-import { getSession } from '@/shared/lib/session'
-import { deleteStudent, getStudentById } from './studentApi'
+import { getCurrentUser } from '@/features/auth'
+import { getStudentById, updateStudent } from './studentApi'
 
 const NEW_REASON = '__new__'
 
-export type DeleteStudentInput = {
+export type ExpelStudentInput = {
 	reasonId: string
 	newReasonLabel?: string
 	comment?: string
 }
 
-export type DeleteStudentResult = { ok: true } | { ok: false; error: string }
+export type ExpelStudentActionResult =
+	| { ok: true }
+	| { ok: false; error: string }
 
-export async function deleteStudentAction(
+export async function expelStudentAction(
 	id: string,
-	input: DeleteStudentInput,
-): Promise<DeleteStudentResult> {
-	const session = await getSession()
-	const reviewer = session ? await getUserById(session.userId) : null
-	if (!reviewer) {
+	input: ExpelStudentInput,
+): Promise<ExpelStudentActionResult> {
+	const reviewer = await getCurrentUser()
+	if (
+		!reviewer ||
+		(reviewer.role !== 'director' && reviewer.role !== 'manager')
+	) {
 		return { ok: false, error: 'Нет доступа' }
+	}
+	if (reviewer.role === 'manager' && (await isRestrictedManagerAccess(reviewer))) {
+		return { ok: false, error: 'Недостаточно прав — обратитесь к директору' }
 	}
 
 	const previous = await getStudentById(id)
 	if (!previous) {
 		return { ok: false, error: 'Студент не найден' }
+	}
+	if (previous.status === 'expelled') {
+		return { ok: false, error: 'Студент уже отчислен' }
 	}
 
 	let reasonId = input.reasonId
@@ -74,16 +85,20 @@ export async function deleteStudentAction(
 		recordedBy: reviewer.id,
 	})
 
-	const deleted = await deleteStudent(id)
+	const updated = await updateStudent(id, { status: 'expelled' })
 
-	if (!deleted) {
-		return { ok: false, error: 'Не удалось удалить студента' }
+	if (!updated) {
+		return { ok: false, error: 'Не удалось отчислить студента' }
 	}
 
 	revalidatePath('/manager/students')
 	revalidatePath(`/manager/students/${id}`)
 	revalidatePath('/manager/groups')
 	revalidatePath(`/manager/groups/${previous.groupId}`)
+	revalidatePath('/director/students')
+	revalidatePath(`/director/students/${id}`)
+	revalidatePath('/director/groups')
+	revalidatePath(`/director/groups/${previous.groupId}`)
 	revalidatePath('/director/reports/leaves')
 
 	return { ok: true }

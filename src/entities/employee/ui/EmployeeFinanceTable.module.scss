@@ -56,19 +56,23 @@
 	}
 }
 
+.role {
+	color: var(--color-text-secondary);
+	white-space: nowrap;
+}
+
 .amount {
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
+	color: var(--color-text-secondary);
 }
 
-.date {
-	color: var(--color-text-secondary);
+.amountToPay {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
-}
-
-.note {
-	color: var(--color-text-secondary);
+	color: var(--color-primary);
 }
 
 .empty {

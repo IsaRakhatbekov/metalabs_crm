@@ -1,18 +1,25 @@
-/** Список посещаемости: Сегодня (отметить) + все группы. */
+/** Посещаемость: таймлайн занятий на сегодня + карточки групп. */
 
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
 import { GroupStatusBadge, type GroupFull } from '@/entities/group'
 import type { TodayAttendanceItem } from '../model/buildTodayAttendanceQueue'
 import styles from './AttendanceHub.module.scss'
 
-const DAY_LABEL: Record<string, string> = {
-	mon: 'Пн',
-	tue: 'Вт',
-	wed: 'Ср',
-	thu: 'Чт',
-	fri: 'Пт',
-	sat: 'Сб',
-	sun: 'Вс',
+const WEEK_DAYS = [
+	{ key: 'mon', label: 'Пн' },
+	{ key: 'tue', label: 'Вт' },
+	{ key: 'wed', label: 'Ср' },
+	{ key: 'thu', label: 'Чт' },
+	{ key: 'fri', label: 'Пт' },
+	{ key: 'sat', label: 'Сб' },
+	{ key: 'sun', label: 'Вс' },
+] as const
+
+/** Средняя явка и число отмеченных уроков по группе */
+export type AttendanceGroupStat = {
+	attendancePercent: number
+	markedLessons: number
 }
 
 type AttendanceHubProps = {
@@ -20,20 +27,48 @@ type AttendanceHubProps = {
 	basePath: string
 	todayItems: TodayAttendanceItem[]
 	groups: GroupFull[]
+	groupStats?: Record<string, AttendanceGroupStat>
+}
+
+function todayLabel(): string {
+	const label = new Date().toLocaleDateString('ru-RU', {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long',
+	})
+	return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+function CheckIcon() {
+	return (
+		<svg viewBox='0 0 16 16' width='14' height='14' aria-hidden fill='none'>
+			<path
+				d='M3 8.5L6.5 12L13 4.5'
+				stroke='currentColor'
+				strokeWidth='2'
+				strokeLinecap='round'
+				strokeLinejoin='round'
+			/>
+		</svg>
+	)
 }
 
 export function AttendanceHub({
 	basePath,
 	todayItems,
 	groups,
+	groupStats,
 }: AttendanceHubProps) {
-	const toMark = todayItems.filter(item => !item.marked)
-	const markedToday = todayItems.filter(item => item.marked)
+	const toMarkCount = todayItems.filter(item => !item.marked).length
+	const sortedToday = [...todayItems].sort((a, b) =>
+		a.timeStart.localeCompare(b.timeStart),
+	)
 
 	return (
 		<div className={styles.page}>
 			<header className={styles.header}>
 				<h1 className={styles.title}>Посещаемость</h1>
+				<p className={styles.today}>{todayLabel()}</p>
 			</header>
 
 			<section className={styles.section} aria-labelledby='attendance-today'>
@@ -41,86 +76,82 @@ export function AttendanceHub({
 					<h2 id='attendance-today' className={styles.sectionTitle}>
 						Сегодня
 					</h2>
-					{toMark.length > 0 ? (
-						<span className={styles.sectionCount}>{toMark.length}</span>
+					{toMarkCount > 0 ? (
+						<span className={styles.sectionCount}>
+							{toMarkCount} не отмечено
+						</span>
 					) : null}
 				</div>
 
-				{todayItems.length === 0 ? (
-					<p className={styles.emptyInline}>Занятий на сегодня нет</p>
-				) : toMark.length === 0 ? (
-					<>
-						<p className={styles.emptyInline}>
-							Все занятия на сегодня отмечены
-						</p>
-						<ul className={styles.markedList}>
-							{markedToday.map(item => (
-								<li key={item.lessonId}>
-									<Link
-										href={`${basePath}/${item.groupId}?date=${item.date}`}
-										className={styles.markedLink}
-									>
-										<span className={styles.markedTime}>
-											{item.timeStart}–{item.timeEnd}
-										</span>
-										<span className={styles.markedName}>{item.groupName}</span>
-										<span className={styles.markedStatus}>
-											{item.presentCount}/{item.studentCount}
-										</span>
-									</Link>
-								</li>
-							))}
-						</ul>
-					</>
+				{sortedToday.length === 0 ? (
+					<div className={styles.emptyPanel}>
+						<p className={styles.emptyTitle}>Занятий на сегодня нет</p>
+					</div>
 				) : (
-					<ul className={styles.list}>
-						{toMark.map(item => (
-							<li key={item.lessonId}>
-								<Link
-									href={`${basePath}/${item.groupId}?date=${item.date}`}
-									className={styles.cardLink}
-								>
-									<article className={`${styles.card} ${styles.todayCard}`}>
-										<div className={styles.cardMain}>
-											<p className={styles.time}>
-												{item.timeStart}–{item.timeEnd}
-											</p>
-											<h3 className={styles.groupName}>{item.groupName}</h3>
-											{item.topic ? (
-												<p className={styles.topic}>{item.topic}</p>
-											) : null}
-											<p className={styles.meta}>
-												{item.studentCount} студентов · не отмечено
-											</p>
-										</div>
-										<span className={styles.action}>Отметить</span>
-									</article>
-								</Link>
-							</li>
-						))}
-					</ul>
-				)}
+					<ol className={styles.timeline}>
+						{sortedToday.map(item => (
+							<li key={item.lessonId} className={styles.timelineRow}>
+								<div className={styles.timeCol}>
+									<span className={styles.timeStart}>{item.timeStart}</span>
+									<span className={styles.timeEnd}>{item.timeEnd}</span>
+								</div>
 
-				{markedToday.length > 0 && toMark.length > 0 ? (
-					<ul className={styles.markedList}>
-						{markedToday.map(item => (
-							<li key={item.lessonId}>
+								<div className={styles.rail} aria-hidden>
+									<span
+										className={[
+											styles.dot,
+											item.marked ? styles.dotDone : styles.dotPending,
+										].join(' ')}
+									/>
+								</div>
+
 								<Link
 									href={`${basePath}/${item.groupId}?date=${item.date}`}
-									className={styles.markedLink}
+									className={[
+										styles.lessonCard,
+										item.marked ? styles.lessonDone : styles.lessonPending,
+									].join(' ')}
 								>
-									<span className={styles.markedTime}>
-										{item.timeStart}–{item.timeEnd}
-									</span>
-									<span className={styles.markedName}>{item.groupName}</span>
-									<span className={styles.markedStatus}>
-										{item.presentCount}/{item.studentCount}
-									</span>
+									<div className={styles.lessonMain}>
+										<h3 className={styles.lessonGroup}>{item.groupName}</h3>
+										{item.topic ? (
+											<p className={styles.lessonTopic}>{item.topic}</p>
+										) : null}
+										<p className={styles.lessonMeta}>
+											{item.studentCount} студентов
+										</p>
+									</div>
+
+									{item.marked ? (
+										<div className={styles.markedBox}>
+											<span className={styles.markedChip}>
+												<CheckIcon />
+												{item.presentCount}/{item.studentCount}
+											</span>
+											<span
+												className={styles.markedBar}
+												style={
+													{
+														'--fill': `${
+															item.studentCount === 0
+																? 0
+																: Math.round(
+																		(item.presentCount / item.studentCount) *
+																			100,
+																	)
+														}%`,
+													} as CSSProperties
+												}
+											/>
+										</div>
+									) : (
+										<span className={styles.markAction}>Отметить</span>
+									)}
 								</Link>
 							</li>
 						))}
-					</ul>
-				) : null}
+					</ol>
+				)}
 			</section>
 
 			<section className={styles.section} aria-labelledby='attendance-groups'>
@@ -131,30 +162,74 @@ export function AttendanceHub({
 				</div>
 
 				{groups.length === 0 ? (
-					<p className={styles.empty}>Нет назначенных групп</p>
+					<div className={styles.emptyPanel}>
+						<p className={styles.emptyTitle}>Нет назначенных групп</p>
+					</div>
 				) : (
-					<ul className={styles.list}>
+					<ul className={styles.groupGrid}>
 						{groups.map(group => {
-							const scheduleDays = group.schedule.days
-								.map(day => DAY_LABEL[day] ?? day)
-								.join(', ')
+							const activeDays = new Set(group.schedule.days)
+							const stat = groupStats?.[group.id]
 
 							return (
 								<li key={group.id}>
 									<Link
 										href={`${basePath}/${group.id}`}
-										className={styles.cardLink}
+										className={styles.groupCard}
 									>
-										<article className={styles.card}>
-											<GroupStatusBadge status={group.status} />
+										<div className={styles.groupTop}>
 											<h3 className={styles.groupName}>{group.name}</h3>
-											<p className={styles.topic}>
-												{scheduleDays} · {group.schedule.time}
-											</p>
-											<p className={styles.meta}>
-												{group.students.length} студентов
-											</p>
-										</article>
+											<GroupStatusBadge status={group.status} />
+										</div>
+
+										<div className={styles.dayChips} aria-hidden>
+											{WEEK_DAYS.map(day => (
+												<span
+													key={day.key}
+													className={[
+														styles.dayChip,
+														activeDays.has(day.key)
+															? styles.dayChipActive
+															: '',
+													]
+														.filter(Boolean)
+														.join(' ')}
+												>
+													{day.label}
+												</span>
+											))}
+										</div>
+
+										<div className={styles.groupFoot}>
+											<span className={styles.groupTime}>
+												{group.schedule.time}
+											</span>
+											<span className={styles.groupStudents}>
+												{
+													group.students.filter(
+														student => student.status === 'active',
+													).length
+												}{' '}
+												студ.
+											</span>
+											{stat && stat.markedLessons > 0 ? (
+												<span className={styles.groupPercent}>
+													явка {stat.attendancePercent}%
+												</span>
+											) : null}
+										</div>
+
+										{stat && stat.markedLessons > 0 ? (
+											<span
+												className={styles.groupBar}
+												aria-hidden
+												style={
+													{
+														'--fill': `${stat.attendancePercent}%`,
+													} as CSSProperties
+												}
+											/>
+										) : null}
 									</Link>
 								</li>
 							)

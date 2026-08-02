@@ -60,6 +60,8 @@ export function filterCalendarByScope(
 				}
 				return true
 			}),
+			// Авансы не привязаны к одной группе/аудитории — фильтр групп/аудиторий их не касается.
+			advances: day.advances,
 		})),
 	}
 }

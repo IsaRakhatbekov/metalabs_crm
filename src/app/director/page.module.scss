@@ -13,8 +13,8 @@
 	gap: 14px;
 	padding: 20px 22px;
 	border-radius: 14px;
-	background: #fff;
-	border: 1px solid #ededed;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
 }
 
 .attendanceHead {
@@ -43,8 +43,8 @@
 	min-width: 0;
 	padding: 14px 16px;
 	border-radius: 12px;
-	background: #f8f9fb;
-	border: 1px solid #f0f1f3;
+	background: var(--color-surface-muted);
+	border: 1px solid var(--color-border);
 }
 
 .attendanceStatTitle {
@@ -88,9 +88,9 @@
 	margin: 0;
 	padding: 8px 12px;
 	border-radius: 10px;
-	border: 1px solid #e4e7ec;
-	background: #fff;
-	color: #475467;
+	border: 1px solid var(--color-border);
+	background: var(--color-surface);
+	color: var(--status-neutral-text);
 	font-size: 13px;
 	font-weight: 600;
 	cursor: pointer;
@@ -98,15 +98,15 @@
 
 .periodTab:hover,
 .groupTab:hover {
-	border-color: #d0d5dd;
-	background: #f8f9fb;
+	border-color: var(--color-border-strong);
+	background: var(--color-surface-muted);
 }
 
 .periodTabActive,
 .groupTabActive {
-	border-color: #2b69f3;
-	background: #eaf1fe;
-	color: #2b69f3;
+	border-color: var(--color-primary);
+	background: var(--status-info-bg);
+	color: var(--color-primary);
 }
 
 .studentStats {
@@ -127,8 +127,8 @@
 	min-width: 0;
 	padding: 14px 16px;
 	border-radius: 12px;
-	background: #f8f9fb;
-	border: 1px solid #f0f1f3;
+	background: var(--color-surface-muted);
+	border: 1px solid var(--color-border);
 }
 
 .studentStatTitle {
@@ -250,7 +250,7 @@
 		min-width: 350px;
 
 		input:focus {
-			border-color: #2b69f3;
+			border-color: var(--color-primary);
 		}
 	}
 }
@@ -265,22 +265,22 @@
 	margin: 0;
 	padding: 8px 12px;
 	border-radius: 10px;
-	border: 1px solid #e4e7ec;
-	background: #fff;
-	color: #475467;
+	border: 1px solid var(--color-border);
+	background: var(--color-surface);
+	color: var(--status-neutral-text);
 	font-size: 13px;
 	font-weight: 600;
 	cursor: pointer;
 }
 
 .payFilterTab:hover {
-	border-color: #d0d5dd;
+	border-color: var(--color-border-strong);
 }
 
 .payFilterTabActive {
-	border-color: #2b69f3;
-	background: #eaf1fe;
-	color: #2b69f3;
+	border-color: var(--color-primary);
+	background: var(--status-info-bg);
+	color: var(--color-primary);
 }
 
 .payTableShell {
@@ -294,25 +294,25 @@
 	max-height: 420px;
 	overflow: auto;
 	border-radius: 14px;
-	border: 1px solid #ededed;
-	background: #fff;
+	border: 1px solid var(--color-border);
+	background: var(--color-surface);
 	transition: border-color 0.35s ease;
 }
 
 .payTableWrapHighlight {
-	border-color: #2b69f3;
+	border-color: var(--color-primary);
 	animation: payTablePulse 2.5s ease;
 }
 
 @keyframes payTablePulse {
 	0% {
-		border-color: #ededed;
+		border-color: var(--color-border);
 	}
 	15% {
-		border-color: #2b69f3;
+		border-color: var(--color-primary);
 	}
 	100% {
-		border-color: #2b69f3;
+		border-color: var(--color-primary);
 	}
 }
 
@@ -339,9 +339,9 @@
 	}
 
 	&:hover {
-		border-color: #2b69f3;
-		background: #eaf1fe;
-		color: #2b69f3;
+		border-color: var(--color-primary);
+		background: var(--status-info-bg);
+		color: var(--color-primary);
 	}
 }
 
@@ -362,7 +362,7 @@
 .payTableEmptyIcon {
 	width: 40px;
 	height: 40px;
-	color: #828282;
+	color: var(--color-text-secondary);
 }
 
 .payTable {
@@ -387,10 +387,10 @@
 
 .payTable td {
 	padding: 14px 18px;
-	border-bottom: 1px solid #f0f1f3;
+	border-bottom: 1px solid var(--color-border);
 	vertical-align: middle;
 	font-size: 14px;
-	color: #344054;
+	color: var(--color-text);
 }
 
 .payTable tbody tr:last-child td {
@@ -407,7 +407,7 @@
 }
 
 .payRow:hover {
-	background: #fafbfc;
+	background: var(--color-surface-muted);
 }
 
 .payCellLink {
@@ -426,8 +426,8 @@
 	height: 36px;
 	flex-shrink: 0;
 	border-radius: 50%;
-	background: #eaf1fe;
-	color: #2b69f3;
+	background: var(--status-info-bg);
+	color: var(--color-primary);
 	font-size: 12px;
 	font-weight: 700;
 }
@@ -440,7 +440,7 @@
 .payPhone,
 .payDate {
 	font-weight: 500;
-	color: #475467;
+	color: var(--status-neutral-text);
 	white-space: nowrap;
 }
 
@@ -461,18 +461,18 @@
 }
 
 .payBadgePaid {
-	background: #e8f8ef;
-	color: #12b76a;
+	background: var(--status-success-bg);
+	color: var(--status-success-text);
 }
 
 .payBadgeAwaiting {
-	background: #f1edfe;
-	color: #7a5af8;
+	background: var(--status-purple-bg);
+	color: var(--status-purple-text);
 }
 
 .payBadgeOverdue {
-	background: #fef4e6;
-	color: #f79009;
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
 }
 
 /* —— panels / cards —— */
@@ -484,8 +484,8 @@
 	min-width: 0;
 	padding: 20px 22px;
 	border-radius: 14px;
-	background: #fff;
-	border: 1px solid #ededed;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
 	box-shadow: none;
 }
 
@@ -527,8 +527,8 @@
 	min-width: 0;
 	padding: 18px 20px 14px;
 	border-radius: 14px;
-	background: #fff;
-	border: 1px solid #ededed;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
 }
 
 .metricCardButton {
@@ -542,11 +542,11 @@
 	transition: border-color 0.15s ease;
 
 	&:hover {
-		border-color: #d0d5dd;
+		border-color: var(--color-border-strong);
 	}
 
 	&:focus-visible {
-		outline: 2px solid #2b69f3;
+		outline: 2px solid var(--color-primary);
 		outline-offset: 2px;
 	}
 }
@@ -572,29 +572,29 @@
 }
 
 .metricIcon_blue {
-	color: #2b69f3;
-	background: #eaf1fe;
+	color: var(--color-primary);
+	background: var(--status-info-bg);
 }
 
 .metricIcon_green {
 	color: #12b76a;
-	background: #e8f8ef;
+	background: var(--status-success-bg);
 }
 
 .metricIcon_orange {
 	color: #f79009;
-	background: #fef4e6;
+	background: var(--status-warning-bg);
 }
 
 .metricIcon_purple {
-	color: #7a5af8;
-	background: #f1edfe;
+	color: var(--status-purple-text);
+	background: var(--status-purple-bg);
 }
 
 .metricLabel {
 	font-size: 14px;
 	font-weight: 600;
-	color: #475467;
+	color: var(--status-neutral-text);
 }
 
 .metricValue {
@@ -607,7 +607,7 @@
 }
 
 .metricValueBlue {
-	color: #2b69f3;
+	color: var(--color-primary);
 }
 
 .metricValueGreen {
@@ -615,7 +615,7 @@
 }
 
 .metricValuePurple {
-	color: #7a5af8;
+	color: var(--status-purple-text);
 }
 
 .metricValueOrange {
@@ -757,7 +757,7 @@
 	gap: 10px;
 	font-size: 13px;
 	font-weight: 600;
-	color: #475467;
+	color: var(--status-neutral-text);
 
 	li {
 		display: flex;
@@ -789,7 +789,7 @@
 	gap: 10px 12px;
 	align-items: center;
 	padding: 12px 0;
-	border-bottom: 1px solid #f0f1f3;
+	border-bottom: 1px solid var(--color-border);
 	font-size: 13px;
 
 	&:last-child {
@@ -825,7 +825,7 @@
 
 .rankIndex {
 	font-weight: 700;
-	color: #98a2b3;
+	color: var(--color-text-muted);
 }
 
 .rankName {
@@ -848,7 +848,7 @@
 
 .rankValue {
 	font-weight: 700;
-	color: #344054;
+	color: var(--color-text);
 	text-align: right;
 	white-space: nowrap;
 }
@@ -890,7 +890,7 @@
 .hBarLabel {
 	font-size: 13px;
 	font-weight: 600;
-	color: #344054;
+	color: var(--color-text);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -899,7 +899,7 @@
 .hBarTrack {
 	height: 8px;
 	border-radius: 999px;
-	background: #eef0f4;
+	background: var(--color-surface-muted);
 	overflow: hidden;
 }
 
@@ -914,7 +914,7 @@
 	font-size: 13px;
 	font-weight: 700;
 	text-align: right;
-	color: #344054;
+	color: var(--color-text);
 }
 
 /* —— admission funnel + mini kpi —— */
@@ -935,8 +935,8 @@
 	gap: 6px;
 	padding: 14px 16px;
 	border-radius: 12px;
-	background: #f8f9fb;
-	border: 1px solid #f0f1f3;
+	background: var(--color-surface-muted);
+	border: 1px solid var(--color-border);
 }
 
 .kpiMiniLabel {
@@ -1008,7 +1008,7 @@
 .funnelLabel {
 	font-size: 13px;
 	font-weight: 600;
-	color: #344054;
+	color: var(--color-text);
 }
 
 .funnelPct {
@@ -1067,28 +1067,28 @@
 	border-radius: 10px;
 	font-size: 14px;
 	font-weight: 700;
-	background: #f8f9fb;
+	background: var(--color-surface-muted);
 	color: var(--color-text);
 }
 
 .dayToday {
-	outline: 2px solid #2b69f3;
+	outline: 2px solid var(--color-primary);
 	outline-offset: 1px;
 }
 
 .dayDue {
-	background: #fef4e6;
-	color: #b54708;
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
 }
 
 .dayOverdue {
-	background: #fef3f2;
-	color: #b42318;
+	background: var(--status-danger-bg);
+	color: var(--status-danger-text);
 }
 
 .dayPaid {
-	background: #e8f8ef;
-	color: #027a48;
+	background: var(--status-success-bg);
+	color: var(--status-success-text);
 }
 
 .legend {
@@ -1129,5 +1129,5 @@
 }
 
 .dotToday {
-	background: #2b69f3;
+	background: var(--color-primary);
 }

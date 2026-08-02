@@ -1,10 +1,22 @@
 /** Типы сущности Группа: полная модель и входные данные create/update. */
 
+import type { StudentStatus } from '@/entities/student'
+
 export type GroupStatus = 'planned' | 'active' | 'completed' | 'archived'
 
 export type GroupMember = {
 	id: string
 	name: string
+}
+
+/**
+ * Студент в составе группы — тот же {id,name}, что и GroupMember у mentor/support,
+ * но со статусом: отчисленных (status !== 'active') не убираем из состава (история
+ * группы не теряется), а фильтруют по статусу те места, которым нужен именно
+ * текущий актив (счётчики, дефолтные получатели ДЗ, очередь посещаемости).
+ */
+export type GroupStudentMember = GroupMember & {
+	status: StudentStatus
 }
 
 export type GroupDates = {
@@ -26,7 +38,7 @@ export type GroupFull = {
 	status: GroupStatus
 	mentor: GroupMember
 	support: GroupMember
-	students: GroupMember[]
+	students: GroupStudentMember[]
 	schedule: GroupSchedule
 	/** Сколько уроков за курс — считается при создании из дат и дней недели */
 	plannedLessonsCount: number

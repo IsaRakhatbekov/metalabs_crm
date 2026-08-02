@@ -15,6 +15,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 18,
 		nextPlannedDate: '2026-07-25',
 		status: 'due',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-1-rec-1',
@@ -73,6 +74,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 10,
 		nextPlannedDate: '2026-07-10',
 		status: 'overdue',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-2-rec-1',
@@ -131,6 +133,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 1,
 		nextPlannedDate: '2026-07-01',
 		status: 'overdue',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-3-rec-1',
@@ -180,6 +183,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 15,
 		nextPlannedDate: '2026-07-15',
 		status: 'overdue',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-4-rec-1',
@@ -220,6 +224,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 28,
 		nextPlannedDate: '2026-08-28',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-5-rec-1',
@@ -279,6 +284,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 5,
 		nextPlannedDate: '2026-08-05',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-6-rec-1',
@@ -337,6 +343,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 8,
 		nextPlannedDate: '2026-08-08',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-7-rec-1',
@@ -395,6 +402,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 12,
 		nextPlannedDate: '2026-08-12',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-8-rec-1',
@@ -453,6 +461,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 20,
 		nextPlannedDate: '2026-08-20',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-9-rec-1',
@@ -511,6 +520,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 5,
 		nextPlannedDate: '2026-07-05',
 		status: 'overdue',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-10-rec-1',
@@ -569,6 +579,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 22,
 		nextPlannedDate: '2026-07-22',
 		status: 'due',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-11-rec-1',
@@ -627,6 +638,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 28,
 		nextPlannedDate: '2026-07-28',
 		status: 'due',
+		activeDeferral: null,
 		history: [],
 	},
 	{
@@ -639,6 +651,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 8,
 		nextPlannedDate: '2026-07-08',
 		status: 'overdue',
+		activeDeferral: null,
 		history: [],
 	},
 	{
@@ -651,6 +664,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 15,
 		nextPlannedDate: '2026-08-15',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-14-rec-1',
@@ -709,6 +723,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 3,
 		nextPlannedDate: '2026-08-03',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-15-rec-1',
@@ -767,6 +782,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 1,
 		nextPlannedDate: '2026-08-01',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-16-rec-1',
@@ -798,6 +814,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 12,
 		nextPlannedDate: '2026-07-12',
 		status: 'overdue',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-17-rec-1',
@@ -820,6 +837,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 27,
 		nextPlannedDate: '2026-07-27',
 		status: 'due',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-18-rec-1',
@@ -842,6 +860,7 @@ export const paymentsMock: PaymentFull[] = [
 		paymentDay: 6,
 		nextPlannedDate: '2026-08-06',
 		status: 'paid',
+		activeDeferral: null,
 		history: [
 			{
 				id: 'pay-19-rec-1',

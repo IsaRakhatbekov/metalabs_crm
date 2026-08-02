@@ -1,5 +1,6 @@
 import { LogoutButton } from '@/features/auth'
 import { BrandLogo } from '@/shared/ui/BrandLogo'
+import { ThemeToggle } from '@/shared/ui/ThemeToggle'
 import { StudentNav } from './StudentNav'
 import styles from './layout.module.scss'
 
@@ -17,6 +18,7 @@ export default function StudentLayout({
 				</div>
 				<StudentNav />
 				<div className={styles.asideFooter}>
+					<ThemeToggle />
 					<LogoutButton />
 				</div>
 			</aside>

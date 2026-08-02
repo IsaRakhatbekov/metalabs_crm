@@ -11,11 +11,13 @@ const MANAGER_RECORDED_BY = 'user-mgr1'
 type ManagerStudentPaymentProps = {
 	payment: PaymentFull
 	groupPrice: number | null
+	studentName?: string
 }
 
 export function ManagerStudentPayment({
 	payment,
 	groupPrice,
+	studentName,
 }: ManagerStudentPaymentProps) {
 	return (
 		<StudentPaymentCard
@@ -23,6 +25,7 @@ export function ManagerStudentPayment({
 			groupPrice={groupPrice}
 			canRecord
 			recordedBy={MANAGER_RECORDED_BY}
+			studentName={studentName}
 		/>
 	)
 }

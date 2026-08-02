@@ -172,8 +172,10 @@ export function GroupDetailView({
 
 			<div className={styles.studentsBlock}>
 				<div className={styles.studentsHeader}>
-					<h2 className={styles.studentsTitle}>Студенты</h2>
-					<span className={styles.studentsCount}>{studentsCount}</span>
+					<div className={styles.studentsTitleGroup}>
+						<h2 className={styles.studentsTitle}>Студенты</h2>
+						<span className={styles.studentsCount}>{studentsCount}</span>
+					</div>
 				</div>
 
 				{studentRows.length === 0 ? (

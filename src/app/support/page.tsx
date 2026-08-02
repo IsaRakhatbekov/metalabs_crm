@@ -19,7 +19,7 @@ import {
 	type LessonFull,
 } from '@/entities/lesson'
 import { getPortfolios } from '@/entities/portfolio'
-import { buildAttentionOverview } from '@/entities/student'
+import { buildAttentionOverview, buildUpcomingBirthdays, getStudents } from '@/entities/student'
 import { SupportOverviewCharts, type GroupProgressChart } from './SupportOverviewCharts'
 import styles from './page.module.scss'
 
@@ -151,16 +151,28 @@ function buildMonthGrid(anchor: string) {
 
 export default async function SupportPage() {
 	const today = todayValue()
-	const [employee, myGroups, todayLessonsAll, pendingPortfolios] =
+	const [employee, myGroupsRaw, todayLessonsAll, pendingPortfolios, allStudents] =
 		await Promise.all([
 			getEmployeeById(CURRENT_SUPPORT_ID),
 			getGroups({ supportId: CURRENT_SUPPORT_ID }),
 			getLessons({ date: today }),
 			getPortfolios({ status: 'pending' }),
+			getStudents(),
 		])
+
+	// Отчисленные не должны считаться в «текущем составе» (счётчики, дефолтные
+	// получатели ДЗ) — сама история уроков/посещаемости их всё равно не теряет.
+	const myGroups = myGroupsRaw.map(group => ({
+		...group,
+		students: group.students.filter(student => student.status === 'active'),
+	}))
 
 	const myGroupIds = new Set(myGroups.map(group => group.id))
 	const groupById = new Map(myGroups.map(group => [group.id, group]))
+	const upcomingBirthdays = buildUpcomingBirthdays(
+		allStudents.filter(student => myGroupIds.has(student.groupId)),
+		today,
+	)
 
 	const todayLessons = todayLessonsAll
 		.filter(lesson => myGroupIds.has(lesson.groupId))
@@ -411,6 +423,38 @@ export default async function SupportPage() {
 							</ul>
 						)}
 					</article>
+
+					{upcomingBirthdays.length > 0 ? (
+						<article className={styles.infoCard}>
+							<div className={styles.cardHead}>
+								<h3 className={styles.cardTitle}>Дни рождения</h3>
+							</div>
+							<ul className={styles.todayList}>
+								{upcomingBirthdays.map(item => (
+									<li key={item.studentId}>
+										<Link
+											href={`/support/students/${item.studentId}`}
+											className={styles.todayItem}
+										>
+											<div>
+												<p className={styles.todayTime}>{item.fullName}</p>
+												<p className={styles.todayGroup}>
+													{groupById.get(item.groupId)?.name ?? item.groupId}
+												</p>
+											</div>
+											<span className={styles.todayAction}>
+												{item.daysUntil === 0
+													? 'Сегодня'
+													: item.daysUntil === 1
+														? 'Завтра'
+														: `Через ${item.daysUntil} дн.`}
+											</span>
+										</Link>
+									</li>
+								))}
+							</ul>
+						</article>
+					) : null}
 
 					<article className={styles.summaryCard}>
 						<h3 className={styles.cardTitle}>Сводка</h3>

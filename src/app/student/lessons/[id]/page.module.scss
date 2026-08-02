@@ -35,6 +35,9 @@
 }
 
 .deadlineLabel {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 	font-size: 12px;
 	font-weight: 700;
 	letter-spacing: 0.04em;
@@ -49,6 +52,9 @@
 }
 
 .deadlineMuted {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 	margin: 0;
 	font-size: 14px;
 	font-weight: 500;
@@ -410,7 +416,7 @@
 	background: linear-gradient(
 		135deg,
 		var(--color-primary-soft) 0%,
-		#fff 55%
+		var(--color-surface) 55%
 	);
 	box-shadow: var(--shadow-card);
 }

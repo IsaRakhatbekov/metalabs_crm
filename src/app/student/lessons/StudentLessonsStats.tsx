@@ -3,6 +3,7 @@
 'use client'
 
 import { Chart } from '@/shared/ui/Chart'
+import { DeadlineIcon } from '@/shared/ui/icons'
 import type { EChartsOption } from 'echarts'
 import styles from './page.module.scss'
 
@@ -159,6 +160,7 @@ export function StudentLessonsStats({
 				</p>
 				{nearestDeadline ? (
 					<p className={styles.reminderDeadline}>
+						<DeadlineIcon size={14} />
 						Ближайший дедлайн · {formatRuDate(nearestDeadline)}
 					</p>
 				) : null}

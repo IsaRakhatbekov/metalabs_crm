@@ -3,6 +3,7 @@
 import {
 	CalendarIcon,
 	EmployeesIcon,
+	ExpenseIcon,
 	FolderIcon,
 	OverviewIcon,
 	PaymentIcon,
@@ -53,6 +54,12 @@ const NAV_ITEMS: {
 		label: 'Оплаты',
 		match: path => path.startsWith('/director/payments'),
 		Icon: PaymentIcon,
+	},
+	{
+		href: '/director/finance',
+		label: 'Финансы',
+		match: path => path.startsWith('/director/finance'),
+		Icon: ExpenseIcon,
 	},
 	{
 		href: '/director/calendar',

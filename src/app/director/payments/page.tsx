@@ -6,11 +6,12 @@ import {
 	getPayments,
 } from '@/entities/payment'
 import {
-	buildMonthAdvancesReport,
-	EmployeeAdvancesTable,
+	buildMonthEmployeeFinanceReport,
+	EmployeeFinanceTable,
 	getEmployees,
 } from '@/entities/employee'
 import { getGroups } from '@/entities/group'
+import { getPositions } from '@/entities/position'
 import { getStudents } from '@/entities/student'
 import { DirectorPaymentsCharts } from '../DirectorPaymentsCharts'
 import styles from './page.module.scss'
@@ -29,14 +30,23 @@ export default async function DirectorPaymentsPage() {
 	const today = todayValue()
 	const month = today.slice(0, 7)
 
-	const [payments, students, groups, employees] = await Promise.all([
+	const [payments, students, groups, employees, positions] = await Promise.all([
 		getPayments(),
 		getStudents(),
 		getGroups(),
 		getEmployees({ status: 'active' }),
+		getPositions(),
 	])
 
-	const advanceRows = buildMonthAdvancesReport(employees, month)
+	const positionNameById = new Map(
+		positions.map(position => [position.id, position.name]),
+	)
+
+	const employeeFinanceRows = buildMonthEmployeeFinanceReport(
+		employees,
+		month,
+		positionNameById,
+	)
 
 	const report = buildMonthFinanceReport({
 		payments,
@@ -94,6 +104,17 @@ export default async function DirectorPaymentsPage() {
 				</p>
 			</header>
 
+			<section className={styles.section}>
+				<div className={styles.sectionHead}>
+					<h2 className={styles.sectionTitle}>Сотрудники</h2>
+					<span className={styles.sectionHint}>{monthLabel}</span>
+				</div>
+				<EmployeeFinanceTable
+					rows={employeeFinanceRows}
+					employeeBasePath='/director/employees'
+				/>
+			</section>
+
 			<DirectorPaymentsCharts
 				monthLabel={monthTitle}
 				paidStudentCount={report.buckets.paid.studentCount}
@@ -114,17 +135,6 @@ export default async function DirectorPaymentsPage() {
 				}))}
 				upcomingRows={upcomingRows}
 			/>
-
-			<section className={styles.advancesSection}>
-				<div className={styles.sectionHead}>
-					<h2 className={styles.sectionTitle}>Авансы за месяц</h2>
-					<span className={styles.sectionHint}>{monthLabel}</span>
-				</div>
-				<EmployeeAdvancesTable
-					rows={advanceRows}
-					employeeBasePath='/director/employees'
-				/>
-			</section>
 		</section>
 	)
 }

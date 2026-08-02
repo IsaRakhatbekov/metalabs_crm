@@ -9,6 +9,7 @@ import {
 	type LessonCardHomeworkStatus,
 	type LessonFull,
 } from '@/entities/lesson'
+import { DeadlineIcon } from '@/shared/ui/icons'
 import { StudentLessonsStats, type LessonsHwFilter } from './StudentLessonsStats'
 import styles from './page.module.scss'
 
@@ -110,7 +111,10 @@ export function StudentLessonsClient({
 						<div className={styles.listScroll}>
 							<div className={styles.tableHead} aria-hidden>
 								<span>Урок</span>
-								<span>Дедлайн</span>
+								<span className={styles.tableHeadIcon}>
+									<DeadlineIcon size={13} />
+									Дедлайн
+								</span>
 								<span>Статус ДЗ</span>
 							</div>
 							<ul className={styles.list}>

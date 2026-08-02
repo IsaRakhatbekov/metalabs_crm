@@ -364,12 +364,25 @@
 	gap: 6px;
 }
 
+.progressLabels {
+	display: flex;
+	align-items: baseline;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
 .progressValue {
-	align-self: flex-end;
 	font-size: 13px;
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
 	color: var(--color-primary);
+}
+
+.progressCount {
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-text-secondary);
 }
 
 /* —— finance —— */
@@ -566,4 +579,15 @@
 
 .planAction {
 	display: flex;
+}
+
+.editRow {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.editTrigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
 }

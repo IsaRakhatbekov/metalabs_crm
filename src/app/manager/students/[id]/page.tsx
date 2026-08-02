@@ -1,6 +1,7 @@
 /** Страница профиля студента: данные + прогресс курса и посещаемость. */
 
 import { notFound } from 'next/navigation'
+import { isRestrictedManagerAccess } from '@/entities/employee'
 import { getGroups } from '@/entities/group'
 import {
 	calcMissedHomework,
@@ -18,6 +19,7 @@ import {
 import { getLeaveReasons } from '@/entities/leave-reason'
 import { getPaymentByStudentId } from '@/entities/payment'
 import { getStudentById } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { BackLink } from '@/shared/ui/BackLink'
 import { ManagerStudentPayment } from './ManagerStudentPayment'
 import { StudentProfile } from './StudentProfile'
@@ -37,14 +39,19 @@ export default async function ManagerStudentDetailsPage({
 		notFound()
 	}
 
-	const [groups, groupLessons, homeworks, payment, leaveReasons] =
+	const [groups, groupLessons, homeworks, payment, leaveReasons, reviewer] =
 		await Promise.all([
 			getGroups(),
 			getLessonsByGroupId(student.groupId),
 			getHomeworksByGroupId(student.groupId),
 			getPaymentByStudentId(student.id),
 			getLeaveReasons(),
+			getCurrentUser(),
 		])
+
+	const canDelete =
+		reviewer?.role === 'director' ||
+		(reviewer?.role === 'manager' && !(await isRestrictedManagerAccess(reviewer)))
 
 	const group = groups.find(item => item.id === student.groupId)
 	const courseProgress = group
@@ -88,11 +95,13 @@ export default async function ManagerStudentDetailsPage({
 				courseProgressCounts={courseProgressCounts}
 				homeworkSubmittedCounts={homeworkSubmittedCounts}
 				leaveReasons={leaveReasons}
+				canDelete={canDelete}
 			/>
 			{payment ? (
 				<ManagerStudentPayment
 					payment={payment}
 					groupPrice={group?.price ?? null}
+					studentName={student.fullName}
 				/>
 			) : null}
 		</section>

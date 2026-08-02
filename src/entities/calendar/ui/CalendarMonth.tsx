@@ -15,6 +15,7 @@ import {
 	toTodayValue,
 } from '../model/getMonthGrid'
 import { buildGroupToneMap, buildLegendItems } from './groupTones'
+import { CalendarAdvanceBadge } from './CalendarAdvanceBadge'
 import { CalendarPaymentBadge } from './CalendarPaymentBadge'
 import styles from './CalendarMonth.module.scss'
 
@@ -46,12 +47,16 @@ type CalendarMonthProps = {
 	showLessons?: boolean
 	/** Показывать плановые оплаты. По умолчанию true. */
 	showPayments?: boolean
+	/** Показывать авансы сотрудников. По умолчанию false. */
+	showAdvances?: boolean
 	/** Показывать легенду цветов групп сверху. По умолчанию true. */
 	showLegend?: boolean
 	/** Доп. query (например layers), сохраняются при навигации. */
 	queryExtras?: Record<string, string>
 	/** Базовый путь профиля студента — для ссылки в карточке оплаты. */
 	studentProfileBasePath?: string
+	/** Базовый путь карточки сотрудника — для ссылки в карточке аванса. */
+	employeeProfileBasePath?: string
 	/** Слот справа в тулбаре (после стрелок навигации). */
 	toolbarEnd?: ReactNode
 }
@@ -163,7 +168,9 @@ function buildDayItems(
 	options: {
 		showLessons: boolean
 		showPayments: boolean
+		showAdvances: boolean
 		studentProfileBasePath?: string
+		employeeProfileBasePath?: string
 	},
 ): { visible: DayItem[]; hiddenCount: number } {
 	const lessons = options.showLessons
@@ -171,6 +178,7 @@ function buildDayItems(
 		: []
 	const groupStarts = options.showLessons ? (dayData?.groupStarts ?? []) : []
 	const payments = options.showPayments ? (dayData?.payments ?? []) : []
+	const advances = options.showAdvances ? (dayData?.advances ?? []) : []
 
 	const items: DayItem[] = [
 		...groupStarts.map(start => ({
@@ -224,6 +232,19 @@ function buildDayItems(
 				/>
 			),
 		})),
+		...advances.map(advance => ({
+			key: `adv-${advance.employeeId}-${advance.issuedAt}`,
+			node: (
+				<CalendarAdvanceBadge
+					advance={advance}
+					employeeHref={
+						options.employeeProfileBasePath
+							? `${options.employeeProfileBasePath}/${advance.employeeId}`
+							: undefined
+					}
+				/>
+			),
+		})),
 	]
 
 	return {
@@ -241,9 +262,11 @@ export function CalendarMonth({
 	basePath,
 	showLessons = true,
 	showPayments = true,
+	showAdvances = false,
 	showLegend = true,
 	queryExtras,
 	studentProfileBasePath,
+	employeeProfileBasePath,
 	toolbarEnd,
 }: CalendarMonthProps) {
 	const today = toTodayValue()
@@ -257,7 +280,15 @@ export function CalendarMonth({
 		showLessons && calendar.days.some(day => day.groupStarts.length > 0)
 	const hasPaymentsVisible =
 		showPayments && calendar.days.some(day => day.payments.length > 0)
-	const layerOptions = { showLessons, showPayments, studentProfileBasePath }
+	const hasAdvancesVisible =
+		showAdvances && calendar.days.some(day => day.advances.length > 0)
+	const layerOptions = {
+		showLessons,
+		showPayments,
+		showAdvances,
+		studentProfileBasePath,
+		employeeProfileBasePath,
+	}
 
 	const currentState: QueryState = {
 		view: mode,
@@ -414,6 +445,17 @@ export function CalendarMonth({
 									].join(' ')}
 								/>
 								Оплата
+							</span>
+						) : null}
+						{hasAdvancesVisible ? (
+							<span className={styles.legendItem}>
+								<span
+									className={[
+										styles.legendSwatch,
+										styles.legendSwatchAdvance,
+									].join(' ')}
+								/>
+								Аванс сотруднику
 							</span>
 						) : null}
 					</div>

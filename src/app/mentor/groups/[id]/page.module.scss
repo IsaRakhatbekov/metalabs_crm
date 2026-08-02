@@ -166,7 +166,7 @@
 .studentsListEmptyIcon {
 	width: 40px;
 	height: 40px;
-	color: #828282;
+	color: var(--color-text-muted);
 }
 
 .cardLink {
@@ -313,8 +313,8 @@
 .lessonBadge {
 	padding: 4px 10px;
 	border-radius: var(--radius-pill);
-	background: #fff3e0;
-	color: #c2410c;
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
 	font-size: 13px;
 	font-weight: 700;
 	white-space: nowrap;
@@ -330,7 +330,7 @@
 	margin: 0;
 	font-size: 15px;
 	font-weight: 600;
-	color: #c62828;
+	color: var(--status-danger-text);
 }
 
 .formActions {

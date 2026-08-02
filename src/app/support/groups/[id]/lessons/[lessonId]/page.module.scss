@@ -35,6 +35,9 @@
 }
 
 .deadlineLabel {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 	font-size: 12px;
 	font-weight: 700;
 	letter-spacing: 0.04em;
@@ -49,6 +52,9 @@
 }
 
 .deadlineMuted {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 	margin: 0;
 	font-size: 14px;
 	font-weight: 500;
@@ -507,41 +513,21 @@
 .scoreChip {
 	min-width: 48px;
 	height: 40px;
-	padding: 0 12px;
+	padding: 0 16px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius-lg);
 	background: var(--color-surface);
 	color: var(--color-text);
 	font: inherit;
-	font-size: 16px;
+	font-size: 15px;
 	font-weight: 700;
 	cursor: pointer;
-}
-
-.scoreChipCustom {
-	min-width: auto;
-	padding: 0 14px;
 }
 
 .scoreChipActive {
 	border-color: var(--color-primary);
 	background: var(--color-primary-soft);
 	color: var(--color-primary);
-}
-
-.scoreCustomInput {
-	width: 120px;
-	height: 40px;
-	padding: 0 12px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius-lg);
-	background: var(--color-surface);
-	color: var(--color-text);
-	font: inherit;
-	font-size: 16px;
-	font-weight: 700;
-	font-variant-numeric: tabular-nums;
-	flex-shrink: 0;
 }
 
 .reviewError {

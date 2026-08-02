@@ -3,7 +3,11 @@
 /** Мой план: pie-chart активные/выполнено + список активных планов с дедлайном. */
 
 import type { EChartsOption } from 'echarts'
+import { useEffect, useState } from 'react'
+import { Button } from '@/shared/ui/Button'
 import { Chart } from '@/shared/ui/Chart'
+import { DeadlineIcon } from '@/shared/ui/icons'
+import { Modal } from '@/shared/ui/Modal'
 import { formatEmployeeSalary } from '../model/formatEmployeeSalary'
 import { summarizeEmployeePlans } from '../model/summarizeEmployeePlans'
 import type { EmployeePlan } from '../model/types'
@@ -13,15 +17,74 @@ type EmployeePlanSummaryProps = {
 	plans: EmployeePlan[]
 }
 
+/** Сколько дней после выполнения плана ещё показывать поздравление. */
+const CELEBRATION_WINDOW_DAYS = 3
+const CELEBRATED_PLANS_KEY = 'metalabs-celebrated-plans'
+
 function formatDate(value: string): string {
 	const [year, month, day] = value.split('-')
 	if (!year || !month || !day) return value
 	return `${day}.${month}.${year}`
 }
 
+function todayValue(): string {
+	const now = new Date()
+	const y = now.getFullYear()
+	const m = String(now.getMonth() + 1).padStart(2, '0')
+	const d = String(now.getDate()).padStart(2, '0')
+	return `${y}-${m}-${d}`
+}
+
+function daysSince(fromDate: string, today: string): number {
+	const msPerDay = 24 * 60 * 60 * 1000
+	const diff =
+		new Date(`${today}T00:00:00`).getTime() -
+		new Date(`${fromDate}T00:00:00`).getTime()
+	return Math.round(diff / msPerDay)
+}
+
+function readCelebratedIds(): string[] {
+	try {
+		const raw = window.localStorage.getItem(CELEBRATED_PLANS_KEY)
+		const parsed = raw ? JSON.parse(raw) : []
+		return Array.isArray(parsed) ? parsed : []
+	} catch {
+		return []
+	}
+}
+
 export function EmployeePlanSummary({ plans }: EmployeePlanSummaryProps) {
 	const summary = summarizeEmployeePlans(plans)
 	const total = summary.activeCount + summary.fulfilledCount
+	const [celebratePlan, setCelebratePlan] = useState<EmployeePlan | null>(null)
+
+	useEffect(() => {
+		const today = todayValue()
+		const celebratedIds = readCelebratedIds()
+
+		const candidate = plans.find(plan => {
+			if (plan.status !== 'fulfilled' || !plan.fulfilledAt) return false
+			if (celebratedIds.includes(plan.id)) return false
+			const age = daysSince(plan.fulfilledAt, today)
+			return age >= 0 && age <= CELEBRATION_WINDOW_DAYS
+		})
+
+		if (candidate) setCelebratePlan(candidate)
+	}, [plans])
+
+	const closeCelebration = () => {
+		if (!celebratePlan) return
+		try {
+			const celebratedIds = readCelebratedIds()
+			window.localStorage.setItem(
+				CELEBRATED_PLANS_KEY,
+				JSON.stringify([...celebratedIds, celebratePlan.id]),
+			)
+		} catch {
+			/* localStorage недоступен — просто закрываем без сохранения */
+		}
+		setCelebratePlan(null)
+	}
 
 	const option: EChartsOption = {
 		tooltip: { trigger: 'item', formatter: '{b}: {c}' },
@@ -100,12 +163,33 @@ export function EmployeePlanSummary({ plans }: EmployeePlanSummaryProps) {
 								</span>
 							</div>
 							<p className={styles.planDeadline}>
+								<DeadlineIcon size={14} />
 								Дедлайн: {formatDate(plan.deadline)}
 							</p>
 						</li>
 					))}
 				</ul>
 			) : null}
+
+			<Modal
+				open={Boolean(celebratePlan)}
+				onClose={closeCelebration}
+				title='План выполнен!'
+			>
+				{celebratePlan ? (
+					<div className={styles.celebration}>
+						<span className={styles.celebrationMark} aria-hidden>
+							✓
+						</span>
+						<p className={styles.celebrationTitle}>{celebratePlan.title}</p>
+						<p className={styles.celebrationText}>
+							Поздравляем с выполнением плана! Премия{' '}
+							{formatEmployeeSalary(celebratePlan.bonusAmount)}.
+						</p>
+						<Button onClick={closeCelebration}>Спасибо!</Button>
+					</div>
+				) : null}
+			</Modal>
 		</article>
 	)
 }

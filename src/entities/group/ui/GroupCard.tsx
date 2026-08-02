@@ -47,7 +47,10 @@ function studentsLabel(count: number): string {
 
 export function GroupCard({ group, classroomName }: GroupCardProps) {
 	const palette = pickPalette(group.id)
-	const people = [group.mentor, group.support, ...group.students]
+	const activeStudents = group.students.filter(
+		student => student.status === 'active',
+	)
+	const people = [group.mentor, group.support, ...activeStudents]
 	const visiblePeople = people.slice(0, 3)
 	const extraCount = Math.max(0, people.length - visiblePeople.length)
 
@@ -80,7 +83,7 @@ export function GroupCard({ group, classroomName }: GroupCardProps) {
 						<span className={styles.avatarMore}>+{extraCount}</span>
 					) : null}
 				</div>
-				<span className={styles.count}>{studentsLabel(group.students.length)}</span>
+				<span className={styles.count}>{studentsLabel(activeStudents.length)}</span>
 			</div>
 		</article>
 	)

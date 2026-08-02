@@ -13,6 +13,7 @@ import {
 	getStudents,
 	RISK_MISSED_LESSONS,
 } from '@/entities/student'
+import { AttentionIcon } from '@/shared/ui/icons'
 import styles from './page.module.scss'
 
 /** Пока нет авторизации — фиксированный менеджер. */
@@ -205,7 +206,10 @@ export default async function ManagerPage() {
 
 						<article className={styles.infoCard}>
 							<div className={styles.cardHead}>
-								<h3 className={styles.cardTitle}>Пропустили подряд</h3>
+								<h3 className={`${styles.cardTitle} ${styles.cardTitleIcon}`}>
+									<AttentionIcon size={16} />
+									Пропустили подряд
+								</h3>
 								<Link href='/manager/students' className={styles.sectionLink}>
 									Студенты
 								</Link>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import type { EnrollmentFormat } from '@/entities/student'
 import { Button } from '@/shared/ui/Button'
+import { PlusIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
 import { registerStudentAction } from '../api/authActions'
@@ -107,7 +108,14 @@ export function RegisterForm() {
 			{error ? <p className={styles.error}>{error}</p> : null}
 
 			<Button type='submit' disabled={isPending} className={styles.submit}>
-				{isPending ? 'Отправка…' : 'Создать аккаунт'}
+				{isPending ? (
+					'Отправка…'
+				) : (
+					<>
+						Создать аккаунт
+						<PlusIcon size={16} />
+					</>
+				)}
 			</Button>
 
 			<p className={styles.footer}>

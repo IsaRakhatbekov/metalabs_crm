@@ -5,6 +5,7 @@ export type {
 	GroupMember,
 	GroupSchedule,
 	GroupStatus,
+	GroupStudentMember,
 	StudentGroupView,
 	UpdateGroupInput,
 } from './model/types'
@@ -23,7 +24,6 @@ export {
 	updateGroup,
 } from './api/groupApi'
 export type { GetGroupsParams } from './api/groupApi'
-export { deleteGroupAction } from './api/deleteGroupAction'
 export { syncGroupStudentsPaymentsAction } from './api/syncGroupStudentsPaymentsAction'
 export { groupsMock } from './api/mocks'
 export { calcGroupEndDate } from './model/calcGroupEndDate'

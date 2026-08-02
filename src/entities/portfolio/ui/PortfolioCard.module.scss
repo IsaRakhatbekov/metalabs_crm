@@ -74,13 +74,13 @@
 }
 
 .status_pending {
-	color: #b45309;
-	background: #fff7ed;
+	color: var(--status-warning-text);
+	background: var(--status-warning-bg);
 }
 
 .status_published {
-	color: #047857;
-	background: var(--color-success-soft);
+	color: var(--status-success-text);
+	background: var(--status-success-bg);
 }
 
 .status_rejected {

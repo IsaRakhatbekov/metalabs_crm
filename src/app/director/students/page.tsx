@@ -13,13 +13,13 @@ function todayValue(): string {
 }
 
 type DirectorStudentsPageProps = {
-	searchParams: Promise<{ deletedStudent?: string }>
+	searchParams: Promise<{ expelledStudent?: string }>
 }
 
 export default async function DirectorStudentsPage({
 	searchParams,
 }: DirectorStudentsPageProps) {
-	const { deletedStudent } = await searchParams
+	const { expelledStudent } = await searchParams
 	const today = todayValue()
 
 	const [students, groups, payments] = await Promise.all([
@@ -35,7 +35,7 @@ export default async function DirectorStudentsPage({
 			payments={payments}
 			today={today}
 			studentProfileBasePath='/director/students'
-			deletedStudentName={deletedStudent}
+			expelledStudentName={expelledStudent}
 		/>
 	)
 }

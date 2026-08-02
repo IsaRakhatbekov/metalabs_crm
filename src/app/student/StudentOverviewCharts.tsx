@@ -5,8 +5,37 @@
 import Link from 'next/link'
 import { Chart } from '@/shared/ui/Chart'
 import type { TopicToReview } from '@/entities/lesson'
+import { useTheme } from '@/shared/lib/theme/useTheme'
 import type { EChartsOption } from 'echarts'
 import styles from './page.module.scss'
+
+/** Цвета для inline-стилей ECharts — canvas не читает CSS var, дублируем значения из globals.css. */
+const CHART_COLORS = {
+	light: {
+		text: '#1a1d26',
+		textSecondary: '#6b7280',
+		textMuted: '#9ca3af',
+		border: '#e8eaf0',
+		surface: '#ffffff',
+		surfaceMuted: '#f3f4f8',
+		notPlanned: '#d8dbe6',
+		primary: '#7c4dff',
+		primarySoft: '#9b7bff',
+		danger: '#ef4444',
+	},
+	dark: {
+		text: '#e8e9ee',
+		textSecondary: '#a3a7b7',
+		textMuted: '#767b8c',
+		border: '#2a2d3a',
+		surface: '#171922',
+		surfaceMuted: '#1f212c',
+		notPlanned: '#3a3e4d',
+		primary: '#9b7bff',
+		primarySoft: '#7c4dff',
+		danger: '#f87171',
+	},
+} as const
 
 type StudentOverviewChartsProps = {
 	attendancePercent: number
@@ -74,9 +103,11 @@ export function StudentOverviewCharts({
 	topicsToReview,
 }: StudentOverviewChartsProps) {
 	const missedDoneCount = Math.max(0, missedHomework.total - missedHomework.missed)
+	const theme = useTheme()
+	const c = CHART_COLORS[theme]
 
 	const attendancePieOption: EChartsOption = {
-		color: ['#7c4dff', '#9b7bff', '#ef4444'],
+		color: [c.primary, c.primarySoft, c.danger],
 		tooltip: { trigger: 'item' },
 		legend: {
 			orient: 'vertical',
@@ -85,14 +116,14 @@ export function StudentOverviewCharts({
 			icon: 'circle',
 			itemWidth: 10,
 			itemHeight: 10,
-			textStyle: { color: '#6b7280', fontSize: 12 },
+			textStyle: { color: c.textSecondary, fontSize: 12 },
 		},
 		title: {
 			text: `${attendancePercent}%`,
 			left: '30%',
 			top: '42%',
 			textAlign: 'center',
-			textStyle: { fontSize: 20, fontWeight: 700, color: '#1a1d26' },
+			textStyle: { fontSize: 20, fontWeight: 700, color: c.text },
 		},
 		series: [
 			{
@@ -135,10 +166,10 @@ export function StudentOverviewCharts({
 			itemSymbol: 'roundRect',
 			itemWidth: 14,
 			itemHeight: 14,
-			textStyle: { color: '#6b7280', fontSize: 12 },
+			textStyle: { color: c.textSecondary, fontSize: 12 },
 			pieces: [
-				{ value: 1, label: 'Пройдено', color: '#7c4dff' },
-				{ value: 2, label: 'Запланировано', color: '#d8dbe6' },
+				{ value: 1, label: 'Пройдено', color: c.primary },
+				{ value: 2, label: 'Запланировано', color: c.notPlanned },
 			],
 		},
 		calendar: {
@@ -150,12 +181,12 @@ export function StudentOverviewCharts({
 			cellSize: ['auto', 16],
 			itemStyle: {
 				borderWidth: 2,
-				borderColor: '#fff',
-				color: '#f3f4f8',
+				borderColor: c.surface,
+				color: c.surfaceMuted,
 			},
 			splitLine: {
 				show: true,
-				lineStyle: { color: '#e8eaf0', width: 1 },
+				lineStyle: { color: c.border, width: 1 },
 			},
 			yearLabel: { show: false },
 			monthLabel: {
@@ -173,13 +204,13 @@ export function StudentOverviewCharts({
 					'Ноя',
 					'Дек',
 				],
-				color: '#6b7280',
+				color: c.textSecondary,
 				fontSize: 11,
 			},
 			dayLabel: {
 				firstDay: 1,
 				nameMap: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
-				color: '#9ca3af',
+				color: c.textMuted,
 				fontSize: 10,
 			},
 		},
@@ -193,11 +224,11 @@ export function StudentOverviewCharts({
 	}
 
 	const homeworkStatusOption: EChartsOption = {
-		color: ['#ef4444', '#f59e0b', '#7c4dff'],
+		color: [c.danger, '#f59e0b', c.primary],
 		legend: {
 			data: ['Пропущено', 'Возвращено', 'В порядке'],
 			top: 0,
-			textStyle: { color: '#6b7280', fontSize: 12 },
+			textStyle: { color: c.textSecondary, fontSize: 12 },
 		},
 		tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
 		grid: { left: 40, right: 12, top: 40, bottom: 24 },
@@ -205,14 +236,14 @@ export function StudentOverviewCharts({
 			type: 'category',
 			data: ['Домашние задания'],
 			splitLine: { show: false },
-			axisLabel: { color: '#6b7280', fontSize: 12 },
-			axisLine: { lineStyle: { color: '#e8eaf0' } },
+			axisLabel: { color: c.textSecondary, fontSize: 12 },
+			axisLine: { lineStyle: { color: c.border } },
 		},
 		yAxis: {
 			type: 'value',
 			minInterval: 1,
-			axisLabel: { color: '#9ca3af' },
-			splitLine: { lineStyle: { color: '#f3f4f8' } },
+			axisLabel: { color: c.textMuted },
+			splitLine: { lineStyle: { color: c.surfaceMuted } },
 		},
 		series: [
 			{

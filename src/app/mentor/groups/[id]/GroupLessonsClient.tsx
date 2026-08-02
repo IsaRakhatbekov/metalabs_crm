@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { type LessonFull } from '@/entities/lesson'
 import { Button } from '@/shared/ui/Button'
+import { PlusIcon } from '@/shared/ui/icons'
 import { CreateLessonForm } from './CreateLessonForm'
 import styles from './page.module.scss'
 
@@ -105,7 +106,10 @@ export function GroupLessonsClient({
 				<div className={styles.lessonsHeaderActions}>
 					<span className={styles.studentsCount}>{lessons.length}</span>
 					{!isCreating ? (
-						<Button onClick={() => setIsCreating(true)}>Создать урок</Button>
+						<Button onClick={() => setIsCreating(true)}>
+							Создать урок
+							<PlusIcon size={16} />
+						</Button>
 					) : null}
 				</div>
 			</div>

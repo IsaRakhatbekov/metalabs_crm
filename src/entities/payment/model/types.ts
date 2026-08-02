@@ -7,6 +7,25 @@ export type PaymentStatus = 'paid' | 'due' | 'overdue'
 export type PaymentMethod = 'cash' | 'online'
 
 /**
+ * Отсрочка платежа: студент попросил перенести срок оплаты этого месяца.
+ * Применяется сразу к nextPlannedDate (перенос реальной даты — учитывается везде:
+ * должники, календарь, ближайшие платежи), это поле — только память о самом факте
+ * отсрочки (откуда/куда/кто/когда) для бейджа "была отсрочка" и вкладки "Отсрочка".
+ * Пока toDate >= сегодня — считается ещё актуальной (виден бейдж с новой датой).
+ */
+export type PaymentDeferral = {
+	/** Дата, которая была до отсрочки (YYYY-MM-DD) */
+	fromDate: string
+	/** Новая согласованная дата платежа YYYY-MM-DD (= nextPlannedDate на момент отсрочки) */
+	toDate: string
+	note: string | null
+	/** id менеджера/директора, кто зафиксировал отсрочку */
+	recordedBy: string
+	/** Дата фиксации YYYY-MM-DD */
+	requestedAt: string
+}
+
+/**
  * Одна запись в истории — факт оплаты.
  * amount может отличаться от плановой суммы (частичная / другая сумма).
  */
@@ -57,14 +76,17 @@ export type PaymentFull = {
 	nextPlannedDate: string
 	status: PaymentStatus
 	history: PaymentRecord[]
+	/** Активная отсрочка текущего платежа; null — отсрочки нет. */
+	activeDeferral: PaymentDeferral | null
 }
 
-/** Создание: id, status и history выдаёт API/мок. */
+/** Создание: id, status, history и activeDeferral выдаёт API/мок. */
 export type CreatePaymentInput = Omit<
 	PaymentFull,
 	| 'id'
 	| 'status'
 	| 'history'
+	| 'activeDeferral'
 	| 'followsGroupPrice'
 	| 'tempAmount'
 	| 'tempUntilMonth'
@@ -91,4 +113,11 @@ export type AddPaymentRecordInput = {
 	recordedBy: string
 	note?: string | null
 	receiptUrl?: string | null
+	/**
+	 * Полная плановая сумма месяца на момент фиксации (resolveEffectivePaymentAmount) —
+	 * нужна, чтобы понять, закрывает ли эта запись месяц полностью или это частичная
+	 * оплата (сумма всех записей месяца всё ещё меньше долга). Без неё запись считается
+	 * закрывающей месяц целиком (обратная совместимость).
+	 */
+	dueAmountHint?: number
 }

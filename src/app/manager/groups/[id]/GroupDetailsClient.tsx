@@ -15,8 +15,9 @@ import {
 	calcGroupEndDate,
 	collectBlockedLessonStarts,
 	collectGroupCreateBlockers,
-	deleteGroupAction,
+	collectScheduleConflicts,
 	formatLessonTimeRange,
+	formatScheduleConflict,
 	formatScheduleConflictDays,
 	formatScheduleConflictTitle,
 	getGroups,
@@ -28,6 +29,7 @@ import {
 	syncGroupStudentsPaymentsAction,
 	updateGroup,
 } from '@/entities/group'
+import { deleteGroupAction } from './deleteGroupAction'
 import { type StudentFull } from '@/entities/student'
 import { GroupPriceEditButton } from '@/features/group-price'
 import { BackLink } from '@/shared/ui/BackLink'
@@ -120,6 +122,8 @@ type GroupDetailsClientProps = {
 	mentorOptions: EmployeeSelectOption[]
 	supportOptions: EmployeeSelectOption[]
 	classrooms: ClassroomFull[]
+	/** false — кнопка удаления скрыта (менеджер с ограниченным доступом) */
+	canDelete?: boolean
 }
 
 export function GroupDetailsClient({
@@ -134,6 +138,7 @@ export function GroupDetailsClient({
 	mentorOptions,
 	supportOptions,
 	classrooms,
+	canDelete = true,
 }: GroupDetailsClientProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -268,6 +273,40 @@ export function GroupDetailsClient({
 		],
 	)
 
+	/**
+	 * По каждому ещё не выбранному дню — проверяем конфликт (аудитория/ментор/саппорт),
+	 * если бы урок в этот день шёл в текущее время. Подсказка до сохранения, финальный
+	 * гейт всё равно blockers/formComplete выше.
+	 */
+	const dayConflicts = useMemo(() => {
+		const map = new Map<string, ReturnType<typeof collectScheduleConflicts>>()
+		if (!lessonTime) return map
+
+		for (const option of WEEKDAY_OPTIONS) {
+			if (selectedDays.includes(option.value)) continue
+			const conflicts = collectScheduleConflicts(allGroups, {
+				classroomId: classroomId || null,
+				mentorId: mentorId || 'unassigned',
+				supportId: supportId || 'unassigned',
+				schedule: { days: [option.value], time: lessonTime },
+				excludeGroupId: group.id,
+			})
+			if (conflicts.length > 0) map.set(option.value, conflicts)
+		}
+
+		return map
+	}, [
+		allGroups,
+		selectedDays,
+		classroomId,
+		mentorId,
+		supportId,
+		lessonTime,
+		group.id,
+	])
+
+	const [dayWarning, setDayWarning] = useState<string | null>(null)
+
 	const fillFromGroup = (source: GroupFull = group) => {
 		const duration = durationSelectFromMonths(
 			getMonthsBetween(source.dates.start, source.dates.end),
@@ -384,10 +423,10 @@ export function GroupDetailsClient({
 	const handleDelete = () => {
 		setDeleteError('')
 		startTransition(async () => {
-			const deleted = await deleteGroupAction(group.id)
+			const result = await deleteGroupAction(group.id)
 
-			if (!deleted) {
-				setDeleteError('Не удалось удалить группу')
+			if (!result.ok) {
+				setDeleteError(result.error)
 				return
 			}
 
@@ -398,6 +437,15 @@ export function GroupDetailsClient({
 	}
 
 	const toggleDay = (day: string) => {
+		const isAdding = !selectedDays.includes(day)
+		const conflicts = dayConflicts.get(day)
+
+		if (isAdding && conflicts && conflicts.length > 0) {
+			setDayWarning(formatScheduleConflict(conflicts[0]))
+		} else {
+			setDayWarning(null)
+		}
+
 		setSelectedDays(prev =>
 			prev.includes(day) ? prev.filter(item => item !== day) : [...prev, day],
 		)
@@ -424,13 +472,15 @@ export function GroupDetailsClient({
 					headerActions={
 						<div className={styles.headerActions}>
 							<Button onClick={() => setIsEditing(true)}>Редактировать</Button>
-							<DeleteButton
-								onClick={() => {
-									setDeleteError('')
-									setIsDeleteOpen(true)
-								}}
-								disabled={isPending}
-							/>
+							{canDelete ? (
+								<DeleteButton
+									onClick={() => {
+										setDeleteError('')
+										setIsDeleteOpen(true)
+									}}
+									disabled={isPending}
+								/>
+							) : null}
 						</div>
 					}
 					priceActions={
@@ -571,6 +621,8 @@ export function GroupDetailsClient({
 							<div className={formStyles.weekdaysList}>
 								{WEEKDAY_OPTIONS.map(day => {
 									const isActive = selectedDays.includes(day.value)
+									const conflicts = dayConflicts.get(day.value)
+									const hasConflict = !isActive && Boolean(conflicts?.length)
 									return (
 										<button
 											key={day.value}
@@ -578,10 +630,16 @@ export function GroupDetailsClient({
 											className={[
 												formStyles.weekdayButton,
 												isActive ? formStyles.weekdayActive : '',
+												hasConflict ? formStyles.weekdayConflict : '',
 											]
 												.filter(Boolean)
 												.join(' ')}
 											aria-pressed={isActive}
+											title={
+												hasConflict && conflicts
+													? formatScheduleConflict(conflicts[0])
+													: undefined
+											}
 											onClick={() => toggleDay(day.value)}
 										>
 											{day.label}
@@ -589,6 +647,9 @@ export function GroupDetailsClient({
 									)
 								})}
 							</div>
+							{dayWarning ? (
+								<p className={formStyles.dayWarning}>{dayWarning}</p>
+							) : null}
 						</div>
 
 						<div className={formStyles.controlBlock}>

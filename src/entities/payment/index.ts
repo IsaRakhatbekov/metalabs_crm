@@ -3,6 +3,7 @@
 export type {
 	AddPaymentRecordInput,
 	CreatePaymentInput,
+	PaymentDeferral,
 	PaymentFull,
 	PaymentMethod,
 	PaymentRecord,
@@ -29,6 +30,9 @@ export type {
 } from './model/calcMonthPaymentBuckets'
 
 export { calcMonthPaymentBuckets } from './model/calcMonthPaymentBuckets'
+
+export type { ActiveDeferralRow } from './model/collectActiveDeferrals'
+export { collectActiveDeferrals } from './model/collectActiveDeferrals'
 
 export type { UpcomingPaymentRow } from './model/calcUpcomingPayments'
 export { calcUpcomingPayments } from './model/calcUpcomingPayments'

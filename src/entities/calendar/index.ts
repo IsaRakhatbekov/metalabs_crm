@@ -1,6 +1,7 @@
 /** Публичное API view-модели Календарь (§3.6). */
 
 export type {
+	CalendarAdvanceItem,
 	CalendarDay,
 	CalendarGroupStart,
 	CalendarLessonItem,

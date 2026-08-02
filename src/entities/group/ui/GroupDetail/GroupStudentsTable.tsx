@@ -3,9 +3,15 @@
 /** Таблица студентов группы с успеваемостью. */
 
 import { useRouter } from 'next/navigation'
+import type { StudentStatus } from '@/entities/student'
 import type { GroupStudentRow } from '../../model/buildGroupStudentRows'
 import { formatGroupPrice } from '../../model/formatGroupPrice'
 import styles from './GroupDetail.module.scss'
+
+const NON_ACTIVE_STATUS_LABEL: Partial<Record<StudentStatus, string>> = {
+	completed: 'Завершил курс',
+	expelled: 'Отчислен',
+}
 
 type GroupStudentsTableProps = {
 	rows: GroupStudentRow[]
@@ -58,7 +64,14 @@ export function GroupStudentsTable({
 								}}
 							>
 								<td className={styles.tableIndex}>{index + 1}</td>
-								<td className={styles.studentName}>{row.fullName}</td>
+								<td className={styles.studentName}>
+									{row.fullName}
+									{NON_ACTIVE_STATUS_LABEL[row.status] ? (
+										<span className={styles.studentStatusBadge}>
+											{NON_ACTIVE_STATUS_LABEL[row.status]}
+										</span>
+									) : null}
+								</td>
 								{showPayment ? (
 									<td className={styles.paymentCell}>
 										{formatGroupPrice(row.monthlyAmount)}

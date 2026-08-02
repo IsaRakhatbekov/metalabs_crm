@@ -26,8 +26,12 @@ export type {
 	StudentsDashboard,
 	StudentsDashboardSummaryItem,
 	StudentsDebtorRow,
+	StudentsDeferralRow,
 } from './model/buildStudentsDashboard'
 export { buildStudentsDashboard } from './model/buildStudentsDashboard'
+
+export type { UpcomingBirthdayItem } from './model/buildUpcomingBirthdays'
+export { buildUpcomingBirthdays } from './model/buildUpcomingBirthdays'
 
 export type { AttentionItem, AttentionSeverity } from './model/buildAttentionOverview'
 export {
@@ -39,17 +43,17 @@ export {
 
 export {
 	createStudent,
-	deleteStudent,
 	getStudentById,
 	getStudents,
 	updateStudent,
 } from './api/studentApi'
+export type { GetStudentsParams } from './api/studentApi'
 export { createStudentAction } from './api/createStudentAction'
-export { deleteStudentAction } from './api/deleteStudentAction'
+export { expelStudentAction } from './api/expelStudentAction'
 export type {
-	DeleteStudentInput,
-	DeleteStudentResult,
-} from './api/deleteStudentAction'
+	ExpelStudentActionResult,
+	ExpelStudentInput,
+} from './api/expelStudentAction'
 export { updateStudentAction } from './api/updateStudentAction'
 export { studentsMock } from './api/mocks'
 export { AttentionOverview } from './ui/AttentionOverview'

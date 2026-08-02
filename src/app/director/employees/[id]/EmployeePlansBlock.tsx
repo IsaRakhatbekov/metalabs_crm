@@ -7,6 +7,7 @@ import { useState, useTransition } from 'react'
 import { formatEmployeeSalary, type EmployeePlan } from '@/entities/employee'
 import { Button } from '@/shared/ui/Button'
 import { DateField } from '@/shared/ui/DateField'
+import { DeadlineIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Textarea } from '@/shared/ui/Textarea'
 import { addEmployeePlanAction } from './addEmployeePlanAction'
@@ -161,8 +162,12 @@ export function EmployeePlansBlock({
 							</div>
 							<p className={styles.planMeta}>
 								Цель: {plan.targetValue} · Премия:{' '}
-								{formatEmployeeSalary(plan.bonusAmount)} · Дедлайн:{' '}
-								{formatDate(plan.deadline)}
+								{formatEmployeeSalary(plan.bonusAmount)} ·{' '}
+								<DeadlineIcon
+									size={12}
+									style={{ verticalAlign: '-2px', marginRight: 2 }}
+								/>
+								Дедлайн: {formatDate(plan.deadline)}
 								{plan.status === 'fulfilled' && plan.fulfilledAt
 									? ` · выполнен ${formatDate(plan.fulfilledAt)}`
 									: ` · поставлен ${formatDate(plan.createdAt)}`}

@@ -4,9 +4,14 @@ import { revalidatePath } from 'next/cache'
 import {
 	getEmployeeById,
 	updateEmployee,
+	type EmployeeAccessLevel,
 	type EmployeeFilterSection,
 	type EmployeeRole,
 } from '@/entities/employee'
+import {
+	createEmployeeSection,
+	getEmployeeSections,
+} from '@/entities/employee-section'
 import { createPosition, getPositionById } from '@/entities/position'
 import {
 	createAuthUser,
@@ -20,14 +25,8 @@ export type UpdateEmployeeActionResult =
 	| { ok: true }
 	| { ok: false; error: string }
 
-const FILTER_SECTIONS: EmployeeFilterSection[] = [
-	'all',
-	'mentor-support',
-	'managers',
-	'other',
-]
-
 const NEW_POSITION = '__new__'
+const NEW_SECTION = '__new__'
 
 function roleNeedsCredentials(role: EmployeeRole | null): boolean {
 	return role === 'mentor' || role === 'support' || role === 'manager'
@@ -43,6 +42,9 @@ export async function updateEmployeeAction(input: {
 	password: string
 	salary: string
 	filterSection: EmployeeFilterSection
+	newSectionName?: string
+	/** Только для менеджера — по умолчанию 'full' */
+	accessLevel?: EmployeeAccessLevel
 }): Promise<UpdateEmployeeActionResult> {
 	const reviewer = await getCurrentUser()
 	if (!reviewer || reviewer.role !== 'director') {
@@ -60,7 +62,7 @@ export async function updateEmployeeAction(input: {
 	const password = input.password
 	const salaryDigits = input.salary.trim().replace(/\D/g, '')
 	const salary = Number(salaryDigits)
-	const filterSection = input.filterSection
+	let filterSection = input.filterSection
 
 	if (!fullName || !phone || !salaryDigits) {
 		return { ok: false, error: 'Заполните все поля' }
@@ -70,11 +72,21 @@ export async function updateEmployeeAction(input: {
 		return { ok: false, error: 'Укажите оклад' }
 	}
 
-	if (!FILTER_SECTIONS.includes(filterSection)) {
-		return { ok: false, error: 'Некорректный раздел' }
-	}
-
 	try {
+		if (filterSection === NEW_SECTION) {
+			const name = (input.newSectionName ?? '').trim()
+			if (!name) {
+				return { ok: false, error: 'Укажите название раздела' }
+			}
+			const created = await createEmployeeSection({ name })
+			filterSection = created.id
+		} else if (filterSection !== 'all') {
+			const sections = await getEmployeeSections()
+			if (!sections.some(section => section.id === filterSection)) {
+				return { ok: false, error: 'Некорректный раздел' }
+			}
+		}
+
 		let positionId = input.positionId
 		let role: EmployeeRole = 'support'
 		let systemRole: EmployeeRole | null = 'support'
@@ -123,6 +135,10 @@ export async function updateEmployeeAction(input: {
 			salary,
 			filterSection,
 			login: nextLogin,
+			accessLevel:
+				role === 'manager'
+					? (input.accessLevel ?? employee.accessLevel)
+					: 'full',
 		})
 
 		if (needsCredentials) {

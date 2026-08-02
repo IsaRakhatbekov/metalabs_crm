@@ -2,16 +2,21 @@
  * Три корзины месяца по профилям оплаты + строки для таблицы.
  *
  * Источник правды — даты и history (не status студента: его в StudentFull нет).
- * 1) оплатили — есть запись в history за месяц;
- * 2) ожидается — оплаты за месяц нет, nextPlannedDate в этом месяце и >= asOf;
- * 3) долг — оплаты за месяц нет, nextPlannedDate < asOf
+ * 1) оплатили — сумма записей history за месяц покрывает плановую сумму целиком;
+ * 2) ожидается — плановой суммы месяц ещё не покрыл, nextPlannedDate в этом месяце и >= asOf;
+ * 3) долг — плановой суммы месяц ещё не покрыл, nextPlannedDate < asOf
  *    (для текущего месяца — в том числе просрочка с прошлого месяца).
  *
  * Профили без оплаты за месяц и с nextPlannedDate в другом будущем месяце
- * в корзины не входят.
+ * в корзины не входят. Отсрочка (см. PaymentDeferral) переносит саму nextPlannedDate,
+ * поэтому должником профиль перестаёт быть автоматически — отдельной ветки для неё
+ * тут не нужно; см. collectActiveDeferrals для отображения "была отсрочка" отдельным бейджем.
  *
- * Плановая сумма для awaiting/overdue — resolveEffectivePaymentAmount
- * (временная скидка / группа / индивидуальная).
+ * Частичная оплата: если сумма записей месяца больше 0, но меньше плановой — профиль
+ * остаётся в awaiting/overdue (не paid), а строка получает paidAmount/dueAmount для UI
+ * "оплачено X из Y", amount при этом — оставшийся остаток долга.
+ *
+ * Плановая сумма — resolveEffectivePaymentAmount (временная скидка / группа / индивидуальная).
  */
 
 import type { PaymentFull } from './types'
@@ -28,6 +33,10 @@ export type MonthPaymentRow = {
 	paymentId: string
 	studentId: string
 	kind: MonthPaymentKind
+	/**
+	 * paid — сумма фактических записей за месяц;
+	 * awaiting/overdue — остаток к оплате (dueAmount - paidAmount, если была частичная оплата).
+	 */
 	amount: number
 	/**
 	 * Дата для колонки таблицы:
@@ -35,6 +44,10 @@ export type MonthPaymentRow = {
 	 * awaiting / overdue — nextPlannedDate (срок внесения).
 	 */
 	date: string
+	/** Уже оплачено в счёт этого месяца — только если 0 < paidAmount < dueAmount. */
+	paidAmount?: number
+	/** Полная плановая сумма месяца — вместе с paidAmount для UI "оплачено X из Y". */
+	dueAmount?: number
 }
 
 export type MonthPaymentBuckets = {
@@ -87,55 +100,62 @@ export function calcMonthPaymentBuckets(
 		const monthRecords = payment.history.filter(
 			record => monthPrefix(record.paidAt) === month,
 		)
+		const dueAmount = plannedAmount(payment, month, groupPriceByStudentId)
+		const paidThisMonth = monthRecords.reduce(
+			(sum, record) => sum + record.amount,
+			0,
+		)
 
-		if (monthRecords.length > 0) {
-			const amountSum = monthRecords.reduce(
-				(sum, record) => sum + record.amount,
-				0,
-			)
+		if (monthRecords.length > 0 && paidThisMonth >= dueAmount) {
 			const lastPaidAt = monthRecords.reduce((latest, record) =>
 				record.paidAt > latest.paidAt ? record : latest,
 			).paidAt
 
 			paid.studentCount += 1
-			paid.amountSum += amountSum
+			paid.amountSum += paidThisMonth
 			rows.push({
 				paymentId: payment.id,
 				studentId: payment.studentId,
 				kind: 'paid',
-				amount: amountSum,
+				amount: paidThisMonth,
 				date: lastPaidAt,
 			})
 			continue
 		}
 
+		const isPartial = paidThisMonth > 0
+		const balance = isPartial ? dueAmount - paidThisMonth : dueAmount
+		const partialFields = isPartial
+			? { paidAmount: paidThisMonth, dueAmount }
+			: {}
 		const planned = payment.nextPlannedDate
 		const plannedMonth = monthPrefix(planned)
-		const amount = plannedAmount(payment, month, groupPriceByStudentId)
 
 		if (isCurrentMonth) {
 			if (planned < asOf) {
 				overdue.studentCount += 1
-				overdue.amountSum += amount
+				overdue.amountSum += balance
 				rows.push({
 					paymentId: payment.id,
 					studentId: payment.studentId,
 					kind: 'overdue',
-					amount,
+					amount: balance,
 					date: planned,
+					...partialFields,
 				})
 				continue
 			}
 
 			if (plannedMonth === month) {
 				awaiting.studentCount += 1
-				awaiting.amountSum += amount
+				awaiting.amountSum += balance
 				rows.push({
 					paymentId: payment.id,
 					studentId: payment.studentId,
 					kind: 'awaiting',
-					amount,
+					amount: balance,
 					date: planned,
+					...partialFields,
 				})
 			}
 			continue
@@ -145,23 +165,25 @@ export function calcMonthPaymentBuckets(
 
 		if (planned < asOf) {
 			overdue.studentCount += 1
-			overdue.amountSum += amount
+			overdue.amountSum += balance
 			rows.push({
 				paymentId: payment.id,
 				studentId: payment.studentId,
 				kind: 'overdue',
-				amount,
+				amount: balance,
 				date: planned,
+				...partialFields,
 			})
 		} else {
 			awaiting.studentCount += 1
-			awaiting.amountSum += amount
+			awaiting.amountSum += balance
 			rows.push({
 				paymentId: payment.id,
 				studentId: payment.studentId,
 				kind: 'awaiting',
-				amount,
+				amount: balance,
 				date: planned,
+				...partialFields,
 			})
 		}
 	}

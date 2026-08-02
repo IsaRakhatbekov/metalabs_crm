@@ -21,8 +21,10 @@ type StudentsOverviewProps = {
 	today: string
 	/** Базовый путь профиля, напр. /director/students */
 	studentProfileBasePath: string
-	/** Имя только что удалённого студента — из query-параметра ?deletedStudent= */
-	deletedStudentName?: string
+	/** Имя только что отчисленного студента — из query-параметра ?expelledStudent= */
+	expelledStudentName?: string
+	/** id менеджера, кто фиксирует отсрочку — если не передан, кнопка "Отсрочить" скрыта. */
+	recordedBy?: string
 }
 
 function matchesStudentQuery(student: StudentFull, query: string): boolean {
@@ -43,15 +45,16 @@ export function StudentsOverview({
 	payments,
 	today,
 	studentProfileBasePath,
-	deletedStudentName,
+	expelledStudentName,
+	recordedBy,
 }: StudentsOverviewProps) {
 	const router = useRouter()
 	const [query, setQuery] = useState('')
 	const [toastDismissed, setToastDismissed] = useState(false)
-	const showDeletedToast = Boolean(deletedStudentName) && !toastDismissed
+	const showExpelledToast = Boolean(expelledStudentName) && !toastDismissed
 
 	useEffect(() => {
-		if (!deletedStudentName) return
+		if (!expelledStudentName) return
 
 		const timer = window.setTimeout(() => {
 			setToastDismissed(true)
@@ -59,7 +62,7 @@ export function StudentsOverview({
 		}, 3000)
 
 		return () => window.clearTimeout(timer)
-	}, [deletedStudentName, studentProfileBasePath, router])
+	}, [expelledStudentName, studentProfileBasePath, router])
 	const dashboard = buildStudentsDashboard({ students, payments, today })
 
 	const groupById = new Map(groups.map(group => [group.id, group.name]))
@@ -71,9 +74,9 @@ export function StudentsOverview({
 
 	return (
 		<section className={styles.page}>
-			{showDeletedToast ? (
+			{showExpelledToast ? (
 				<p className={styles.toast}>
-					Студент «{deletedStudentName}» удалён, причина ухода сохранена.
+					Студент «{expelledStudentName}» отчислен, причина ухода сохранена.
 				</p>
 			) : null}
 
@@ -137,9 +140,40 @@ export function StudentsOverview({
 					<StudentsDebtorsTable
 						rows={dashboard.debtorRows}
 						studentProfileBasePath={studentProfileBasePath}
+						recordedBy={recordedBy}
 					/>
 				)}
 			</section>
+
+			{dashboard.deferredRows.length > 0 ? (
+				<section className={styles.debtorsSection}>
+					<div className={styles.debtorsHead}>
+						<h2 className={styles.debtorsTitle}>Отсрочки</h2>
+						<span className={styles.debtorsCount}>
+							{dashboard.deferredRows.length}
+						</span>
+					</div>
+
+					<ul className={styles.deferredList}>
+						{dashboard.deferredRows.map(row => (
+							<li key={row.paymentId} className={styles.deferredItem}>
+								<Link
+									href={`${studentProfileBasePath}/${row.studentId}`}
+									className={styles.deferredLink}
+								>
+									<span className={styles.deferredName}>{row.fullName}</span>
+									<span className={styles.deferredBadge}>
+										До {row.toDateLabel}
+									</span>
+								</Link>
+								{row.note ? (
+									<p className={styles.deferredNote}>{row.note}</p>
+								) : null}
+							</li>
+						))}
+					</ul>
+				</section>
+			) : null}
 		</section>
 	)
 }

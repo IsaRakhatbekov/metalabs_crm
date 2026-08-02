@@ -1,5 +1,6 @@
 /** Строка урока: тема, дедлайн ДЗ, статус сдачи (подсветка), посещаемость. */
 
+import { DeadlineIcon } from '@/shared/ui/icons'
 import type { AttendanceMode, AttendanceStatus, LessonFull } from '../model/types'
 import styles from './LessonCard.module.scss'
 
@@ -102,7 +103,10 @@ export function LessonCard({
 			</div>
 
 			<div className={styles.cell}>
-				<span className={styles.cellLabel}>Дедлайн ДЗ</span>
+				<span className={styles.cellLabel}>
+					<DeadlineIcon size={12} />
+					Дедлайн ДЗ
+				</span>
 				<span className={styles.cellValue}>
 					{homeworkDueAt ? formatRuDate(homeworkDueAt) : 'нет'}
 				</span>

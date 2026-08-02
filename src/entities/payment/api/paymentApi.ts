@@ -12,18 +12,24 @@
  *   DELETE /payments/:id
  *   POST   /payments/:id/records  — зафиксировать факт оплаты
  *
- * Контракт PATCH /payments/:id (директор меняет сумму/день):
- *   body: { amount?: number, paymentDay?: 1..28, nextPlannedDate?: YYYY-MM-DD, status?: ... }
+ * Контракт PATCH /payments/:id (директор меняет сумму/день/отсрочку):
+ *   body: { amount?: number, paymentDay?: 1..28, nextPlannedDate?: YYYY-MM-DD, status?: ...,
+ *           activeDeferral?: PaymentDeferral | null }
  *   если передан paymentDay без nextPlannedDate — бэк обязан пересчитать
  *   nextPlannedDate под новый день (и status от сегодня).
+ *   activeDeferral: null снимает отсрочку; объект — ставит/заменяет её.
  *   ответ: полный PaymentFull
  *
  * Контракт POST /payments/:id/records:
- *   body: { amount, paidAt, method, recordedBy, note?, receiptUrl? }
+ *   body: { amount, paidAt, method, recordedBy, note?, receiptUrl?, dueAmountHint? }
  *   receiptUrl — пока нет S3, фронт присылает локальный object URL выбранного файла
  *   (тот же приём, что для фото материалов урока в CreateLessonForm); когда будет
  *   хранилище, сюда нужно будет слать уже реальную загруженную ссылку.
- *   пишет history, status=paid, двигает nextPlannedDate на след. месяц по paymentDay
+ *   dueAmountHint — полная плановая сумма месяца на клиенте (resolveEffectivePaymentAmount);
+ *   бэк использует её (или свой пересчёт по той же формуле), чтобы понять, закрывает ли
+ *   сумма всех записей месяца долг целиком — если нет, это частичная оплата: status
+ *   остаётся due/overdue, nextPlannedDate не двигается. Если сумма записей месяца >= due —
+ *   пишет history, status=paid, двигает nextPlannedDate на след. месяц по paymentDay.
  *   ответ: полный PaymentFull
  */
 
@@ -235,6 +241,7 @@ export async function createPayment(
 		nextPlannedDate: input.nextPlannedDate,
 		status: resolveStatus(input.nextPlannedDate, 'due'),
 		history: [],
+		activeDeferral: null,
 	}
 
 	paymentsMock.push(payment)
@@ -374,15 +381,22 @@ export async function addPaymentRecord(
 		receiptUrl: input.receiptUrl?.trim() ? input.receiptUrl.trim() : null,
 	}
 
-	const nextPlannedDate = advancePlannedDate(
-		previous.nextPlannedDate,
-		previous.paymentDay,
-	)
+	const recordMonth = record.paidAt.slice(0, 7)
+	const paidThisMonth =
+		previous.history
+			.filter(existing => existing.paidAt.slice(0, 7) === recordMonth)
+			.reduce((sum, existing) => sum + existing.amount, 0) + record.amount
+	const dueAmount = input.dueAmountHint ?? record.amount
+	const monthFullyPaid = paidThisMonth >= dueAmount
 
 	const updated: PaymentFull = {
 		...previous,
-		status: 'paid',
-		nextPlannedDate,
+		status: monthFullyPaid
+			? 'paid'
+			: resolveStatus(previous.nextPlannedDate, 'due'),
+		nextPlannedDate: monthFullyPaid
+			? advancePlannedDate(previous.nextPlannedDate, previous.paymentDay)
+			: previous.nextPlannedDate,
 		history: [...previous.history, record],
 	}
 

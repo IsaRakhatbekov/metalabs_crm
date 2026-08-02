@@ -1,6 +1,7 @@
 export type {
 	AdvanceRecord,
 	CreateEmployeeInput,
+	EmployeeAccessLevel,
 	EmployeeFilterSection,
 	EmployeeFull,
 	EmployeeGroupInfo,
@@ -36,8 +37,8 @@ export {
 	sumFulfilledBonusesInMonth,
 } from './model/calcEmployeeFinance'
 
-export type { MonthAdvanceRow } from './model/buildMonthAdvancesReport'
-export { buildMonthAdvancesReport } from './model/buildMonthAdvancesReport'
+export type { MonthEmployeeFinanceRow } from './model/buildMonthEmployeeFinanceReport'
+export { buildMonthEmployeeFinanceReport } from './model/buildMonthEmployeeFinanceReport'
 
 export type { EmployeePlansSummary } from './model/summarizeEmployeePlans'
 export { summarizeEmployeePlans } from './model/summarizeEmployeePlans'
@@ -59,8 +60,9 @@ export {
 	updateEmployee,
 } from './api/employeeApi'
 export type { GetEmployeesParams } from './api/employeeApi'
+export { isRestrictedManagerAccess } from './api/checkManagerAccess'
 export { employeesMock } from './api/mocks'
-export { EmployeeAdvancesTable } from './ui/EmployeeAdvancesTable'
+export { EmployeeFinanceTable } from './ui/EmployeeFinanceTable'
 export { EmployeeCard } from './ui/EmployeeCard'
 export { EmployeePlanSummary } from './ui/EmployeePlanSummary'
 export { EmployeesDirectoryTable } from './ui/EmployeesDirectoryTable'

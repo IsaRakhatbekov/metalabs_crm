@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import {
 	addPaymentRecordAction,
-	calcTempUntilMonth,
 	resolveEffectivePaymentAmount,
 	updatePaymentAction,
 	type PaymentFull,
@@ -15,6 +14,7 @@ import {
 	type PaymentStatus,
 } from '@/entities/payment'
 import { Button } from '@/shared/ui/Button'
+import { DateField } from '@/shared/ui/DateField'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
 import { Select } from '@/shared/ui/Select'
@@ -46,6 +46,8 @@ export type StudentPaymentCardProps = {
 	canRecord?: boolean
 	/** id пользователя, кто фиксирует оплату */
 	recordedBy?: string
+	/** Имя студента — для шапки модалки фиксации оплаты */
+	studentName?: string
 }
 
 type TabId = 'upcoming' | 'history'
@@ -83,22 +85,44 @@ function formatMonthKey(monthKey: string): string {
 }
 
 const PAYMENT_DAYS = Array.from({ length: 28 }, (_, index) => index + 1)
-const DURATION_OPTIONS = [1, 2, 3, 4, 5, 6]
+
+function monthPrefix(date: string): string {
+	return date.slice(0, 7)
+}
+
+/** date + N месяцев, тот же день (если есть) */
+function addMonthsToDate(dateValue: string, monthsToAdd: number): string {
+	const [year, month, day] = dateValue.split('-').map(Number)
+	const date = new Date(year, month - 1 + monthsToAdd, day)
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+/** Последний день месяца YYYY-MM */
+function lastDayOfMonthKey(monthKey: string): string {
+	const [year, month] = monthKey.split('-').map(Number)
+	const date = new Date(year, month, 0)
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 
 function PaymentRow({
 	dateLabel,
 	amount,
+	amountHint,
 	sideLabel,
 	sideValue,
 	tone = 'neutral',
 	receiptUrl,
+	note,
 }: {
 	dateLabel: string
 	amount: string
+	/** Мелкая подпись под суммой — напр. "Внесено X из Y" при частичной оплате. */
+	amountHint?: string
 	sideLabel: string
 	sideValue: string
 	tone?: 'neutral' | 'ok' | 'warn' | 'danger'
 	receiptUrl?: string | null
+	note?: string | null
 }) {
 	return (
 		<li
@@ -123,12 +147,19 @@ function PaymentRow({
 			<div className={[styles.cell, styles.cellCenter].join(' ')}>
 				<span className={styles.cellLabel}>Сумма</span>
 				<strong className={styles.cellValue}>{amount}</strong>
+				{amountHint ? (
+					<span className={styles.amountHint}>{amountHint}</span>
+				) : null}
 			</div>
 
 			<div className={[styles.cell, styles.cellEnd].join(' ')}>
 				<span className={styles.cellLabel}>{sideLabel}</span>
 				<strong className={styles.cellValue}>{sideValue}</strong>
 			</div>
+
+			{note ? (
+				<span className={styles.noteMark} title={note} aria-label={`Комментарий: ${note}`} />
+			) : null}
 
 			{receiptUrl ? (
 				<a
@@ -166,18 +197,24 @@ export function StudentPaymentCard({
 	groupPrice,
 	canRecord = false,
 	recordedBy,
+	studentName,
 }: StudentPaymentCardProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
 	const [isEditing, setIsEditing] = useState(false)
 	const [isRecording, setIsRecording] = useState(false)
+	const [isDeferring, setIsDeferring] = useState(false)
+	const [deferToDate, setDeferToDate] = useState('')
+	const [deferNote, setDeferNote] = useState('')
+	const [deferError, setDeferError] = useState<string | null>(null)
 	const [tab, setTab] = useState<TabId>('upcoming')
 	const [mode, setMode] = useState<AmountMode>('permanent')
 	const [amount, setAmount] = useState(String(payment.amount))
 	const [recordAmount, setRecordAmount] = useState(String(payment.amount))
 	const [paidAt, setPaidAt] = useState(todayValue())
 	const [method, setMethod] = useState<PaymentMethod>('cash')
-	const [durationMonths, setDurationMonths] = useState(2)
+	const [recordNote, setRecordNote] = useState('')
+	const [tempUntilDate, setTempUntilDate] = useState('')
 	const [paymentDay, setPaymentDay] = useState(payment.paymentDay)
 	const [error, setError] = useState<string | null>(null)
 	const [successKind, setSuccessKind] = useState<SuccessKind>(null)
@@ -196,6 +233,13 @@ export function StudentPaymentCard({
 		resolveEffectivePaymentAmount(payment, groupPrice, today).source === 'temp'
 	const canRecordNow =
 		canRecord && payment.status !== 'paid' && Boolean(recordedBy)
+	const canDeferNow = canRecord && Boolean(recordedBy)
+
+	const paidThisMonth = payment.history
+		.filter(record => monthPrefix(record.paidAt) === monthPrefix(today))
+		.reduce((sum, record) => sum + record.amount, 0)
+	const balanceDue = Math.max(0, resolved.amount - paidThisMonth)
+	const isPartialThisMonth = paidThisMonth > 0 && balanceDue > 0
 
 	useEffect(() => {
 		setAmount(
@@ -206,6 +250,9 @@ export function StudentPaymentCard({
 			),
 		)
 		setPaymentDay(payment.paymentDay)
+		setTempUntilDate(
+			payment.tempUntilMonth ? lastDayOfMonthKey(payment.tempUntilMonth) : '',
+		)
 		setMode(
 			payment.tempAmount != null && payment.tempUntilMonth
 				? 'temporary'
@@ -237,7 +284,9 @@ export function StudentPaymentCard({
 			),
 		)
 		setPaymentDay(payment.paymentDay)
-		setDurationMonths(2)
+		setTempUntilDate(
+			payment.tempUntilMonth ? lastDayOfMonthKey(payment.tempUntilMonth) : '',
+		)
 		setMode(
 			payment.tempAmount != null && payment.tempUntilMonth
 				? 'temporary'
@@ -265,6 +314,11 @@ export function StudentPaymentCard({
 			return
 		}
 
+		if (mode === 'temporary' && (!tempUntilDate || tempUntilDate < today)) {
+			setError('Выберите дату окончания скидки')
+			return
+		}
+
 		setError(null)
 
 		startTransition(async () => {
@@ -273,7 +327,7 @@ export function StudentPaymentCard({
 					mode === 'temporary'
 						? await updatePaymentAction(payment.id, {
 								tempAmount: nextAmount,
-								tempUntilMonth: calcTempUntilMonth(today, durationMonths),
+								tempUntilMonth: monthPrefix(tempUntilDate),
 								paymentDay,
 							})
 						: await updatePaymentAction(payment.id, {
@@ -350,9 +404,10 @@ export function StudentPaymentCard({
 	}
 
 	const openRecord = () => {
-		setRecordAmount(String(resolved.amount))
+		setRecordAmount(String(balanceDue > 0 ? balanceDue : resolved.amount))
 		setPaidAt(todayValue())
 		setMethod('cash')
+		setRecordNote('')
 		setError(null)
 		setIsRecording(true)
 	}
@@ -389,7 +444,8 @@ export function StudentPaymentCard({
 					paidAt,
 					method,
 					recordedBy,
-					note: null,
+					note: recordNote.trim() ? recordNote.trim() : null,
+					dueAmountHint: resolved.amount,
 				})
 
 				if (!updated) {
@@ -402,6 +458,58 @@ export function StudentPaymentCard({
 				router.refresh()
 			} catch {
 				setError('Не удалось зафиксировать оплату')
+			}
+		})
+	}
+
+	const openDefer = () => {
+		setDeferToDate('')
+		setDeferNote('')
+		setDeferError(null)
+		setIsDeferring(true)
+	}
+
+	const closeDefer = () => {
+		setIsDeferring(false)
+		setDeferError(null)
+	}
+
+	const handleDefer = () => {
+		if (!recordedBy) {
+			setDeferError('Нет доступа')
+			return
+		}
+
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(deferToDate)) {
+			setDeferError('Выберите новую дату оплаты')
+			return
+		}
+
+		setDeferError(null)
+
+		startTransition(async () => {
+			try {
+				const updated = await updatePaymentAction(payment.id, {
+					nextPlannedDate: deferToDate,
+					activeDeferral: {
+						fromDate: payment.nextPlannedDate,
+						toDate: deferToDate,
+						note: deferNote.trim() ? deferNote.trim() : null,
+						recordedBy,
+						requestedAt: todayValue(),
+					},
+				})
+
+				if (!updated) {
+					setDeferError('Не удалось сохранить отсрочку')
+					return
+				}
+
+				closeDefer()
+				setSuccessKind('plan')
+				router.refresh()
+			} catch {
+				setDeferError('Не удалось сохранить отсрочку')
 			}
 		})
 	}
@@ -422,8 +530,9 @@ export function StudentPaymentCard({
 		</div>
 	) : null
 
-	const previewUntil =
-		mode === 'temporary' ? calcTempUntilMonth(today, durationMonths) : null
+	const previewUntil = mode === 'temporary' && tempUntilDate
+		? monthPrefix(tempUntilDate)
+		: null
 
 	const recordModal = (
 		<Modal
@@ -431,6 +540,17 @@ export function StudentPaymentCard({
 			onClose={closeRecord}
 			title='Зафиксировать оплату'
 		>
+			<div className={styles.modalStudent}>
+				{studentName ? (
+					<p className={styles.modalStudentName}>{studentName}</p>
+				) : null}
+				<p className={styles.modalStudentMeta}>
+					{isPartialThisMonth
+						? `План ${formatMoney(resolved.amount)} · внесено ${formatMoney(paidThisMonth)} · осталось ${formatMoney(balanceDue)}`
+						: `План ${formatMoney(resolved.amount)}`}
+				</p>
+			</div>
+
 			<form
 				className={styles.form}
 				onSubmit={event => {
@@ -464,6 +584,15 @@ export function StudentPaymentCard({
 					disabled={isPending}
 				/>
 
+				<Input
+					label='Комментарий (необязательно)'
+					type='text'
+					value={recordNote}
+					onChange={event => setRecordNote(event.target.value)}
+					disabled={isPending}
+					placeholder='Например: оплатил частично, остаток позже'
+				/>
+
 				{error ? <p className={styles.error}>{error}</p> : null}
 
 				<div className={styles.modalActions}>
@@ -476,6 +605,53 @@ export function StudentPaymentCard({
 					</Button>
 					<Button type='submit' disabled={isPending}>
 						{isPending ? 'Сохранение…' : 'Зафиксировать'}
+					</Button>
+				</div>
+			</form>
+		</Modal>
+	)
+
+	const deferModal = (
+		<Modal open={isDeferring} onClose={closeDefer} title='Отсрочить оплату'>
+			{studentName ? (
+				<p className={styles.modalStudentName}>{studentName}</p>
+			) : null}
+
+			<form
+				className={styles.form}
+				onSubmit={event => {
+					event.preventDefault()
+					handleDefer()
+				}}
+			>
+				<DateField
+					label='Новая дата оплаты'
+					value={deferToDate}
+					onChange={setDeferToDate}
+				/>
+
+				<Input
+					label='Комментарий (необязательно)'
+					type='text'
+					value={deferNote}
+					onChange={event => setDeferNote(event.target.value)}
+					disabled={isPending}
+					placeholder='Например: попросил перенести на 15-е'
+				/>
+
+				{deferError ? <p className={styles.error}>{deferError}</p> : null}
+
+				<div className={styles.modalActions}>
+					<Button
+						type='button'
+						variant='secondary'
+						onClick={closeDefer}
+						disabled={isPending}
+					>
+						Отмена
+					</Button>
+					<Button type='submit' disabled={isPending}>
+						{isPending ? 'Сохранение…' : 'Сохранить'}
 					</Button>
 				</div>
 			</form>
@@ -555,9 +731,12 @@ export function StudentPaymentCard({
 											),
 									),
 								)
+								if (!tempUntilDate) {
+									setTempUntilDate(addMonthsToDate(today, 2))
+								}
 							}}
 						>
-							На N месяцев
+							Скидка до даты
 						</button>
 					</div>
 
@@ -585,62 +764,58 @@ export function StudentPaymentCard({
 
 							{mode === 'temporary' ? (
 								<div className={styles.durationField}>
-									<span className={styles.dayLabel}>Сколько месяцев</span>
-									<div
-										className={styles.durationGrid}
-										role='group'
-										aria-label='Срок скидки'
-									>
-										{DURATION_OPTIONS.map(months => (
-											<button
-												key={months}
-												type='button'
-												className={[
-													styles.dayButton,
-													durationMonths === months
-														? styles.dayButtonActive
-														: '',
-												]
-													.filter(Boolean)
-													.join(' ')}
-												aria-pressed={durationMonths === months}
-												disabled={isPending}
-												onClick={() => setDurationMonths(months)}
-											>
-												{months}
-											</button>
-										))}
-									</div>
+									<DateField
+										label='Скидка действует до'
+										value={tempUntilDate}
+										onChange={setTempUntilDate}
+									/>
 								</div>
 							) : null}
 						</div>
 
-						<div className={styles.dayField}>
-							<span className={styles.dayLabel}>День оплаты</span>
-							<div
-								className={styles.dayGrid}
-								role='group'
-								aria-label='День оплаты'
-							>
-								{PAYMENT_DAYS.map(day => (
-									<button
-										key={day}
-										type='button'
-										className={[
-											styles.dayButton,
-											paymentDay === day ? styles.dayButtonActive : '',
-										]
-											.filter(Boolean)
-											.join(' ')}
-										aria-pressed={paymentDay === day}
-										disabled={isPending}
-										onClick={() => setPaymentDay(day)}
-									>
-										{day}
-									</button>
-								))}
+						{mode === 'permanent' ? (
+							<div className={styles.dayField}>
+								<span className={styles.dayLabel}>
+									Оплата каждый месяц N-го числа
+								</span>
+								<div
+									className={styles.dayGrid}
+									role='group'
+									aria-label='День оплаты'
+								>
+									{PAYMENT_DAYS.map(day => (
+										<button
+											key={day}
+											type='button'
+											className={[
+												styles.dayButton,
+												paymentDay === day ? styles.dayButtonActive : '',
+											]
+												.filter(Boolean)
+												.join(' ')}
+											aria-pressed={paymentDay === day}
+											disabled={isPending}
+											onClick={() => setPaymentDay(day)}
+										>
+											{day}
+										</button>
+									))}
+								</div>
+								<p className={styles.dayHint}>
+									Оплата каждый месяц {paymentDay}-го числа. Или выберите дату:
+								</p>
+								<DateField
+									value=''
+									placeholder='Выбрать через календарь'
+									onChange={next => {
+										const day = Number(next.slice(8, 10))
+										if (Number.isInteger(day) && day >= 1 && day <= 28) {
+											setPaymentDay(day)
+										}
+									}}
+								/>
 							</div>
-						</div>
+						) : null}
 					</div>
 
 					{groupPrice != null && groupPrice > 0 ? (
@@ -695,6 +870,11 @@ export function StudentPaymentCard({
 					>
 						Изменить оплату
 					</Button>
+					{canDeferNow ? (
+						<Button variant='secondary' onClick={openDefer}>
+							Отсрочить
+						</Button>
+					) : null}
 					{canRecordNow ? (
 						<Button onClick={openRecord}>Зафиксировать оплату</Button>
 					) : null}
@@ -752,14 +932,28 @@ export function StudentPaymentCard({
 						>
 							{planBadgeLabel(resolved.source, resolved.tempUntilMonth)}
 						</span>
+						{payment.activeDeferral && payment.activeDeferral.toDate >= today ? (
+							<span
+								className={[styles.planBadge, styles.planBadgeTemp].join(' ')}
+								title={payment.activeDeferral.note ?? undefined}
+							>
+								Отсрочка с {formatDisplayDate(payment.activeDeferral.fromDate)} на{' '}
+								{formatDisplayDate(payment.activeDeferral.toDate)}
+							</span>
+						) : null}
 					</div>
 
 					<ul className={styles.timeline}>
 						<PaymentRow
 							dateLabel={formatDisplayDate(payment.nextPlannedDate)}
-							amount={formatMoney(resolved.amount)}
-							sideLabel='День'
-							sideValue={`${payment.paymentDay}-е число`}
+							amount={formatMoney(isPartialThisMonth ? balanceDue : resolved.amount)}
+							amountHint={
+								isPartialThisMonth
+									? `Внесено ${formatMoney(paidThisMonth)} из ${formatMoney(resolved.amount)}`
+									: undefined
+							}
+							sideLabel='Оплата'
+							sideValue={`Ежемесячно ${payment.paymentDay}-го числа`}
 							tone={statusTone(payment.status)}
 						/>
 					</ul>
@@ -787,6 +981,7 @@ export function StudentPaymentCard({
 									sideValue={METHOD_LABEL[record.method]}
 									tone='ok'
 									receiptUrl={record.receiptUrl}
+								note={record.note}
 								/>
 							))}
 						</ul>
@@ -796,6 +991,7 @@ export function StudentPaymentCard({
 
 			{error && !isRecording ? <p className={styles.error}>{error}</p> : null}
 			{canRecord ? recordModal : null}
+			{canRecord ? deferModal : null}
 		</section>
 	)
 }

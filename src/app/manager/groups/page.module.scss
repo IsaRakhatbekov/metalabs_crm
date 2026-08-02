@@ -152,7 +152,7 @@
 
 .reasonsBlockOk {
 	background: var(--color-success-soft);
-	border-color: #a7f3d0;
+	border-color: var(--status-success-text);
 }
 
 .reasonsBlockBusy {
@@ -174,14 +174,14 @@
 	gap: 6px;
 	font-size: 14px;
 	font-weight: 600;
-	color: #b91c1c;
+	color: var(--status-danger-text);
 }
 
 .reasonsOk {
 	margin: 0;
 	font-size: 14px;
 	font-weight: 600;
-	color: #047857;
+	color: var(--status-success-text);
 }
 
 .basicsGrid {
@@ -375,6 +375,19 @@
 	}
 }
 
+.weekdayConflict:not(.weekdayActive) {
+	background: var(--status-danger-bg);
+	border-color: var(--status-danger-text);
+	color: var(--status-danger-text);
+}
+
+.dayWarning {
+	margin: 8px 0 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--status-danger-text);
+}
+
 .durationList {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -526,7 +539,12 @@
 .tipsCard {
 	padding: 20px 22px;
 	border-radius: var(--radius-xl);
-	background: linear-gradient(160deg, #f0ebff 0%, #ebe9ff 45%, #e8f1ff 100%);
+	background: linear-gradient(
+		160deg,
+		var(--tone-0-bg) 0%,
+		var(--color-primary-soft) 50%,
+		var(--tone-1-bg) 100%
+	);
 	box-shadow: var(--shadow-sm);
 }
 
@@ -534,13 +552,15 @@
 	margin: 0 0 8px;
 	font-size: 14px;
 	font-weight: 700;
+	color: var(--tone-0-text);
 }
 
 .tipsText {
 	margin: 0;
 	font-size: 13px;
 	line-height: 1.5;
-	color: var(--color-text-secondary);
+	color: var(--tone-0-text);
+	opacity: 0.8;
 }
 
 .sectionHead {

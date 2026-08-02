@@ -20,6 +20,18 @@ export const metadata: Metadata = {
 	description: 'CRM для управления группами и студентами MetaLabs',
 }
 
+/** Ставим data-theme до первой отрисовки, чтобы не мигала не та тема. */
+const THEME_INIT_SCRIPT = `
+(function () {
+	try {
+		var stored = localStorage.getItem('metalabs-theme');
+		if (stored === 'light' || stored === 'dark') {
+			document.documentElement.dataset.theme = stored;
+		}
+	} catch (e) {}
+})();
+`
+
 export default function RootLayout({
 	children,
 }: Readonly<{
@@ -27,6 +39,9 @@ export default function RootLayout({
 }>) {
 	return (
 		<html lang='ru' className={manrope.variable}>
+			<head>
+				<script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+			</head>
 			<body>{children}</body>
 		</html>
 	)

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { getUserById, homePathForRole } from '@/entities/user'
 
 const SESSION_COOKIE = 'ml_session'
 
@@ -13,27 +14,48 @@ const ROLE_PREFIXES = [
 	'/student',
 ] as const
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
 	const { pathname } = request.nextUrl
-	const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value)
+	const sessionUserId = request.cookies.get(SESSION_COOKIE)?.value
 	const isPublic = PUBLIC_PATHS.some(
 		path => pathname === path || pathname.startsWith(`${path}/`),
 	)
-	const isCabinet = ROLE_PREFIXES.some(
+	const cabinetPrefix = ROLE_PREFIXES.find(
 		prefix => pathname === prefix || pathname.startsWith(`${prefix}/`),
 	)
 
 	if (isPublic) {
-		if (hasSession && (pathname === '/login' || pathname === '/register')) {
+		if (sessionUserId && (pathname === '/login' || pathname === '/register')) {
 			return NextResponse.redirect(new URL('/', request.url))
 		}
 		return NextResponse.next()
 	}
 
-	if (isCabinet && !hasSession) {
-		const loginUrl = new URL('/login', request.url)
-		loginUrl.searchParams.set('next', pathname)
-		return NextResponse.redirect(loginUrl)
+	if (cabinetPrefix) {
+		if (!sessionUserId) {
+			const loginUrl = new URL('/login', request.url)
+			loginUrl.searchParams.set('next', pathname)
+			return NextResponse.redirect(loginUrl)
+		}
+
+		const user = await getUserById(sessionUserId)
+
+		if (!user || user.status !== 'active') {
+			const loginUrl = new URL('/login', request.url)
+			loginUrl.searchParams.set('next', pathname)
+			const response = NextResponse.redirect(loginUrl)
+			response.cookies.delete(SESSION_COOKIE)
+			return response
+		}
+
+		// Кука валидна, но роль не совпадает с разделом (напр. менеджер зашёл
+		// на /director/*) — раньше middleware это пропускал, показывая чужой
+		// кабинет; действия там всё равно отказывали через getCurrentUser(),
+		// но незаметно для пользователя. Теперь сразу уводим в свой кабинет.
+		const expectedPrefix = homePathForRole(user.role)
+		if (cabinetPrefix !== expectedPrefix) {
+			return NextResponse.redirect(new URL(expectedPrefix, request.url))
+		}
 	}
 
 	return NextResponse.next()

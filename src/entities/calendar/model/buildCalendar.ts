@@ -4,6 +4,7 @@ import type { ClassroomFull } from '@/entities/classroom'
 import type { GroupFull } from '@/entities/group'
 import type { LessonFull } from '@/entities/lesson'
 import type {
+	CalendarAdvanceItem,
 	CalendarDay,
 	CalendarGroupStart,
 	CalendarLessonItem,
@@ -22,6 +23,7 @@ export type BuildCalendarInput = {
 	groups: GroupFull[]
 	classrooms?: ClassroomFull[]
 	payments?: CalendarPaymentItem[]
+	advances?: CalendarAdvanceItem[]
 }
 
 function parseDate(value: string): Date {
@@ -81,7 +83,15 @@ function toLessonItem(
 }
 
 export function buildCalendar(input: BuildCalendarInput): CalendarModel {
-	const { mode, range, lessons, groups, classrooms = [], payments = [] } = input
+	const {
+		mode,
+		range,
+		lessons,
+		groups,
+		classrooms = [],
+		payments = [],
+		advances = [],
+	} = input
 	const groupsById = new Map(groups.map(group => [group.id, group]))
 	const classroomsById = new Map(
 		classrooms.map(room => [room.id, room.name]),
@@ -127,6 +137,15 @@ export function buildCalendar(input: BuildCalendarInput): CalendarModel {
 		paymentsByDate.set(payment.plannedDate, bucket)
 	}
 
+	const advancesByDate = new Map<string, CalendarAdvanceItem[]>()
+	for (const advance of advances) {
+		if (!inRange(advance.issuedAt, range.from, range.to)) continue
+
+		const bucket = advancesByDate.get(advance.issuedAt) ?? []
+		bucket.push(advance)
+		advancesByDate.set(advance.issuedAt, bucket)
+	}
+
 	const days: CalendarDay[] = eachDateInRange(range.from, range.to).map(date => ({
 		date,
 		lessons: (lessonsByDate.get(date) ?? []).sort((a, b) =>
@@ -134,6 +153,7 @@ export function buildCalendar(input: BuildCalendarInput): CalendarModel {
 		),
 		groupStarts: groupStartsByDate.get(date) ?? [],
 		payments: paymentsByDate.get(date) ?? [],
+		advances: advancesByDate.get(date) ?? [],
 	}))
 
 	return {

@@ -19,7 +19,7 @@
 
 	&:hover:not(:disabled) {
 		background: var(--color-danger-soft);
-		border-color: #fca5a5;
+		border-color: var(--color-danger);
 	}
 
 	&:disabled {

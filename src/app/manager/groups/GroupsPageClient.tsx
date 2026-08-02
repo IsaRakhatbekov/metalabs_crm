@@ -25,6 +25,7 @@ import {
 import { calcPlannedLessonsCount } from '@/entities/lesson'
 import { Button } from '@/shared/ui/Button'
 import { DateField } from '@/shared/ui/DateField'
+import { PlusIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
 import { TimePicker } from '@/shared/ui/TimePicker'
@@ -361,7 +362,10 @@ export function GroupsPageClient({
 				<h1 className={styles.title}>Группы</h1>
 				{!isCreating ? (
 					<div className={styles.actions}>
-						<Button onClick={() => setIsCreating(true)}>Создать группу</Button>
+						<Button onClick={() => setIsCreating(true)}>
+							Создать группу
+							<PlusIcon size={16} />
+						</Button>
 					</div>
 				) : null}
 			</div>
@@ -604,7 +608,14 @@ export function GroupsPageClient({
 									Boolean(nameError)
 								}
 							>
-								{isSubmitting ? 'Создание…' : 'Создать группу'}
+								{isSubmitting ? (
+									'Создание…'
+								) : (
+									<>
+										Создать группу
+										<PlusIcon size={16} />
+									</>
+								)}
 							</Button>
 						</div>
 					</div>

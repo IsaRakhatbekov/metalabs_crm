@@ -7,18 +7,19 @@ import {
 	EMPLOYEE_ROLE_LABEL,
 	formatEmployeeSalary,
 	getEmployeeById,
-	type EmployeeFilterSection,
 	type EmployeeStatus,
 } from '@/entities/employee'
+import { getEmployeeSections } from '@/entities/employee-section'
 import { getGroups, GroupStatusBadge } from '@/entities/group'
 import { getLeaveRecordByTargetId } from '@/entities/leave-record'
 import {
 	calcGroupCourseProgress,
 	getLessons,
 } from '@/entities/lesson'
-import { getPositionById } from '@/entities/position'
+import { getPositionById, getPositions } from '@/entities/position'
 import { BackLink } from '@/shared/ui/BackLink'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
+import { EmployeeEditPanel } from './EmployeeEditPanel'
 import { EmployeeFinanceBlock } from './EmployeeFinanceBlock'
 import { EmployeePlansBlock } from './EmployeePlansBlock'
 import styles from './page.module.scss'
@@ -27,16 +28,17 @@ type DirectorEmployeeDetailsPageProps = {
 	params: Promise<{ id: string }>
 }
 
+function todayValue(): string {
+	const now = new Date()
+	const y = now.getFullYear()
+	const m = String(now.getMonth() + 1).padStart(2, '0')
+	const d = String(now.getDate()).padStart(2, '0')
+	return `${y}-${m}-${d}`
+}
+
 const STATUS_LABEL: Record<EmployeeStatus, string> = {
 	active: 'Активен',
 	archived: 'В архиве',
-}
-
-const SECTION_LABEL: Record<EmployeeFilterSection, string> = {
-	all: 'Все',
-	'mentor-support': 'Ментор / саппорт',
-	managers: 'Менеджеры',
-	other: 'Разные',
 }
 
 const DAY_LABEL: Record<string, string> = {
@@ -87,7 +89,19 @@ export default async function DirectorEmployeeDetailsPage({
 		notFound()
 	}
 
-	const position = await getPositionById(employee.positionId)
+	const [position, positions, employeeSections] = await Promise.all([
+		getPositionById(employee.positionId),
+		getPositions(),
+		getEmployeeSections(),
+	])
+
+	const sectionNameById = new Map(
+		employeeSections.map(section => [section.id, section.name]),
+	)
+	const sectionLabel =
+		employee.filterSection === 'all'
+			? 'Все'
+			: (sectionNameById.get(employee.filterSection) ?? employee.filterSection)
 	const dismissRecord =
 		employee.status === 'archived'
 			? await getLeaveRecordByTargetId('employee', employee.id)
@@ -115,9 +129,12 @@ export default async function DirectorEmployeeDetailsPage({
 		days: string
 		time: string
 		progress: number
+		lessonsConducted: number
+		lessonsPlanned: number
 	}> = []
 
 	if (isMentorOrSupport) {
+		const today = todayValue()
 		const [groups, lessons] = await Promise.all([getGroups(), getLessons()])
 		assignedGroups = groups
 			.filter(
@@ -144,6 +161,10 @@ export default async function DirectorEmployeeDetailsPage({
 						group.plannedLessonsCount,
 						groupLessons,
 					),
+					lessonsConducted: groupLessons.filter(
+						lesson => lesson.date <= today,
+					).length,
+					lessonsPlanned: group.plannedLessonsCount,
 				}
 			})
 	}
@@ -170,7 +191,7 @@ export default async function DirectorEmployeeDetailsPage({
 								{STATUS_LABEL[employee.status]}
 							</span>
 							<span className={styles.sectionPill}>
-								{SECTION_LABEL[employee.filterSection]}
+								{sectionLabel}
 							</span>
 						</div>
 					</div>
@@ -182,6 +203,16 @@ export default async function DirectorEmployeeDetailsPage({
 					</strong>
 				</div>
 			</header>
+
+			{employee.status === 'active' ? (
+				<div className={styles.editRow}>
+					<EmployeeEditPanel
+						employee={employee}
+						positions={positions}
+						employeeSections={employeeSections}
+					/>
+				</div>
+			) : null}
 
 			{employee.status === 'archived' && dismissRecord ? (
 				<p className={styles.dismissReason}>
@@ -211,7 +242,7 @@ export default async function DirectorEmployeeDetailsPage({
 				<div className={styles.fact}>
 					<span className={styles.factLabel}>Раздел</span>
 					<span className={styles.factValue}>
-						{SECTION_LABEL[employee.filterSection]}
+						{sectionLabel}
 					</span>
 				</div>
 			</section>
@@ -255,9 +286,14 @@ export default async function DirectorEmployeeDetailsPage({
 											</span>
 										</span>
 										<div className={styles.progressBlock}>
-											<span className={styles.progressValue}>
-												{group.progress}%
-											</span>
+											<div className={styles.progressLabels}>
+												<span className={styles.progressCount}>
+													{group.lessonsConducted}/{group.lessonsPlanned}
+												</span>
+												<span className={styles.progressValue}>
+													{group.progress}%
+												</span>
+											</div>
 											<ProgressBar value={group.progress} />
 										</div>
 									</div>

@@ -43,6 +43,8 @@ export type {
 	AttendanceQueueGroup,
 	TodayAttendanceItem,
 } from './model/buildTodayAttendanceQueue'
+export { calcGroupAttendanceStats } from './model/calcGroupAttendanceStats'
 export { AttendanceHub } from './ui/AttendanceHub'
+export type { AttendanceGroupStat } from './ui/AttendanceHub'
 export { LessonCard } from './ui/LessonCard'
 export type { LessonCardHomeworkStatus } from './ui/LessonCard'

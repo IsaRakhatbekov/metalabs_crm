@@ -5,14 +5,21 @@ export type EmployeeRole = 'mentor' | 'support' | 'manager'
 export type EmployeeStatus = 'active' | 'archived'
 
 /**
- * Раздел фильтра на странице сотрудников.
- * `all` — только во «Все»; остальные — во «Все» и в своём разделе.
+ * Уровень доступа менеджера. 'restricted' — не может удалять записи (студентов,
+ * группы) и менять финансовые условия (план оплаты, скидка, отсрочка), но может
+ * фиксировать факт оплаты — это его повседневная работа. Не имеет смысла для
+ * mentor/support — поле общее для простоты (как filterSection), реально
+ * используется только когда role === 'manager'.
  */
-export type EmployeeFilterSection =
-	| 'all'
-	| 'mentor-support'
-	| 'managers'
-	| 'other'
+export type EmployeeAccessLevel = 'full' | 'restricted'
+
+/**
+ * Раздел фильтра на странице сотрудников.
+ * `all` — псевдо-раздел «без раздела», виден только во «Все».
+ * `mentor-support` — системный раздел с особым видом (пары ментор+саппорт по группам).
+ * Остальные значения — id из entities/employee-section; директор может создавать свои.
+ */
+export type EmployeeFilterSection = string
 
 /** Запись об изменении оклада */
 export type SalaryChange = {
@@ -61,6 +68,7 @@ export type EmployeeFull = {
 	/** Ссылка на должность из справочника */
 	positionId: string
 	status: EmployeeStatus
+	accessLevel: EmployeeAccessLevel
 	/** Месячный оклад, сом */
 	salary: number
 	salaryHistory: SalaryChange[]

@@ -12,6 +12,7 @@ import {
 } from '@/entities/lesson'
 import { Button } from '@/shared/ui/Button'
 import { DateField } from '@/shared/ui/DateField'
+import { PlusIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Textarea } from '@/shared/ui/Textarea'
 import styles from './page.module.scss'
@@ -418,7 +419,14 @@ export function CreateLessonForm({
 					Отмена
 				</Button>
 				<Button onClick={handleCreate} disabled={isPending}>
-					{isPending ? 'Сохранение…' : 'Создать урок'}
+					{isPending ? (
+						'Сохранение…'
+					) : (
+						<>
+							Создать урок
+							<PlusIcon size={16} />
+						</>
+					)}
 				</Button>
 			</div>
 		</div>

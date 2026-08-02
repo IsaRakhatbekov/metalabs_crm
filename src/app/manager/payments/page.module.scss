@@ -38,9 +38,9 @@
 	gap: 10px;
 	padding: 12px 14px;
 	border-radius: 12px;
-	border: 1px solid #abefc6;
-	background: #ecfdf3;
-	color: #067647;
+	border: 1px solid var(--status-success-text);
+	background: var(--status-success-bg);
+	color: var(--status-success-text);
 	font-size: 15px;
 	font-weight: 700;
 }
@@ -52,7 +52,7 @@
 	width: 28px;
 	height: 28px;
 	border-radius: 50%;
-	background: #12b76a;
+	background: var(--color-success);
 	color: #fff;
 	font-size: 14px;
 	font-weight: 700;
@@ -230,18 +230,18 @@
 }
 
 .kind_paid {
-	background: #e8f8ef;
-	color: #067647;
+	background: var(--status-success-bg);
+	color: var(--status-success-text);
 }
 
 .kind_awaiting {
-	background: #fff7ed;
-	color: #9a3412;
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
 }
 
 .kind_overdue {
-	background: #fde8e8;
-	color: #b42318;
+	background: var(--status-danger-bg);
+	color: var(--status-danger-text);
 }
 
 .amountCell {
@@ -249,9 +249,23 @@
 	white-space: nowrap;
 }
 
+.partialNote {
+	display: block;
+	margin-top: 2px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--status-warning-text);
+	white-space: nowrap;
+}
+
 .actionCell {
 	text-align: right;
 	white-space: nowrap;
+}
+
+.actionButtons {
+	display: inline-flex;
+	gap: 8px;
 }
 
 .empty {
@@ -316,7 +330,7 @@
 	margin: 0;
 	font-size: 14px;
 	font-weight: 600;
-	color: #b42318;
+	color: var(--status-danger-text);
 }
 
 .receiptField {

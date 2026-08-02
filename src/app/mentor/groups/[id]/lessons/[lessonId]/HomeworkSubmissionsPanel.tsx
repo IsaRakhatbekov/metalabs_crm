@@ -9,8 +9,13 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import {
+	GRADE_LEVELS,
+	GRADE_LEVEL_LABEL,
+	gradeLevelForScore,
 	returnHomeworkAction,
 	reviewHomeworkAction,
+	scoreForGradeLevel,
+	type GradeLevel,
 	type HomeworkSubmissionStatus,
 } from '@/entities/homework'
 import { Button } from '@/shared/ui/Button'
@@ -42,9 +47,6 @@ type HomeworkSubmissionsPanelProps = {
 	notSubmittedStudents: NotSubmittedStudent[]
 }
 
-/** ТЗ §3.5 — кнопки балла + произвольное значение. */
-const SCORE_OPTIONS = [20, 30, 40, 50, 60, 70, 80, 90, 100] as const
-
 /** Готовые фразы для комментария (на Вы). */
 const FEEDBACK_PHRASES = [
 	'Отличная работа',
@@ -64,20 +66,12 @@ const STATUS_LABEL: Record<HomeworkSubmissionStatus, string> = {
 
 type ReviewDraft = {
 	feedback: string
-	score: number | null
-	customOpen: boolean
-	customScore: string
+	gradeLevel: GradeLevel | null
 }
 
 const EMPTY_DRAFT: ReviewDraft = {
 	feedback: '',
-	score: null,
-	customOpen: false,
-	customScore: '',
-}
-
-function digitsOnly(value: string): string {
-	return value.replace(/\D/g, '')
+	gradeLevel: null,
 }
 
 /** Вставляет фразу в конец комментария — саппорт может дописать дальше. */
@@ -101,15 +95,9 @@ function IconCheck() {
 	)
 }
 
-function resolveScore(draft: ReviewDraft): number | null {
-	if (draft.customOpen) {
-		if (!draft.customScore) return null
-		const value = Number(draft.customScore)
-		if (!Number.isFinite(value)) return null
-		return value
-	}
-
-	return draft.score
+function resolveScore(draft: ReviewDraft, maxScore: number): number | null {
+	if (!draft.gradeLevel) return null
+	return scoreForGradeLevel(draft.gradeLevel, maxScore)
 }
 
 export function HomeworkSubmissionsPanel({
@@ -151,29 +139,15 @@ export function HomeworkSubmissionsPanel({
 		? (drafts[selected.studentId] ?? EMPTY_DRAFT)
 		: EMPTY_DRAFT
 
-	const presetScores = SCORE_OPTIONS as readonly number[]
-
 	/** Для уже проверенных — показываем сохранённые балл и комментарий. */
 	const shownFeedback = canReview
 		? draft.feedback
 		: (selected?.feedback ?? '')
-	const shownCustomOpen = canReview ? draft.customOpen : false
-	const savedIsCustom =
-		!canReview &&
-		selected?.score != null &&
-		!presetScores.includes(selected.score)
-	const shownCustomScore = canReview
-		? draft.customScore
-		: savedIsCustom
-			? String(selected?.score)
-			: ''
-	const activePresetScore = canReview
-		? draft.customOpen
-			? null
-			: draft.score
-		: savedIsCustom
-			? null
-			: selected?.score
+	const activeGradeLevel = canReview
+		? draft.gradeLevel
+		: selected?.score != null
+			? gradeLevelForScore(selected.score, maxScore)
+			: null
 
 	const updateDraft = (studentId: string, patch: Partial<ReviewDraft>) => {
 		setDrafts(prev => ({
@@ -216,10 +190,10 @@ export function HomeworkSubmissionsPanel({
 
 		const studentId = selected.studentId
 		const feedback = draft.feedback.trim()
-		const score = resolveScore(draft)
+		const score = resolveScore(draft, maxScore)
 
 		if (score == null) {
-			setError('Укажите балл')
+			setError('Выберите оценку')
 			return
 		}
 
@@ -329,9 +303,13 @@ export function HomeworkSubmissionsPanel({
 							{submittedItems.map(item => {
 								const isActive = item.studentId === selected?.studentId
 								const isChecked = item.status === 'accepted'
+								const gradeLabel =
+									item.score != null
+										? GRADE_LEVEL_LABEL[gradeLevelForScore(item.score, maxScore)]
+										: null
 								const statusText = isChecked
-									? `Проверено${item.score != null ? ` · ${item.score}` : ''}`
-									: `${STATUS_LABEL[item.status]}${item.score != null ? ` · ${item.score}` : ''}`
+									? `Проверено${gradeLabel ? ` · ${gradeLabel}` : ''}`
+									: `${STATUS_LABEL[item.status]}${gradeLabel ? ` · ${gradeLabel}` : ''}`
 
 								return (
 									<li key={item.studentId}>
@@ -399,7 +377,11 @@ export function HomeworkSubmissionsPanel({
 						<ul className={styles.submissionsList}>
 							{returnedItems.map(item => {
 								const isActive = item.studentId === selected?.studentId
-								const statusText = `Возвращено${item.score != null ? ` · ${item.score}` : ''}`
+								const gradeLabel =
+									item.score != null
+										? GRADE_LEVEL_LABEL[gradeLevelForScore(item.score, maxScore)]
+										: null
+								const statusText = `Возвращено${gradeLabel ? ` · ${gradeLabel}` : ''}`
 
 								return (
 									<li key={item.studentId}>
@@ -494,71 +476,26 @@ export function HomeworkSubmissionsPanel({
 						</div>
 
 						<div className={styles.scoreBlock}>
-							<span className={styles.feedbackLabel}>Балл</span>
+							<span className={styles.feedbackLabel}>Оценка</span>
 							<div className={styles.scoreButtons}>
-								{SCORE_OPTIONS.map(value => (
+								{GRADE_LEVELS.map(level => (
 									<button
-										key={value}
+										key={level}
 										type='button'
 										className={[
 											styles.scoreChip,
-											activePresetScore === value
-												? styles.scoreChipActive
-												: '',
+											activeGradeLevel === level ? styles.scoreChipActive : '',
 										]
 											.filter(Boolean)
 											.join(' ')}
 										disabled={!canReview || isPending}
 										onClick={() =>
-											updateDraft(selected.studentId, {
-												score: value,
-												customOpen: false,
-												customScore: '',
-											})
+											updateDraft(selected.studentId, { gradeLevel: level })
 										}
 									>
-										{value}
+										{GRADE_LEVEL_LABEL[level]}
 									</button>
 								))}
-								<button
-									type='button'
-									className={[
-										styles.scoreChip,
-										styles.scoreChipCustom,
-										shownCustomOpen || savedIsCustom
-											? styles.scoreChipActive
-											: '',
-									]
-										.filter(Boolean)
-										.join(' ')}
-									disabled={!canReview || isPending}
-									onClick={() =>
-										updateDraft(selected.studentId, {
-											score: null,
-											customOpen: true,
-										})
-									}
-								>
-									Свой
-								</button>
-								{shownCustomOpen || savedIsCustom ? (
-									<input
-										className={styles.scoreCustomInput}
-										type='text'
-										inputMode='numeric'
-										autoComplete='off'
-										value={
-											canReview ? draft.customScore : shownCustomScore
-										}
-										disabled={!canReview || isPending}
-										readOnly={!canReview}
-										onChange={event =>
-											updateDraft(selected.studentId, {
-												customScore: digitsOnly(event.target.value),
-											})
-										}
-									/>
-								) : null}
 							</div>
 						</div>
 

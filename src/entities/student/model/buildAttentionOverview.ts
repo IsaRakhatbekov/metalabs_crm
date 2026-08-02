@@ -47,7 +47,7 @@ export function buildAttentionOverview(
 		const lessons = lessonsByGroup.get(group.id) ?? []
 		const homeworks = homeworksByGroup.get(group.id) ?? []
 
-		for (const student of group.students) {
+		for (const student of group.students.filter(s => s.status === 'active')) {
 			const attendancePercent = calcStudentAttendancePercent(
 				student.id,
 				lessons,
