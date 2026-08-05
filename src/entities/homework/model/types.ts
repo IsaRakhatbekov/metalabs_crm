@@ -12,13 +12,20 @@ export type HomeworkSubmissionStatus =
 /** Статус одной попытки (после того как студент уже что-то отправил). */
 export type HomeworkAttemptStatus = 'on_review' | 'returned' | 'accepted'
 
+/** Код решения ДЗ: отдельные поля HTML/CSS/JS (редактор в стиле CodePen). */
+export type HomeworkCode = {
+	html: string
+	css: string
+	js: string
+}
+
 /**
  * Одна попытка сдачи.
  * При возврате студент сдаёт снова — появляется новая попытка с version + 1.
  */
 export type HomeworkAttempt = {
 	version: number
-	code: string
+	code: HomeworkCode
 	submittedAt: string
 	status: HomeworkAttemptStatus
 	/** Текст проверки от ментора/саппорта; null — ещё не проверено */
@@ -39,7 +46,7 @@ export type HomeworkSubmission = {
 	studentId: string
 	status: HomeworkSubmissionStatus
 	/** Актуальный код; null — ещё не сдавал */
-	code: string | null
+	code: HomeworkCode | null
 	submittedAt: string | null
 	/** Итоговый балл за ДЗ; null — ещё не выставлен */
 	score: number | null
@@ -99,7 +106,7 @@ export type UpdateHomeworkInput = Partial<
 /** Студент отправляет код на проверку. */
 export type SubmitHomeworkInput = {
 	studentId: string
-	code: string
+	code: HomeworkCode
 }
 
 /** Ментор/саппорт принимает работу и ставит балл. */

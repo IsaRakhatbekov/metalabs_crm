@@ -95,7 +95,7 @@ export default async function MentorLessonPage({
 				studentId: submission.studentId,
 				studentName:
 					studentNameById.get(submission.studentId) ?? submission.studentId,
-				code: submission.code ?? '',
+				code: submission.code ?? { html: '', css: '', js: '' },
 				status: submission.status,
 				score: submission.score,
 				feedback: submission.feedback,

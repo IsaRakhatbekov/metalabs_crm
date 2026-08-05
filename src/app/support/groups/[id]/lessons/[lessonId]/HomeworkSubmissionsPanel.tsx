@@ -16,17 +16,18 @@ import {
 	reviewHomeworkAction,
 	scoreForGradeLevel,
 	type GradeLevel,
+	type HomeworkCode,
 	type HomeworkSubmissionStatus,
 } from '@/entities/homework'
 import { Button } from '@/shared/ui/Button'
-import { CodeEditor } from '@/shared/ui/CodeEditor'
 import { Textarea } from '@/shared/ui/Textarea'
+import { HomeworkCodeEditor } from '@/widgets/homework-code-editor'
 import styles from './page.module.scss'
 
 export type HomeworkSubmissionItem = {
 	studentId: string
 	studentName: string
-	code: string
+	code: HomeworkCode
 	status: HomeworkSubmissionStatus
 	score: number | null
 	feedback: string | null
@@ -422,12 +423,7 @@ export function HomeworkSubmissionsPanel({
 				{selected ? (
 					<>
 						<div className={styles.submissionEditor}>
-							<CodeEditor
-								value={selected.code}
-								onChange={() => {}}
-								readOnly
-								height={400}
-							/>
+							<HomeworkCodeEditor mode='readonly' value={selected.code} />
 						</div>
 
 						<div className={styles.feedbackBlock}>

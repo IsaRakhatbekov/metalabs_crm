@@ -252,9 +252,11 @@ export async function submitHomework(
 	}
 
 	const homework = homeworksMock[index]
-	const code = input.code.trim()
+	const code = input.code
+	const isEmpty =
+		!code.html.trim() && !code.css.trim() && !code.js.trim()
 
-	if (!code) {
+	if (isEmpty) {
 		throw new Error('Код не может быть пустым')
 	}
 

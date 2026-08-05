@@ -5,6 +5,7 @@ export type {
 	HomeworkAiDraft,
 	HomeworkAttempt,
 	HomeworkAttemptStatus,
+	HomeworkCode,
 	HomeworkFull,
 	HomeworkImage,
 	HomeworkSubmission,
@@ -15,6 +16,13 @@ export type {
 	SubmitHomeworkInput,
 	UpdateHomeworkInput,
 } from './model/types'
+
+export { buildPreviewDocument } from './model/buildPreviewDocument'
+export type {
+	PreviewConsoleLevel,
+	PreviewConsoleMessage,
+} from './model/parsePreviewConsoleMessage'
+export { parsePreviewConsoleMessage } from './model/parsePreviewConsoleMessage'
 
 export type { ScoreCounts, StudentScores } from './model/calcStudentScores'
 

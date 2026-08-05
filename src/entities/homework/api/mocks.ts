@@ -3,12 +3,25 @@
 import { lessonsMock } from '@/entities/lesson/api/mocks'
 import type {
 	HomeworkAttempt,
+	HomeworkCode,
 	HomeworkFull,
 	HomeworkSubmission,
 } from '../model/types'
 
 /** Ментор группы 1 — проверяет ДЗ в моках. */
 const REVIEWER_G1 = 'user-m1'
+
+function htmlCode(value: string): HomeworkCode {
+	return { html: value, css: '', js: '' }
+}
+
+function cssCode(value: string): HomeworkCode {
+	return { html: '', css: value, js: '' }
+}
+
+function jsCode(value: string): HomeworkCode {
+	return { html: '', css: '', js: value }
+}
 
 function notSubmitted(studentId: string): HomeworkSubmission {
 	return {
@@ -26,7 +39,7 @@ function notSubmitted(studentId: string): HomeworkSubmission {
 
 function onReview(
 	studentId: string,
-	code: string,
+	code: HomeworkCode,
 	submittedAt: string,
 ): HomeworkSubmission {
 	const attempt: HomeworkAttempt = {
@@ -55,7 +68,7 @@ function onReview(
 
 function accepted(
 	studentId: string,
-	code: string,
+	code: HomeworkCode,
 	submittedAt: string,
 	score: number,
 	feedback: string,
@@ -87,7 +100,7 @@ function accepted(
 
 function returned(
 	studentId: string,
-	code: string,
+	code: HomeworkCode,
 	submittedAt: string,
 	feedback: string,
 	reviewedAt: string,
@@ -119,11 +132,11 @@ function returned(
 /** Сначала вернули, потом приняли со второй попытки. */
 function acceptedAfterReturn(
 	studentId: string,
-	firstCode: string,
+	firstCode: HomeworkCode,
 	firstSubmittedAt: string,
 	returnFeedback: string,
 	returnReviewedAt: string,
-	secondCode: string,
+	secondCode: HomeworkCode,
 	secondSubmittedAt: string,
 	score: number,
 	acceptFeedback: string,
@@ -266,7 +279,7 @@ function buildWaveHomeworks(
 
 					return accepted(
 						student.id,
-						`// solution for ${lesson.topic}`,
+						jsCode(`// solution for ${lesson.topic}`),
 						addDays(lesson.date, 2),
 						80 + ((index + student.id.length) % 16),
 						'Принято.',
@@ -298,7 +311,7 @@ const handcraftedHomeworks: HomeworkFull[] = [
 		submissions: [
 			accepted(
 				'user-st1',
-				'<h1>MetaLabs</h1>\n<p>Лендинг готов</p>',
+				htmlCode('<h1>MetaLabs</h1>\n<p>Лендинг готов</p>'),
 				'2026-02-28',
 				100,
 				'Отличная вёрстка, всё по макету.',
@@ -306,11 +319,11 @@ const handcraftedHomeworks: HomeworkFull[] = [
 			),
 			acceptedAfterReturn(
 				'user-st2',
-				'<h1>Hi</h1>',
+				htmlCode('<h1>Hi</h1>'),
 				'2026-02-25',
 				'Нет секций hero и footer — доработайте.',
 				'2026-02-26',
-				'<header>Hero</header>\n<footer>MetaLabs</footer>',
+				htmlCode('<header>Hero</header>\n<footer>MetaLabs</footer>'),
 				'2026-02-27',
 				90,
 				'Уже хорошо, мелкие замечания по отступам.',
@@ -336,19 +349,19 @@ const handcraftedHomeworks: HomeworkFull[] = [
 		submissions: [
 			returned(
 				'user-st1',
-				'.row { display: block; }',
+				cssCode('.row { display: block; }'),
 				'2026-03-14',
 				'Нужен display: flex и gap между колонками. Переделайте.',
 				'2026-03-15',
 			),
 			onReview(
 				'user-st2',
-				'.row { display: flex; gap: 16px; }',
+				cssCode('.row { display: flex; gap: 16px; }'),
 				'2026-03-15',
 			),
 			accepted(
 				'user-st3',
-				'.row { display: flex; justify-content: space-between; }',
+				cssCode('.row { display: flex; justify-content: space-between; }'),
 				'2026-03-13',
 				95,
 				'Сетка собрана правильно.',
@@ -374,7 +387,7 @@ const handcraftedHomeworks: HomeworkFull[] = [
 			notSubmitted('user-st1'),
 			accepted(
 				'user-st2',
-				'const unique = (arr) => [...new Set(arr)]',
+				jsCode('const unique = (arr) => [...new Set(arr)]'),
 				'2026-03-30',
 				88,
 				'Решения рабочие, не хватает пары краевых случаев.',
@@ -402,7 +415,7 @@ const handcraftedHomeworks: HomeworkFull[] = [
 			notSubmitted('user-st2'),
 			onReview(
 				'user-st3',
-				'export function Form() {\n  return <form />\n}',
+				jsCode('export function Form() {\n  return <form />\n}'),
 				'2026-04-28',
 			),
 		],
@@ -424,7 +437,7 @@ const handcraftedHomeworks: HomeworkFull[] = [
 		submissions: [
 			accepted(
 				'user-st1',
-				'// midterm solution\nfunction App() { return null }',
+				jsCode('// midterm solution\nfunction App() { return null }'),
 				'2026-05-30',
 				96,
 				'Сильная работа, экзамен сдан.',
@@ -432,7 +445,7 @@ const handcraftedHomeworks: HomeworkFull[] = [
 			),
 			accepted(
 				'user-st2',
-				'// midterm\nconst App = () => null',
+				jsCode('// midterm\nconst App = () => null'),
 				'2026-05-31',
 				92,
 				'Хорошо, пара недочётов по структуре.',
@@ -440,7 +453,7 @@ const handcraftedHomeworks: HomeworkFull[] = [
 			),
 			returned(
 				'user-st3',
-				'// TODO',
+				jsCode('// TODO'),
 				'2026-05-29',
 				'Сдана заготовка без решения. Нужна полная реализация.',
 				'2026-05-30',
