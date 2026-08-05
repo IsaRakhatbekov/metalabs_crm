@@ -9,10 +9,7 @@ export type CreateExpenseCategoryInput = {
 	name: string
 }
 
-/**
- * Откуда пришла запись — вручную в кабинете или от Telegram-бота
- * (бот пока не подключён, но поле уже готово под интеграцию).
- */
+/** Откуда пришла запись — вручную в кабинете или от Telegram-бота. */
 export type ExpenseSource = 'manual' | 'telegram'
 
 export type ExpenseRecordFull = {
@@ -24,10 +21,17 @@ export type ExpenseRecordFull = {
 	/** YYYY-MM-DD */
 	date: string
 	note: string | null
-	/** id директора, кто зафиксировал (или id бота — для будущей Telegram-интеграции) */
+	/** id директора, кто зафиксировал (или id бота) */
 	recordedBy: string
 	source: ExpenseSource
 	createdAt: string
+	/**
+	 * Кому из сотрудников относится затрата (обычно категория «Зарплаты») —
+	 * необязательно, ставится вручную в форме или ботом по распознанному имени.
+	 * employeeName денормализован по тому же принципу, что и categoryLabel.
+	 */
+	employeeId: string | null
+	employeeName: string | null
 }
 
 export type CreateExpenseRecordInput = {
@@ -38,4 +42,6 @@ export type CreateExpenseRecordInput = {
 	note?: string | null
 	recordedBy: string
 	source?: ExpenseSource
+	employeeId?: string | null
+	employeeName?: string | null
 }

@@ -6,13 +6,11 @@ import {
 	getLessonById,
 	type LessonMaterial,
 } from '@/entities/lesson'
+import { getCurrentUser } from '@/features/auth'
 import { BackLink } from '@/shared/ui/BackLink'
 import { DeadlineIcon } from '@/shared/ui/icons'
 import { LessonHomeworkForm } from './LessonHomeworkForm'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный студент из моков. */
-const CURRENT_STUDENT_ID = 'user-st1'
 
 type StudentLessonDetailsPageProps = {
 	params: Promise<{ id: string }>
@@ -57,16 +55,18 @@ export default async function StudentLessonDetailsPage({
 	params,
 }: StudentLessonDetailsPageProps) {
 	const { id } = await params
+	const user = await getCurrentUser()
 	const lesson = await getLessonById(id)
 
-	if (!lesson) {
+	if (!lesson || !user?.profileId) {
 		notFound()
 	}
 
+	const studentId = user.profileId
 	const homework = await getHomeworkByLessonId(lesson.id)
 	const dueAt = homework?.dueAt ?? null
 	const submission = homework?.submissions.find(
-		item => item.studentId === CURRENT_STUDENT_ID,
+		item => item.studentId === studentId,
 	)
 	const embedUrl = lesson.recording
 		? toYoutubeEmbedUrl(lesson.recording.url)
@@ -213,7 +213,7 @@ export default async function StudentLessonDetailsPage({
 
 						<LessonHomeworkForm
 							homeworkId={homework.id}
-							studentId={CURRENT_STUDENT_ID}
+							studentId={studentId}
 							homeworkTitle={homework.title}
 							initialCode={submission?.code}
 							status={submission?.status ?? 'not_submitted'}

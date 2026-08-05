@@ -30,7 +30,7 @@ import {
 	updateGroup,
 } from '@/entities/group'
 import { deleteGroupAction } from './deleteGroupAction'
-import { type StudentFull } from '@/entities/student'
+import { type EnrollmentFormat, type StudentFull } from '@/entities/student'
 import { GroupPriceEditButton } from '@/features/group-price'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
@@ -62,6 +62,11 @@ const DURATION_PRESET_OPTIONS = [
 ]
 
 const STATUS_OPTIONS = GROUP_STATUS_OPTIONS
+
+const FORMAT_OPTIONS = [
+	{ value: 'offline', label: 'Оффлайн' },
+	{ value: 'online', label: 'Онлайн' },
+]
 
 const UNASSIGNED_MEMBER: GroupMember = {
 	id: 'unassigned',
@@ -166,10 +171,17 @@ export function GroupDetailsClient({
 	const [supportId, setSupportId] = useState(
 		initialGroup.support.id === 'unassigned' ? '' : initialGroup.support.id,
 	)
+	const [format, setFormat] = useState<EnrollmentFormat>(initialGroup.format)
 	const [classroomId, setClassroomId] = useState(
 		initialGroup.classroomId ?? '',
 	)
 	const [price, setPrice] = useState(String(initialGroup.price || ''))
+
+	const handleFormatChange = (value: string) => {
+		const nextFormat = value as EnrollmentFormat
+		setFormat(nextFormat)
+		if (nextFormat === 'online') setClassroomId('')
+	}
 
 	/** После router.refresh() сервер шлёт новый group — подхватываем в стейт. */
 	useEffect(() => {
@@ -216,7 +228,7 @@ export function GroupDetailsClient({
 			durationMonths &&
 			selectedDays.length > 0 &&
 			time &&
-			classroomId &&
+			(format === 'online' || classroomId) &&
 			price.trim(),
 	)
 
@@ -225,7 +237,7 @@ export function GroupDetailsClient({
 		return collectGroupCreateBlockers({
 			groups: allGroups,
 			name,
-			classroomId,
+			classroomId: format === 'online' ? null : classroomId,
 			mentorId: mentorId || 'unassigned',
 			supportId: supportId || 'unassigned',
 			schedule: { days: selectedDays, time: lessonTime },
@@ -236,6 +248,7 @@ export function GroupDetailsClient({
 		allGroups,
 		name,
 		classroomId,
+		format,
 		mentorId,
 		supportId,
 		selectedDays,
@@ -255,7 +268,7 @@ export function GroupDetailsClient({
 			collectBlockedLessonStarts({
 				groups: allGroups,
 				days: selectedDays,
-				classroomId: classroomId || null,
+				classroomId: format === 'online' ? null : classroomId || null,
 				mentorId: mentorId || 'unassigned',
 				supportId: supportId || 'unassigned',
 				excludeGroupId: group.id,
@@ -267,6 +280,7 @@ export function GroupDetailsClient({
 			allGroups,
 			selectedDays,
 			classroomId,
+			format,
 			mentorId,
 			supportId,
 			group.id,
@@ -285,7 +299,7 @@ export function GroupDetailsClient({
 		for (const option of WEEKDAY_OPTIONS) {
 			if (selectedDays.includes(option.value)) continue
 			const conflicts = collectScheduleConflicts(allGroups, {
-				classroomId: classroomId || null,
+				classroomId: format === 'online' ? null : classroomId || null,
 				mentorId: mentorId || 'unassigned',
 				supportId: supportId || 'unassigned',
 				schedule: { days: [option.value], time: lessonTime },
@@ -299,6 +313,7 @@ export function GroupDetailsClient({
 		allGroups,
 		selectedDays,
 		classroomId,
+		format,
 		mentorId,
 		supportId,
 		lessonTime,
@@ -320,6 +335,7 @@ export function GroupDetailsClient({
 		setCustomMonths(duration.custom)
 		setMentorId(source.mentor.id === 'unassigned' ? '' : source.mentor.id)
 		setSupportId(source.support.id === 'unassigned' ? '' : source.support.id)
+		setFormat(source.format)
 		setClassroomId(source.classroomId ?? '')
 		setPrice(String(source.price || ''))
 		setFormError('')
@@ -353,7 +369,7 @@ export function GroupDetailsClient({
 			return
 		}
 
-		if (!classroomId) {
+		if (format === 'offline' && !classroomId) {
 			setFormError('Выберите аудиторию')
 			return
 		}
@@ -369,6 +385,7 @@ export function GroupDetailsClient({
 			days: selectedDays,
 			time: formatLessonTimeRange(time),
 		}
+		const effectiveClassroomId = format === 'online' ? null : classroomId
 
 		setIsSubmitting(true)
 
@@ -377,7 +394,7 @@ export function GroupDetailsClient({
 			const latestBlockers = collectGroupCreateBlockers({
 				groups: latestGroups,
 				name,
-				classroomId,
+				classroomId: effectiveClassroomId,
 				mentorId: mentorId || 'unassigned',
 				supportId: supportId || 'unassigned',
 				schedule,
@@ -399,7 +416,8 @@ export function GroupDetailsClient({
 				schedule,
 				mentor: resolveMember(mentorId, mentorOptions),
 				support: resolveMember(supportId, supportOptions),
-				classroomId,
+				classroomId: effectiveClassroomId,
+				format,
 				price: priceValue,
 			})
 
@@ -574,14 +592,23 @@ export function GroupDetailsClient({
 							error={supportError}
 						/>
 						<Select
-							label='Аудитория'
-							name='classroom'
-							placeholder='Выберите аудиторию'
-							value={classroomId}
-							onChange={setClassroomId}
-							options={classroomOptions}
-							error={classroomError}
+							label='Формат обучения'
+							name='format'
+							value={format}
+							onChange={handleFormatChange}
+							options={FORMAT_OPTIONS}
 						/>
+						{format === 'offline' ? (
+							<Select
+								label='Аудитория'
+								name='classroom'
+								placeholder='Выберите аудиторию'
+								value={classroomId}
+								onChange={setClassroomId}
+								options={classroomOptions}
+								error={classroomError}
+							/>
+						) : null}
 						<Input
 							label='Оплата в месяц'
 							name='price'

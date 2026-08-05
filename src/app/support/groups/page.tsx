@@ -2,14 +2,13 @@
 
 import Link from 'next/link'
 import { getGroups, GroupCard } from '@/entities/group'
+import { getCurrentUser } from '@/features/auth'
 import styles from './page.module.scss'
 
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
-
 export default async function SupportGroupsPage() {
+	const user = await getCurrentUser()
 	const groups = await getGroups()
-	const myGroups = groups.filter(group => group.support.id === CURRENT_SUPPORT_ID)
+	const myGroups = groups.filter(group => group.support.id === user?.profileId)
 
 	return (
 		<div>

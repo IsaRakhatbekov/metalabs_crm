@@ -72,6 +72,7 @@ export async function createExpenseCategory(
 export type GetExpensesParams = {
 	/** YYYY-MM — фильтр по месяцу */
 	month?: string
+	employeeId?: string
 }
 
 function monthPrefix(date: string): string {
@@ -81,9 +82,12 @@ function monthPrefix(date: string): string {
 export async function getExpenses(
 	params: GetExpensesParams = {},
 ): Promise<ExpenseRecordFull[]> {
+	let results: ExpenseRecordFull[]
+
 	if (API_BASE) {
 		const search = new URLSearchParams()
 		if (params.month) search.set('month', params.month)
+		if (params.employeeId) search.set('employeeId', params.employeeId)
 		const query = search.toString()
 
 		const response = await fetch(
@@ -91,14 +95,19 @@ export async function getExpenses(
 			{ cache: 'no-store' },
 		)
 		if (!response.ok) throw new Error('Не удалось загрузить затраты')
-		return readJson(response)
+		results = await readJson(response)
+	} else {
+		results = params.month
+			? expenseRecordsMock.filter(item => monthPrefix(item.date) === params.month)
+			: expenseRecordsMock
 	}
 
-	const filtered = params.month
-		? expenseRecordsMock.filter(item => monthPrefix(item.date) === params.month)
-		: expenseRecordsMock
+	// employeeId фильтруем и на клиенте — бэк пока не гарантированно фильтрует сам.
+	if (params.employeeId) {
+		results = results.filter(item => item.employeeId === params.employeeId)
+	}
 
-	return [...filtered].sort((a, b) => b.date.localeCompare(a.date))
+	return [...results].sort((a, b) => b.date.localeCompare(a.date))
 }
 
 export async function addExpense(
@@ -124,6 +133,8 @@ export async function addExpense(
 		recordedBy: input.recordedBy,
 		source: input.source ?? 'manual',
 		createdAt: input.date,
+		employeeId: input.employeeId ?? null,
+		employeeName: input.employeeName ?? null,
 	}
 	expenseRecordsMock.push(record)
 	return record

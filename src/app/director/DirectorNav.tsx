@@ -5,6 +5,7 @@ import {
 	EmployeesIcon,
 	ExpenseIcon,
 	FolderIcon,
+	GridViewIcon,
 	OverviewIcon,
 	PaymentIcon,
 	PersonIcon,
@@ -66,6 +67,12 @@ const NAV_ITEMS: {
 		label: 'Календарь',
 		match: path => path.startsWith('/director/calendar'),
 		Icon: CalendarIcon,
+	},
+	{
+		href: '/director/planning',
+		label: 'Планирование',
+		match: path => path.startsWith('/director/planning'),
+		Icon: GridViewIcon,
 	},
 	{
 		href: '/director/reports',

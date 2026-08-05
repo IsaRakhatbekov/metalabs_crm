@@ -18,6 +18,8 @@ export const expenseRecordsMock: ExpenseRecordFull[] = [
 		note: 'Свет + вода за июль',
 		recordedBy: 'user-dir1',
 		source: 'manual',
+		employeeId: null,
+		employeeName: null,
 		createdAt: '2026-07-05',
 	},
 	{
@@ -29,6 +31,8 @@ export const expenseRecordsMock: ExpenseRecordFull[] = [
 		note: null,
 		recordedBy: 'user-dir1',
 		source: 'manual',
+		employeeId: null,
+		employeeName: null,
 		createdAt: '2026-07-10',
 	},
 	{
@@ -40,6 +44,8 @@ export const expenseRecordsMock: ExpenseRecordFull[] = [
 		note: 'Бумага, маркеры',
 		recordedBy: 'user-dir1',
 		source: 'manual',
+		employeeId: null,
+		employeeName: null,
 		createdAt: '2026-07-18',
 	},
 	{
@@ -51,6 +57,8 @@ export const expenseRecordsMock: ExpenseRecordFull[] = [
 		note: 'Свет + вода за август',
 		recordedBy: 'user-dir1',
 		source: 'manual',
+		employeeId: null,
+		employeeName: null,
 		createdAt: '2026-08-02',
 	},
 ]

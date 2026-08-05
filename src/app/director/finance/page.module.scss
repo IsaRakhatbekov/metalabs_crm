@@ -82,10 +82,24 @@
 	color: var(--color-primary);
 }
 
+.filtersRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
 .filters {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+
+.categoryModalBody {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 }
 
 .filter {

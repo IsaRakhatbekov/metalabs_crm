@@ -8,6 +8,7 @@ import {
 	getPayments,
 } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import {
 	ManagerPaymentsBoard,
 	type ManagerDeferredRow,
@@ -33,7 +34,8 @@ function formatRuDate(value: string): string {
 
 export default async function ManagerPaymentsPage() {
 	const today = todayValue()
-	const [payments, students, groups] = await Promise.all([
+	const [user, payments, students, groups] = await Promise.all([
+		getCurrentUser(),
 		getPayments(),
 		getStudents(),
 		getGroups(),
@@ -126,6 +128,8 @@ export default async function ManagerPaymentsPage() {
 				rows={rows}
 				upcomingRows={upcomingRows}
 				deferredRows={deferredRows}
+				today={today}
+				recordedBy={user?.profileId ?? ''}
 				summary={{
 					overdueCount: buckets.overdue.studentCount,
 					overdueSum: buckets.overdue.amountSum,

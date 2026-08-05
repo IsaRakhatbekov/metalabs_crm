@@ -1,6 +1,6 @@
 /** Типы сущности Группа: полная модель и входные данные create/update. */
 
-import type { StudentStatus } from '@/entities/student'
+import type { EnrollmentFormat, StudentStatus } from '@/entities/student'
 
 export type GroupStatus = 'planned' | 'active' | 'completed' | 'archived'
 
@@ -42,8 +42,14 @@ export type GroupFull = {
 	schedule: GroupSchedule
 	/** Сколько уроков за курс — считается при создании из дат и дней недели */
 	plannedLessonsCount: number
-	/** Аудитория; null если ещё не назначена */
+	/** Аудитория; null если ещё не назначена или группа полностью на онлайне */
 	classroomId: string | null
+	/**
+	 * Формат обучения группы (обычно офлайн, ближе к концу курса менеджер
+	 * часто переводит группу на онлайн — например, на стажировке). Переход в
+	 * 'online' обнуляет classroomId, аудитория освобождается для других групп.
+	 */
+	format: EnrollmentFormat
 	/** Ежемесячная оплата группы, сом (плановая сумма для студентов группы) */
 	price: number
 }

@@ -20,11 +20,9 @@ import {
 } from '@/entities/lesson'
 import { getPortfolios } from '@/entities/portfolio'
 import { buildAttentionOverview, buildUpcomingBirthdays, getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { SupportOverviewCharts, type GroupProgressChart } from './SupportOverviewCharts'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
 
 const DAY_LABEL: Record<string, string> = {
 	mon: 'Пн',
@@ -151,6 +149,8 @@ function buildMonthGrid(anchor: string) {
 
 export default async function SupportPage() {
 	const today = todayValue()
+	const user = await getCurrentUser()
+	const CURRENT_SUPPORT_ID = user?.profileId ?? ''
 	const [employee, myGroupsRaw, todayLessonsAll, pendingPortfolios, allStudents] =
 		await Promise.all([
 			getEmployeeById(CURRENT_SUPPORT_ID),

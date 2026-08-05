@@ -10,6 +10,7 @@ import {
 	type EmployeeStatus,
 } from '@/entities/employee'
 import { getEmployeeSections } from '@/entities/employee-section'
+import { getExpenses } from '@/entities/expense'
 import { getGroups, GroupStatusBadge } from '@/entities/group'
 import { getLeaveRecordByTargetId } from '@/entities/leave-record'
 import {
@@ -22,6 +23,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { EmployeeEditPanel } from './EmployeeEditPanel'
 import { EmployeeFinanceBlock } from './EmployeeFinanceBlock'
 import { EmployeePlansBlock } from './EmployeePlansBlock'
+import { EmployeeSalaryPaymentsBlock } from './EmployeeSalaryPaymentsBlock'
 import styles from './page.module.scss'
 
 type DirectorEmployeeDetailsPageProps = {
@@ -89,11 +91,16 @@ export default async function DirectorEmployeeDetailsPage({
 		notFound()
 	}
 
-	const [position, positions, employeeSections] = await Promise.all([
-		getPositionById(employee.positionId),
-		getPositions(),
-		getEmployeeSections(),
-	])
+	const [position, positions, employeeSections, employeeExpenses] =
+		await Promise.all([
+			getPositionById(employee.positionId),
+			getPositions(),
+			getEmployeeSections(),
+			getExpenses({ employeeId: employee.id }),
+		])
+	const salaryPayments = employeeExpenses.filter(
+		item => item.categoryLabel === 'Зарплаты',
+	)
 
 	const sectionNameById = new Map(
 		employeeSections.map(section => [section.id, section.name]),
@@ -117,9 +124,12 @@ export default async function DirectorEmployeeDetailsPage({
 
 	const monthKey = currentMonthKey()
 	const monthLabel = formatMonthLabel(monthKey)
-	const finance = !isMentorOrSupport
-		? calcEmployeeFinanceSummary(employee, monthKey)
-		: null
+	/**
+	 * Оклад/авансы считаем для всех ролей — раньше это гейтилось !isMentorOrSupport,
+	 * из-за чего у ментора/саппорта на карточке вообще не было ни истории оклада,
+	 * ни авансов (только «Группы»), хотя сами авансы им прекрасно фиксировались.
+	 */
+	const finance = calcEmployeeFinanceSummary(employee, monthKey)
 
 	let assignedGroups: Array<{
 		id: string
@@ -302,24 +312,27 @@ export default async function DirectorEmployeeDetailsPage({
 						</ul>
 					)}
 				</section>
-			) : finance ? (
-				<>
-					<EmployeeFinanceBlock
-						employeeId={employee.id}
-						salary={employee.salary}
-						salaryHistory={employee.salaryHistory}
-						advances={employee.advances}
-						advancesTotal={finance.advancesTotal}
-						advancesThisMonth={finance.advancesThisMonth}
-						amountToPay={finance.amountToPay}
-						monthLabel={monthLabel}
-					/>
-					<EmployeePlansBlock
-						employeeId={employee.id}
-						plans={employee.plans}
-					/>
-				</>
 			) : null}
+
+			<EmployeeFinanceBlock
+				employeeId={employee.id}
+				salary={employee.salary}
+				salaryHistory={employee.salaryHistory}
+				advances={employee.advances}
+				advancesTotal={finance.advancesTotal}
+				advancesThisMonth={finance.advancesThisMonth}
+				amountToPay={finance.amountToPay}
+				monthLabel={monthLabel}
+			/>
+
+			{!isMentorOrSupport ? (
+				<EmployeePlansBlock
+					employeeId={employee.id}
+					plans={employee.plans}
+				/>
+			) : null}
+
+			<EmployeeSalaryPaymentsBlock payments={salaryPayments} />
 		</section>
 	)
 }

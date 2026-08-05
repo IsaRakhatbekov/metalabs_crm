@@ -1,0 +1,176 @@
+.grid {
+	--hour-height: 62px;
+
+	position: relative;
+	display: grid;
+	grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+	gap: 6px;
+	width: 100%;
+	max-width: 1080px;
+	margin: 0 auto;
+	padding: 16px;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+}
+
+.gridCompact {
+	--hour-height: 24px;
+	padding: 12px;
+}
+
+.gridCompact .blockTitle {
+	font-size: 11px;
+}
+
+.gridCompact .blockSubtitle {
+	font-size: 10px;
+}
+
+.gridCompact .block {
+	padding: 3px 6px;
+	gap: 0;
+}
+
+.gutter {
+	display: flex;
+	flex-direction: column;
+}
+
+.gutterHead {
+	height: 28px;
+}
+
+.hourLabel {
+	height: var(--hour-height);
+	font-size: 12px;
+	color: var(--color-text-muted);
+	text-align: right;
+	padding-right: 8px;
+	transform: translateY(-6px);
+}
+
+.dayColumn {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.dayHead {
+	height: 28px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--color-text-secondary);
+}
+
+.dayBody {
+	position: relative;
+	border-left: 1px solid var(--color-border);
+	border-radius: 4px;
+	overflow: hidden;
+}
+
+.hourCell {
+	height: var(--hour-height);
+	border-bottom: 1px dashed var(--color-border);
+}
+
+.hourCell:last-child {
+	border-bottom: none;
+}
+
+.block {
+	position: absolute;
+	left: 3px;
+	right: 3px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+	padding: 6px 8px;
+	border: none;
+	border-radius: 8px;
+	overflow: hidden;
+	text-align: left;
+	font: inherit;
+	cursor: default;
+	transition: box-shadow 0.15s ease;
+}
+
+.blockClickable {
+	cursor: pointer;
+}
+
+.blockClickable:hover {
+	box-shadow: 0 0 0 2px var(--color-primary) inset;
+}
+
+.blockSelected {
+	box-shadow:
+		0 0 0 2px var(--color-primary) inset,
+		0 0 0 4px var(--color-primary-muted);
+}
+
+.blockPending {
+	box-shadow: 0 0 0 2px var(--status-warning-text) inset;
+	outline: 2px dashed var(--status-warning-text);
+	outline-offset: 2px;
+}
+
+.blockMuted {
+	opacity: 0.55;
+	filter: saturate(0.6);
+}
+
+.blockTitle {
+	font-size: 13px;
+	font-weight: 700;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.blockSubtitle {
+	font-size: 12px;
+	opacity: 0.85;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tone0 {
+	background: var(--tone-0-bg);
+	color: var(--tone-0-text);
+}
+
+.tone1 {
+	background: var(--tone-1-bg);
+	color: var(--tone-1-text);
+}
+
+.tone2 {
+	background: var(--tone-2-bg);
+	color: var(--tone-2-text);
+}
+
+.tone3 {
+	background: var(--tone-3-bg);
+	color: var(--tone-3-text);
+}
+
+.tone4 {
+	background: var(--tone-4-bg);
+	color: var(--tone-4-text);
+}
+
+.emptyHint {
+	grid-column: 1 / -1;
+	margin: 0;
+	padding: 24px;
+	text-align: center;
+	color: var(--color-text-muted);
+	font-size: 13px;
+}

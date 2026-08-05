@@ -42,3 +42,10 @@ export { getCalendar } from './api/calendarApi'
 export { CalendarMonth } from './ui/CalendarMonth'
 export { CalendarScopeFilters } from './ui/CalendarScopeFilters'
 export type { CalendarScopeFilterOption } from './ui/CalendarScopeFilters'
+
+export type { CalendarLegendItem } from './ui/groupTones'
+export {
+	buildGroupToneMap,
+	buildLegendItems,
+	GROUP_TONE_COUNT,
+} from './ui/groupTones'

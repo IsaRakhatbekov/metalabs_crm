@@ -30,6 +30,9 @@ export type SalaryChange = {
 	note?: string
 }
 
+/** Откуда пришла запись — вручную в кабинете или от Telegram-бота. */
+export type AdvanceSource = 'manual' | 'telegram'
+
 /** Запись аванса */
 export type AdvanceRecord = {
 	id: string
@@ -37,6 +40,7 @@ export type AdvanceRecord = {
 	/** YYYY-MM-DD */
 	issuedAt: string
 	note?: string
+	source: AdvanceSource
 }
 
 export type PlanStatus = 'active' | 'fulfilled'

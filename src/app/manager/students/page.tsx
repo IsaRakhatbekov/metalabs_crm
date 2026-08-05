@@ -3,9 +3,7 @@
 import { getGroups } from '@/entities/group'
 import { getPayments } from '@/entities/payment'
 import { getStudents, StudentsOverview } from '@/entities/student'
-
-/** Пока нет auth — фиксируем от имени менеджера-мока. */
-const MANAGER_RECORDED_BY = 'user-mgr1'
+import { getCurrentUser } from '@/features/auth'
 
 function todayValue(): string {
 	const now = new Date()
@@ -25,7 +23,8 @@ export default async function ManagerStudentsPage({
 	const { expelledStudent } = await searchParams
 	const today = todayValue()
 
-	const [students, groups, payments] = await Promise.all([
+	const [user, students, groups, payments] = await Promise.all([
+		getCurrentUser(),
 		getStudents(),
 		getGroups(),
 		getPayments(),
@@ -39,7 +38,7 @@ export default async function ManagerStudentsPage({
 			today={today}
 			studentProfileBasePath='/manager/students'
 			expelledStudentName={expelledStudent}
-			recordedBy={MANAGER_RECORDED_BY}
+			recordedBy={user?.profileId ?? ''}
 		/>
 	)
 }

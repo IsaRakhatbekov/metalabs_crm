@@ -9,10 +9,8 @@ import {
 	type CalendarViewMode,
 } from '@/entities/calendar'
 import { getStudentById } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный студент из моков. */
-const CURRENT_STUDENT_ID = 'user-st1'
 
 type StudentCalendarPageProps = {
 	searchParams: Promise<{
@@ -68,7 +66,8 @@ export default async function StudentCalendarPage({
 	const mode = resolveView(params.view)
 	const { year, month, date } = resolveDateParts(params)
 
-	const student = await getStudentById(CURRENT_STUDENT_ID)
+	const user = await getCurrentUser()
+	const student = user?.profileId ? await getStudentById(user.profileId) : null
 
 	if (!student) {
 		return (

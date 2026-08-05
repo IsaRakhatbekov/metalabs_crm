@@ -8,13 +8,11 @@ import {
 	type LessonMaterial,
 } from '@/entities/lesson'
 import { getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { BackLink } from '@/shared/ui/BackLink'
 import { DeadlineIcon } from '@/shared/ui/icons'
 import { HomeworkSubmissionsPanel } from './HomeworkSubmissionsPanel'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
 
 type SupportLessonPageProps = {
 	params: Promise<{ id: string; lessonId: string }>
@@ -59,9 +57,10 @@ export default async function SupportLessonPage({
 	params,
 }: SupportLessonPageProps) {
 	const { id: groupId, lessonId } = await params
+	const user = await getCurrentUser()
 	const group = await getGroupById(groupId)
 
-	if (!group || group.support.id !== CURRENT_SUPPORT_ID) {
+	if (!group || !user?.profileId || group.support.id !== user.profileId) {
 		notFound()
 	}
 
@@ -257,6 +256,7 @@ export default async function SupportLessonPage({
 								homeworkId={homework.id}
 								maxScore={homework.maxScore}
 								items={submittedItems}
+								supportId={user.profileId}
 								notSubmittedStudents={notSubmittedStudents.map(student => ({
 									id: student.id,
 									fullName: student.fullName,

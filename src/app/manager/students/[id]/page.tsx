@@ -29,6 +29,14 @@ type ManagerStudentDetailsPageProps = {
 	params: Promise<{ id: string }>
 }
 
+function todayValue(): string {
+	const now = new Date()
+	const y = now.getFullYear()
+	const m = String(now.getMonth() + 1).padStart(2, '0')
+	const d = String(now.getDate()).padStart(2, '0')
+	return `${y}-${m}-${d}`
+}
+
 export default async function ManagerStudentDetailsPage({
 	params,
 }: ManagerStudentDetailsPageProps) {
@@ -102,6 +110,8 @@ export default async function ManagerStudentDetailsPage({
 					payment={payment}
 					groupPrice={group?.price ?? null}
 					studentName={student.fullName}
+					today={todayValue()}
+					recordedBy={reviewer?.profileId ?? ''}
 				/>
 			) : null}
 		</section>

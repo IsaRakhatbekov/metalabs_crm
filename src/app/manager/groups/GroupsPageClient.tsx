@@ -23,6 +23,7 @@ import {
 	GroupCard,
 } from '@/entities/group'
 import { calcPlannedLessonsCount } from '@/entities/lesson'
+import type { EnrollmentFormat } from '@/entities/student'
 import { Button } from '@/shared/ui/Button'
 import { DateField } from '@/shared/ui/DateField'
 import { PlusIcon } from '@/shared/ui/icons'
@@ -47,6 +48,11 @@ const DURATION_PRESET_OPTIONS = [
 		return { value: String(months), label: `${months} мес` }
 	}),
 	{ value: 'custom', label: 'Выбрать свою длительность' },
+]
+
+const FORMAT_OPTIONS = [
+	{ value: 'offline', label: 'Оффлайн' },
+	{ value: 'online', label: 'Онлайн' },
 ]
 
 const UNASSIGNED_MEMBER: GroupMember = {
@@ -107,8 +113,15 @@ export function GroupsPageClient({
 	const [customMonths, setCustomMonths] = useState('')
 	const [mentorId, setMentorId] = useState('')
 	const [supportId, setSupportId] = useState('')
+	const [format, setFormat] = useState<EnrollmentFormat>('offline')
 	const [classroomId, setClassroomId] = useState('')
 	const [price, setPrice] = useState('')
+
+	const handleFormatChange = (value: string) => {
+		const nextFormat = value as EnrollmentFormat
+		setFormat(nextFormat)
+		if (nextFormat === 'online') setClassroomId('')
+	}
 
 	const durationMonths = useMemo(() => {
 		if (durationSelect === 'custom') {
@@ -147,7 +160,7 @@ export function GroupsPageClient({
 			durationMonths &&
 			selectedDays.length > 0 &&
 			time &&
-			classroomId &&
+			(format === 'online' || classroomId) &&
 			price.trim(),
 	)
 
@@ -156,7 +169,7 @@ export function GroupsPageClient({
 		return collectGroupCreateBlockers({
 			groups,
 			name,
-			classroomId,
+			classroomId: format === 'online' ? null : classroomId,
 			mentorId: mentorId || 'unassigned',
 			supportId: supportId || 'unassigned',
 			schedule: { days: selectedDays, time: lessonTime },
@@ -166,6 +179,7 @@ export function GroupsPageClient({
 		groups,
 		name,
 		classroomId,
+		format,
 		mentorId,
 		supportId,
 		selectedDays,
@@ -196,14 +210,14 @@ export function GroupsPageClient({
 			collectBlockedLessonStarts({
 				groups,
 				days: selectedDays,
-				classroomId: classroomId || null,
+				classroomId: format === 'online' ? null : classroomId || null,
 				mentorId: mentorId || 'unassigned',
 				supportId: supportId || 'unassigned',
 				minHour: 8,
 				maxHour: 21,
 				minuteStep: 15,
 			}),
-		[groups, selectedDays, classroomId, mentorId, supportId],
+		[groups, selectedDays, classroomId, format, mentorId, supportId],
 	)
 
 	const resetForm = () => {
@@ -217,6 +231,7 @@ export function GroupsPageClient({
 		setCustomMonths('')
 		setMentorId('')
 		setSupportId('')
+		setFormat('offline')
 		setClassroomId('')
 		setPrice('')
 	}
@@ -250,7 +265,7 @@ export function GroupsPageClient({
 			return
 		}
 
-		if (!classroomId) {
+		if (format === 'offline' && !classroomId) {
 			setFormError('Выберите аудиторию')
 			return
 		}
@@ -266,11 +281,12 @@ export function GroupsPageClient({
 			days: selectedDays,
 			time: formatLessonTimeRange(time),
 		}
+		const effectiveClassroomId = format === 'online' ? null : classroomId
 
 		const currentBlockers = collectGroupCreateBlockers({
 			groups,
 			name,
-			classroomId,
+			classroomId: effectiveClassroomId,
 			mentorId: mentorId || 'unassigned',
 			supportId: supportId || 'unassigned',
 			schedule,
@@ -287,7 +303,7 @@ export function GroupsPageClient({
 			const latestBlockers = collectGroupCreateBlockers({
 				groups: latestGroups,
 				name,
-				classroomId,
+				classroomId: effectiveClassroomId,
 				mentorId: mentorId || 'unassigned',
 				supportId: supportId || 'unassigned',
 				schedule,
@@ -309,7 +325,8 @@ export function GroupsPageClient({
 				support: resolveMember(supportId, supportOptions),
 				students: [],
 				schedule,
-				classroomId,
+				classroomId: effectiveClassroomId,
+				format,
 				price: priceValue,
 			})
 
@@ -342,13 +359,16 @@ export function GroupsPageClient({
 			startDate && endDate && selectedDays.length > 0
 				? calcPlannedLessonsCount(startDate, endDate, selectedDays)
 				: 0,
-		classroomId: classroomId || null,
+		classroomId: format === 'online' ? null : classroomId || null,
+		format,
 		price: Number(price.replace(/\D/g, '')) || 0,
 	}
 
 	const checklist = [
 		{ id: 'name', label: 'Название', done: Boolean(name.trim()) },
-		{ id: 'classroom', label: 'Аудитория', done: Boolean(classroomId) },
+		...(format === 'offline'
+			? [{ id: 'classroom', label: 'Аудитория', done: Boolean(classroomId) }]
+			: []),
 		{ id: 'price', label: 'Оплата / мес', done: Boolean(price.trim()) },
 		{ id: 'start', label: 'Дата начала', done: Boolean(startDate) },
 		{ id: 'days', label: 'Дни недели', done: selectedDays.length > 0 },
@@ -419,19 +439,28 @@ export function GroupsPageClient({
 									}
 								/>
 								<Select
-									label='Аудитория'
-									name='classroom'
-									placeholder='Выберите аудиторию'
-									value={classroomId}
-									onChange={setClassroomId}
-									options={classroomOptions}
-									error={classroomError}
-									hint={
-										classrooms.length === 0
-											? 'Сначала создайте аудиторию в настройках директора'
-											: undefined
-									}
+									label='Формат обучения'
+									name='format'
+									value={format}
+									onChange={handleFormatChange}
+									options={FORMAT_OPTIONS}
 								/>
+								{format === 'offline' ? (
+									<Select
+										label='Аудитория'
+										name='classroom'
+										placeholder='Выберите аудиторию'
+										value={classroomId}
+										onChange={setClassroomId}
+										options={classroomOptions}
+										error={classroomError}
+										hint={
+											classrooms.length === 0
+												? 'Сначала создайте аудиторию в настройках директора'
+												: undefined
+										}
+									/>
+								) : null}
 								<Input
 									label='Оплата в месяц'
 									name='price'

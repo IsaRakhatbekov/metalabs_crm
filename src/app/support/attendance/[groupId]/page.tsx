@@ -3,12 +3,10 @@
 import { notFound } from 'next/navigation'
 import { getGroupById } from '@/entities/group'
 import { getLessonsByGroupId, type LessonFull } from '@/entities/lesson'
+import { getCurrentUser } from '@/features/auth'
 import { BackLink } from '@/shared/ui/BackLink'
 import { GroupAttendanceClient } from './GroupAttendanceClient'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
 
 function todayValue(): string {
 	const now = new Date()
@@ -54,9 +52,10 @@ export default async function SupportGroupAttendancePage({
 }: SupportGroupAttendancePageProps) {
 	const { groupId } = await params
 	const { date: dateParam } = await searchParams
+	const user = await getCurrentUser()
 	const group = await getGroupById(groupId)
 
-	if (!group || group.support.id !== CURRENT_SUPPORT_ID) {
+	if (!group || !user?.profileId || group.support.id !== user.profileId) {
 		notFound()
 	}
 

@@ -17,11 +17,9 @@ import {
 } from '@/entities/lesson'
 import { getStudentById } from '@/entities/student'
 import { StudentProfile } from '@/app/manager/students/[id]/StudentProfile'
+import { getCurrentUser } from '@/features/auth'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from '@/app/manager/students/[id]/page.module.scss'
-
-/** Пока нет авторизации — фиксированный ментор из моков. */
-const CURRENT_MENTOR_ID = 'user-m1'
 
 type MentorStudentDetailsPageProps = {
 	params: Promise<{ id: string }>
@@ -31,6 +29,7 @@ export default async function MentorStudentDetailsPage({
 	params,
 }: MentorStudentDetailsPageProps) {
 	const { id } = await params
+	const user = await getCurrentUser()
 	const student = await getStudentById(id)
 
 	if (!student) {
@@ -39,7 +38,7 @@ export default async function MentorStudentDetailsPage({
 
 	const group = await getGroupById(student.groupId)
 
-	if (!group || group.mentor.id !== CURRENT_MENTOR_ID) {
+	if (!group || !user?.profileId || group.mentor.id !== user.profileId) {
 		notFound()
 	}
 

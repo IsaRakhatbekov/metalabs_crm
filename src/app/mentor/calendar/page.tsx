@@ -9,10 +9,8 @@ import {
 	type CalendarViewMode,
 } from '@/entities/calendar'
 import { getGroups } from '@/entities/group'
+import { getCurrentUser } from '@/features/auth'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный ментор из моков. */
-const CURRENT_MENTOR_ID = 'user-m1'
 
 type MentorCalendarPageProps = {
 	searchParams: Promise<{
@@ -68,9 +66,10 @@ export default async function MentorCalendarPage({
 	const mode = resolveView(params.view)
 	const { year, month, date } = resolveDateParts(params)
 
+	const user = await getCurrentUser()
 	const groups = await getGroups()
 	const myGroupIds = groups
-		.filter(group => group.mentor.id === CURRENT_MENTOR_ID)
+		.filter(group => group.mentor.id === user?.profileId)
 		.map(group => group.id)
 
 	if (myGroupIds.length === 0) {

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { getEmployeeById } from '@/entities/employee'
 import { getCurrentUser } from '@/features/auth'
 import {
 	addExpense,
@@ -46,6 +47,8 @@ export async function addExpenseAction(input: {
 	amount: number
 	date: string
 	note?: string | null
+	/** Необязательная привязка к сотруднику (обычно для категории «Зарплаты») */
+	employeeId?: string
 }): Promise<ExpenseActionResult> {
 	const reviewer = await getCurrentUser()
 	if (!reviewer || reviewer.role !== 'director') {
@@ -81,6 +84,15 @@ export async function addExpenseAction(input: {
 			categoryLabel = category.name
 		}
 
+		let employeeName: string | null = null
+		if (input.employeeId) {
+			const employee = await getEmployeeById(input.employeeId)
+			if (!employee) {
+				return { ok: false, error: 'Сотрудник не найден' }
+			}
+			employeeName = employee.fullName
+		}
+
 		await addExpense({
 			categoryId,
 			categoryLabel,
@@ -89,6 +101,8 @@ export async function addExpenseAction(input: {
 			note: input.note,
 			recordedBy: reviewer.id,
 			source: 'manual',
+			employeeId: input.employeeId ?? null,
+			employeeName,
 		})
 		revalidatePath('/director/finance')
 		return { ok: true }

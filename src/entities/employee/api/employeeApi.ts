@@ -11,7 +11,12 @@
  *   DELETE /employees/:id
  */
 
-import { groupsMock } from '@/entities/group'
+/**
+ * groupsMock — из api/mocks напрямую, а не из барреля entities/group: тот
+ * реэкспортирует UI-компоненты (GroupCard и т.п.) с .scss, что ломает импорт
+ * этого файла из окружений без сборщика Next.js (например telegram-bot/).
+ */
+import { groupsMock } from '@/entities/group/api/mocks'
 import { createAuthUser, getUserByLogin } from '@/entities/user'
 import type {
 	AdvanceRecord,
@@ -252,6 +257,7 @@ export async function addEmployeeAdvance(
 		amount: number
 		issuedAt?: string
 		note?: string
+		source?: AdvanceRecord['source']
 	},
 ): Promise<EmployeeFull | null> {
 	if (API_BASE) {
@@ -282,6 +288,7 @@ export async function addEmployeeAdvance(
 		amount,
 		issuedAt: input.issuedAt?.trim() || todayIsoDate(),
 		note: input.note?.trim() || undefined,
+		source: input.source ?? 'manual',
 	}
 
 	const current = employeesMock[index]

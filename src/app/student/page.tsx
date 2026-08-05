@@ -14,12 +14,10 @@ import {
 	getLessonsByGroupId,
 } from '@/entities/lesson'
 import { getStudentById } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { EmailIcon, PhoneIcon } from '@/shared/ui/icons'
 import { StudentOverviewCharts } from './StudentOverviewCharts'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный студент из моков. */
-const CURRENT_STUDENT_ID = 'user-st1'
 
 const DAY_LABEL: Record<string, string> = {
 	mon: 'Пн',
@@ -102,7 +100,8 @@ function buildMonthGrid(anchor: string) {
 }
 
 export default async function StudentPage() {
-	const student = await getStudentById(CURRENT_STUDENT_ID)
+	const user = await getCurrentUser()
+	const student = user?.profileId ? await getStudentById(user.profileId) : null
 
 	if (!student) {
 		return <p>Студент не найден</p>
@@ -205,12 +204,6 @@ export default async function StudentPage() {
 								</div>
 							</li>
 						</ul>
-
-						<div className={styles.socialRow}>
-							<span className={styles.socialChip}>Портфолио</span>
-							<span className={styles.socialChip}>GitHub</span>
-							<span className={styles.socialChip}>LinkedIn</span>
-						</div>
 					</article>
 
 					<article className={styles.infoCard}>

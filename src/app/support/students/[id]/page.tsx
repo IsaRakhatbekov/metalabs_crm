@@ -17,11 +17,9 @@ import {
 } from '@/entities/lesson'
 import { getStudentById } from '@/entities/student'
 import { StudentProfile } from '@/app/manager/students/[id]/StudentProfile'
+import { getCurrentUser } from '@/features/auth'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from '@/app/manager/students/[id]/page.module.scss'
-
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
 
 type SupportStudentDetailsPageProps = {
 	params: Promise<{ id: string }>
@@ -31,6 +29,7 @@ export default async function SupportStudentDetailsPage({
 	params,
 }: SupportStudentDetailsPageProps) {
 	const { id } = await params
+	const user = await getCurrentUser()
 	const student = await getStudentById(id)
 
 	if (!student) {
@@ -39,7 +38,7 @@ export default async function SupportStudentDetailsPage({
 
 	const group = await getGroupById(student.groupId)
 
-	if (!group || group.support.id !== CURRENT_SUPPORT_ID) {
+	if (!group || !user?.profileId || group.support.id !== user.profileId) {
 		notFound()
 	}
 

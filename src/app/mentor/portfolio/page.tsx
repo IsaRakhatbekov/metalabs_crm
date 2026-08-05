@@ -3,15 +3,14 @@
 import { getGroups } from '@/entities/group'
 import { getPortfolios } from '@/entities/portfolio'
 import { getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { MentorPortfolioClient } from './MentorPortfolioClient'
 import styles from './page.module.scss'
 
-/** Пока нет авторизации — фиксированный ментор из моков. */
-const CURRENT_MENTOR_ID = 'user-m1'
-
 export default async function MentorPortfolioPage() {
+	const user = await getCurrentUser()
 	const [myGroups, portfolios, students] = await Promise.all([
-		getGroups({ mentorId: CURRENT_MENTOR_ID }),
+		getGroups({ mentorId: user?.profileId ?? '' }),
 		getPortfolios({ status: 'pending' }),
 		getStudents(),
 	])

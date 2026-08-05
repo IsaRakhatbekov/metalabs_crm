@@ -23,9 +23,6 @@ import { CodeEditor } from '@/shared/ui/CodeEditor'
 import { Textarea } from '@/shared/ui/Textarea'
 import styles from './page.module.scss'
 
-/** Пока нет авторизации — фиксированный ментор из моков. */
-const CURRENT_MENTOR_ID = 'user-m1'
-
 export type HomeworkSubmissionItem = {
 	studentId: string
 	studentName: string
@@ -45,6 +42,8 @@ type HomeworkSubmissionsPanelProps = {
 	maxScore: number
 	items: HomeworkSubmissionItem[]
 	notSubmittedStudents: NotSubmittedStudent[]
+	/** id проверяющего (ментора) — попадает в reviewedBy проверенной сдачи. */
+	mentorId: string
 }
 
 /** Готовые фразы для комментария (на Вы). */
@@ -105,6 +104,7 @@ export function HomeworkSubmissionsPanel({
 	maxScore,
 	items: initialItems,
 	notSubmittedStudents,
+	mentorId,
 }: HomeworkSubmissionsPanelProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -211,7 +211,7 @@ export function HomeworkSubmissionsPanel({
 			studentId,
 			score,
 			feedback,
-			reviewedBy: CURRENT_MENTOR_ID,
+			reviewedBy: mentorId,
 		}
 
 		startTransition(async () => {
@@ -259,7 +259,7 @@ export function HomeworkSubmissionsPanel({
 		const payload = {
 			studentId,
 			feedback,
-			reviewedBy: CURRENT_MENTOR_ID,
+			reviewedBy: mentorId,
 		}
 
 		startTransition(async () => {

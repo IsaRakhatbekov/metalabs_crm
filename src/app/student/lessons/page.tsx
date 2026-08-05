@@ -11,14 +11,12 @@ import {
 	type LessonCardHomeworkStatus,
 } from '@/entities/lesson'
 import { getStudentById } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import {
 	StudentLessonsClient,
 	type LessonListItem,
 } from './StudentLessonsClient'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный студент из моков. */
-const CURRENT_STUDENT_ID = 'user-st1'
 
 function todayValue(): string {
 	const now = new Date()
@@ -55,7 +53,8 @@ function toFilterKey(
 }
 
 export default async function StudentLessonsPage() {
-	const student = await getStudentById(CURRENT_STUDENT_ID)
+	const user = await getCurrentUser()
+	const student = user?.profileId ? await getStudentById(user.profileId) : null
 
 	if (!student) {
 		return (

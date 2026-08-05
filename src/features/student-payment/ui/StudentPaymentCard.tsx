@@ -48,6 +48,8 @@ export type StudentPaymentCardProps = {
 	recordedBy?: string
 	/** Имя студента — для шапки модалки фиксации оплаты */
 	studentName?: string
+	/** Дата на момент рендера страницы (сервер) — баланс/скидка считаются от неё, чтобы не разойтись с SSR */
+	today: string
 }
 
 type TabId = 'upcoming' | 'history'
@@ -198,6 +200,7 @@ export function StudentPaymentCard({
 	canRecord = false,
 	recordedBy,
 	studentName,
+	today,
 }: StudentPaymentCardProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -211,7 +214,7 @@ export function StudentPaymentCard({
 	const [mode, setMode] = useState<AmountMode>('permanent')
 	const [amount, setAmount] = useState(String(payment.amount))
 	const [recordAmount, setRecordAmount] = useState(String(payment.amount))
-	const [paidAt, setPaidAt] = useState(todayValue())
+	const [paidAt, setPaidAt] = useState(today)
 	const [method, setMethod] = useState<PaymentMethod>('cash')
 	const [recordNote, setRecordNote] = useState('')
 	const [tempUntilDate, setTempUntilDate] = useState('')
@@ -219,7 +222,6 @@ export function StudentPaymentCard({
 	const [error, setError] = useState<string | null>(null)
 	const [successKind, setSuccessKind] = useState<SuccessKind>(null)
 
-	const today = todayValue()
 	const resolved = resolveEffectivePaymentAmount(
 		payment,
 		groupPrice,

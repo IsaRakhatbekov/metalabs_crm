@@ -2,16 +2,18 @@
 
 import { getGroups } from '@/entities/group'
 import { getStudents, StudentsBoard } from '@/entities/student'
-
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
+import { getCurrentUser } from '@/features/auth'
 
 export default async function SupportStudentsPage() {
-	const [students, groups] = await Promise.all([getStudents(), getGroups()])
+	const [user, students, groups] = await Promise.all([
+		getCurrentUser(),
+		getStudents(),
+		getGroups(),
+	])
 
 	const myGroupIds = new Set(
 		groups
-			.filter(group => group.support.id === CURRENT_SUPPORT_ID)
+			.filter(group => group.support.id === user?.profileId)
 			.map(group => group.id),
 	)
 

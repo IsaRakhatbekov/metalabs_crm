@@ -3,14 +3,13 @@
 import { getGroupById } from '@/entities/group'
 import { getPortfolios } from '@/entities/portfolio'
 import { getStudentById } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { StudentPortfolioClient } from './StudentPortfolioClient'
 import styles from './page.module.scss'
 
-/** Пока нет авторизации — фиксированный студент из моков. */
-const CURRENT_STUDENT_ID = 'user-st1'
-
 export default async function StudentPortfolioPage() {
-	const student = await getStudentById(CURRENT_STUDENT_ID)
+	const user = await getCurrentUser()
+	const student = user?.profileId ? await getStudentById(user.profileId) : null
 
 	if (!student) {
 		return (

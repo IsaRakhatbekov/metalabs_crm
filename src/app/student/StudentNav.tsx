@@ -6,6 +6,7 @@ import {
 	OverviewIcon,
 	PaymentIcon,
 	PortfolioIcon,
+	SettingsIcon,
 	type IconProps,
 } from '@/shared/ui/icons'
 import Link from 'next/link'
@@ -50,6 +51,12 @@ const NAV_ITEMS: {
 		label: 'Оплата',
 		match: path => path.startsWith('/student/payment'),
 		Icon: PaymentIcon,
+	},
+	{
+		href: '/student/settings',
+		label: 'Настройки',
+		match: path => path.startsWith('/student/settings'),
+		Icon: SettingsIcon,
 	},
 ]
 

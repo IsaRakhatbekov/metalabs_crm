@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import {
 	addExpenseAction,
+	createExpenseCategoryAction,
 	deleteExpenseAction,
 	type ExpenseCategoryFull,
 	type ExpenseRecordFull,
@@ -13,15 +14,23 @@ import {
 import { Button } from '@/shared/ui/Button'
 import { DateField } from '@/shared/ui/DateField'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
+import { PlusIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
+import { Modal } from '@/shared/ui/Modal'
 import { Select } from '@/shared/ui/Select'
 import styles from './page.module.scss'
 
 const NEW_CATEGORY = '__new__'
+const NO_EMPLOYEE = ''
+/** Имя категории, для которой имеет смысл привязка к сотруднику. */
+const SALARY_CATEGORY_NAME = 'Зарплаты'
+
+type EmployeeOption = { value: string; label: string }
 
 type FinanceExpensesBoardProps = {
 	categories: ExpenseCategoryFull[]
 	expenses: ExpenseRecordFull[]
+	employees: EmployeeOption[]
 	today: string
 }
 
@@ -40,6 +49,7 @@ function formatRuDate(value: string): string {
 export function FinanceExpensesBoard({
 	categories,
 	expenses,
+	employees,
 	today,
 }: FinanceExpensesBoardProps) {
 	const router = useRouter()
@@ -49,8 +59,24 @@ export function FinanceExpensesBoard({
 	const [amount, setAmount] = useState('')
 	const [date, setDate] = useState(today)
 	const [note, setNote] = useState('')
+	const [employeeId, setEmployeeId] = useState(NO_EMPLOYEE)
 	const [error, setError] = useState<string | null>(null)
 	const [filter, setFilter] = useState<string>(ALL_FILTER)
+
+	const selectedCategoryName =
+		categoryId === NEW_CATEGORY
+			? newCategoryName.trim()
+			: (categories.find(item => item.id === categoryId)?.name ?? '')
+	const showEmployeeField = selectedCategoryName === SALARY_CATEGORY_NAME
+	const employeeOptions = [
+		{ value: NO_EMPLOYEE, label: 'Не выбран' },
+		...employees,
+	]
+
+	const [isCategoryModalOpen, setCategoryModalOpen] = useState(false)
+	const [categoryModalName, setCategoryModalName] = useState('')
+	const [categoryModalError, setCategoryModalError] = useState<string | null>(null)
+	const [isCategoryPending, startCategoryTransition] = useTransition()
 
 	const categoryOptions = [
 		...categories.map(item => ({ value: item.id, label: item.name })),
@@ -87,6 +113,7 @@ export function FinanceExpensesBoard({
 		setAmount('')
 		setDate(today)
 		setNote('')
+		setEmployeeId(NO_EMPLOYEE)
 		setError(null)
 	}
 
@@ -126,6 +153,7 @@ export function FinanceExpensesBoard({
 					amount: nextAmount,
 					date,
 					note: note.trim() ? note.trim() : null,
+					employeeId: showEmployeeField && employeeId ? employeeId : undefined,
 				})
 
 				if (!result.ok) {
@@ -144,6 +172,31 @@ export function FinanceExpensesBoard({
 	const handleDelete = (id: string) => {
 		startTransition(async () => {
 			await deleteExpenseAction(id)
+			router.refresh()
+		})
+	}
+
+	const closeCategoryModal = () => {
+		setCategoryModalOpen(false)
+		setCategoryModalName('')
+		setCategoryModalError(null)
+	}
+
+	const handleCreateCategory = () => {
+		const name = categoryModalName.trim()
+		if (!name) {
+			setCategoryModalError('Укажите название категории')
+			return
+		}
+
+		setCategoryModalError(null)
+		startCategoryTransition(async () => {
+			const result = await createExpenseCategoryAction({ name })
+			if (!result.ok) {
+				setCategoryModalError(result.error)
+				return
+			}
+			closeCategoryModal()
 			router.refresh()
 		})
 	}
@@ -177,6 +230,16 @@ export function FinanceExpensesBoard({
 								type='text'
 								value={newCategoryName}
 								onChange={event => setNewCategoryName(event.target.value)}
+								disabled={isPending}
+							/>
+						) : null}
+
+						{showEmployeeField ? (
+							<Select
+								label='Сотрудник (необязательно)'
+								value={employeeId}
+								options={employeeOptions}
+								onChange={setEmployeeId}
 								disabled={isPending}
 							/>
 						) : null}
@@ -220,26 +283,63 @@ export function FinanceExpensesBoard({
 					</div>
 				</div>
 
-				<div className={styles.filters} role='tablist' aria-label='Фильтр по категориям'>
-					{filterTabs.map(tab => (
-						<button
-							key={tab.key}
-							type='button'
-							role='tab'
-							aria-selected={filter === tab.key}
-							className={[
-								styles.filter,
-								filter === tab.key ? styles.filterActive : '',
-							]
-								.filter(Boolean)
-								.join(' ')}
-							onClick={() => setFilter(tab.key)}
-						>
-							{tab.label}
-							<span className={styles.filterSum}>{formatMoney(tab.total)}</span>
-						</button>
-					))}
+				<div className={styles.filtersRow}>
+					<div className={styles.filters} role='tablist' aria-label='Фильтр по категориям'>
+						{filterTabs.map(tab => (
+							<button
+								key={tab.key}
+								type='button'
+								role='tab'
+								aria-selected={filter === tab.key}
+								className={[
+									styles.filter,
+									filter === tab.key ? styles.filterActive : '',
+								]
+									.filter(Boolean)
+									.join(' ')}
+								onClick={() => setFilter(tab.key)}
+							>
+								{tab.label}
+								<span className={styles.filterSum}>{formatMoney(tab.total)}</span>
+							</button>
+						))}
+					</div>
+
+					<Button variant='secondary' onClick={() => setCategoryModalOpen(true)}>
+						Категория
+						<PlusIcon size={16} />
+					</Button>
 				</div>
+
+				<Modal
+					open={isCategoryModalOpen}
+					onClose={closeCategoryModal}
+					title='Новая категория'
+				>
+					<div className={styles.categoryModalBody}>
+						<Input
+							label='Название категории'
+							name='newExpenseCategoryName'
+							value={categoryModalName}
+							onChange={event => setCategoryModalName(event.target.value)}
+							disabled={isCategoryPending}
+							placeholder='Например: Реклама'
+						/>
+
+						{categoryModalError ? (
+							<p className={styles.error}>{categoryModalError}</p>
+						) : null}
+
+						<div className={styles.formActions}>
+							<Button
+								onClick={handleCreateCategory}
+								disabled={isCategoryPending}
+							>
+								{isCategoryPending ? 'Создание…' : 'Создать категорию'}
+							</Button>
+						</div>
+					</div>
+				</Modal>
 
 				{filteredExpenses.length === 0 ? (
 					<p className={styles.empty}>Затрат в этой категории ещё не было</p>
@@ -250,6 +350,7 @@ export function FinanceExpensesBoard({
 								<tr>
 									<th scope='col'>Категория</th>
 									<th scope='col'>Сумма</th>
+									<th scope='col'>Сотрудник</th>
 									<th scope='col'>Дата</th>
 									<th scope='col'>Комментарий</th>
 									<th scope='col'>
@@ -264,6 +365,7 @@ export function FinanceExpensesBoard({
 										<td className={styles.amountCell}>
 											{formatMoney(item.amount)}
 										</td>
+										<td>{item.employeeName ?? '—'}</td>
 										<td>{formatRuDate(item.date)}</td>
 										<td title={item.note ?? undefined}>{item.note ?? '—'}</td>
 										<td className={styles.actionCell}>

@@ -1,5 +1,6 @@
 /** Затраты компании: директор фиксирует расходы (коммуналка, канцелярия и т.п.). */
 
+import { getEmployees } from '@/entities/employee'
 import { getExpenseCategories, getExpenses } from '@/entities/expense'
 import { FinanceExpensesBoard } from './FinanceExpensesBoard'
 import styles from './page.module.scss'
@@ -16,9 +17,10 @@ export default async function DirectorFinancePage() {
 	const today = todayValue()
 	const month = today.slice(0, 7)
 
-	const [categories, expenses] = await Promise.all([
+	const [categories, expenses, employees] = await Promise.all([
 		getExpenseCategories(),
 		getExpenses({ month }),
+		getEmployees({ status: 'active' }),
 	])
 
 	const monthName = new Date(
@@ -41,6 +43,10 @@ export default async function DirectorFinancePage() {
 			<FinanceExpensesBoard
 				categories={categories}
 				expenses={expenses}
+				employees={employees.map(employee => ({
+					value: employee.id,
+					label: employee.fullName,
+				}))}
 				today={today}
 			/>
 		</section>

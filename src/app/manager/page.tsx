@@ -13,11 +13,9 @@ import {
 	getStudents,
 	RISK_MISSED_LESSONS,
 } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { AttentionIcon } from '@/shared/ui/icons'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный менеджер. */
-const CURRENT_MANAGER_ID = 'user-mgr1'
 
 function todayValue(): string {
 	const now = new Date()
@@ -83,6 +81,7 @@ function buildMonthGrid(anchor: string) {
 export default async function ManagerPage() {
 	const today = todayValue()
 
+	const user = await getCurrentUser()
 	const [groups, students, payments, todayLessons, allLessons, homeworks, manager] =
 		await Promise.all([
 			getGroups(),
@@ -91,7 +90,7 @@ export default async function ManagerPage() {
 			getLessons({ date: today }),
 			getLessons(),
 			getHomeworks(),
-			getEmployeeById(CURRENT_MANAGER_ID),
+			user?.profileId ? getEmployeeById(user.profileId) : Promise.resolve(null),
 		])
 
 	const groupById = new Map(groups.map(group => [group.id, group]))

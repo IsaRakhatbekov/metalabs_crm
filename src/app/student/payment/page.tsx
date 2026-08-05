@@ -10,10 +10,8 @@ import {
 } from '@/entities/payment'
 import { getGroupById } from '@/entities/group'
 import { getStudentById } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный студент из моков. */
-const CURRENT_STUDENT_ID = 'user-st1'
 
 const STATUS_LABEL: Record<PaymentStatus, string> = {
 	paid: 'Оплачено',
@@ -101,7 +99,8 @@ function buildMonthGrid(anchor: string) {
 }
 
 export default async function StudentPaymentPage() {
-	const student = await getStudentById(CURRENT_STUDENT_ID)
+	const user = await getCurrentUser()
+	const student = user?.profileId ? await getStudentById(user.profileId) : null
 
 	if (!student) {
 		return (

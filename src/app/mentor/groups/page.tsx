@@ -2,14 +2,13 @@
 
 import Link from 'next/link'
 import { getGroups, GroupCard } from '@/entities/group'
+import { getCurrentUser } from '@/features/auth'
 import styles from './page.module.scss'
 
-/** Пока нет авторизации — фиксированный ментор из моков. */
-const CURRENT_MENTOR_ID = 'user-m1'
-
 export default async function MentorGroupsPage() {
+	const user = await getCurrentUser()
 	const groups = await getGroups()
-	const myGroups = groups.filter(group => group.mentor.id === CURRENT_MENTOR_ID)
+	const myGroups = groups.filter(group => group.mentor.id === user?.profileId)
 
 	return (
 		<div>

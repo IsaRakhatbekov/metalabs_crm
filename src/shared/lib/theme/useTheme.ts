@@ -13,22 +13,21 @@ import { useEffect, useState } from 'react'
 export type Theme = 'light' | 'dark'
 
 function readTheme(): Theme {
-	if (typeof document === 'undefined') return 'light'
-
 	const explicit = document.documentElement.dataset.theme
 	if (explicit === 'dark' || explicit === 'light') return explicit
 
-	if (typeof window === 'undefined') return 'light'
 	return window.matchMedia('(prefers-color-scheme: dark)').matches
 		? 'dark'
 		: 'light'
 }
 
 export function useTheme(): Theme {
-	const [theme, setTheme] = useState<Theme>(readTheme)
+	/** 'light' первым рендером — как на сервере, иначе гидратация ловит расхождение (см. ThemeToggle). */
+	const [theme, setTheme] = useState<Theme>('light')
 
 	useEffect(() => {
 		const update = () => setTheme(readTheme())
+		update()
 
 		const observer = new MutationObserver(update)
 		observer.observe(document.documentElement, {

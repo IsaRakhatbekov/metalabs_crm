@@ -7,9 +7,7 @@ import {
 	calcGroupAttendanceStats,
 	getLessons,
 } from '@/entities/lesson'
-
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
+import { getCurrentUser } from '@/features/auth'
 
 function todayValue(): string {
 	const now = new Date()
@@ -21,8 +19,9 @@ function todayValue(): string {
 
 export default async function SupportAttendancePage() {
 	const today = todayValue()
+	const user = await getCurrentUser()
 	const [myGroups, lessons] = await Promise.all([
-		getGroups({ supportId: CURRENT_SUPPORT_ID }),
+		getGroups({ supportId: user?.profileId ?? '' }),
 		getLessons(),
 	])
 

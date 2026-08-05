@@ -8,13 +8,11 @@ import {
 	type LessonMaterial,
 } from '@/entities/lesson'
 import { getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { BackLink } from '@/shared/ui/BackLink'
 import { DeadlineIcon } from '@/shared/ui/icons'
 import { HomeworkSubmissionsPanel } from './HomeworkSubmissionsPanel'
 import styles from './page.module.scss'
-
-/** Пока нет авторизации — фиксированный ментор из моков. */
-const CURRENT_MENTOR_ID = 'user-m1'
 
 type MentorLessonPageProps = {
 	params: Promise<{ id: string; lessonId: string }>
@@ -59,9 +57,10 @@ export default async function MentorLessonPage({
 	params,
 }: MentorLessonPageProps) {
 	const { id: groupId, lessonId } = await params
+	const user = await getCurrentUser()
 	const group = await getGroupById(groupId)
 
-	if (!group || group.mentor.id !== CURRENT_MENTOR_ID) {
+	if (!group || !user?.profileId || group.mentor.id !== user.profileId) {
 		notFound()
 	}
 
@@ -257,6 +256,7 @@ export default async function MentorLessonPage({
 								homeworkId={homework.id}
 								maxScore={homework.maxScore}
 								items={submittedItems}
+								mentorId={user.profileId}
 								notSubmittedStudents={notSubmittedStudents.map(student => ({
 									id: student.id,
 									fullName: student.fullName,

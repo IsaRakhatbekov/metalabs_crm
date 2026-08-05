@@ -16,10 +16,8 @@ import {
 } from '@/entities/lesson'
 import { getPayments } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { GroupLessonsClient } from './GroupLessonsClient'
-
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
 
 function parseScheduleTime(time: string): { start: string; end: string } {
 	const [start = '', end = ''] = time.split('-')
@@ -34,9 +32,10 @@ export default async function SupportGroupDetailsPage({
 	params,
 }: SupportGroupDetailsPageProps) {
 	const { id } = await params
+	const user = await getCurrentUser()
 	const group = await getGroupById(id)
 
-	if (!group || group.support.id !== CURRENT_SUPPORT_ID) {
+	if (!group || !user?.profileId || group.support.id !== user.profileId) {
 		notFound()
 	}
 

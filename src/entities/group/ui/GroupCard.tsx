@@ -68,7 +68,11 @@ export function GroupCard({ group, classroomName }: GroupCardProps) {
 				<p className={styles.schedule}>
 					{group.schedule.days.map(day => DAY_LABEL[day] ?? day).join(', ')} ·{' '}
 					{group.schedule.time}
-					{classroomName ? ` · ${classroomName}` : null}
+					{group.format === 'online'
+						? ' · Онлайн'
+						: classroomName
+							? ` · ${classroomName}`
+							: null}
 				</p>
 			</div>
 

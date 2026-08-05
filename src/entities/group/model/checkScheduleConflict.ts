@@ -15,6 +15,8 @@ export type ScheduleConflictInput = {
 	supportId: string
 	schedule: GroupSchedule
 	excludeGroupId?: string
+	/** Своп: обе группы освобождаются одновременно, не только excludeGroupId. */
+	excludeGroupIds?: string[]
 }
 
 export type ScheduleConflict = {
@@ -114,9 +116,13 @@ function schedulesOverlap(a: GroupSchedule, b: GroupSchedule): boolean {
 function activeGroups(
 	groups: GroupFull[],
 	excludeGroupId?: string,
+	excludeGroupIds?: string[],
 ): GroupFull[] {
+	const excluded = new Set(excludeGroupIds)
+	if (excludeGroupId) excluded.add(excludeGroupId)
+
 	return groups.filter(group => {
-		if (excludeGroupId && group.id === excludeGroupId) return false
+		if (excluded.has(group.id)) return false
 		return group.status === 'active' || group.status === 'planned'
 	})
 }
@@ -127,7 +133,11 @@ export function collectScheduleConflicts(
 	input: ScheduleConflictInput,
 ): ScheduleConflict[] {
 	const conflicts: ScheduleConflict[] = []
-	const candidates = activeGroups(groups, input.excludeGroupId)
+	const candidates = activeGroups(
+		groups,
+		input.excludeGroupId,
+		input.excludeGroupIds,
+	)
 
 	for (const group of candidates) {
 		if (!schedulesOverlap(group.schedule, input.schedule)) continue

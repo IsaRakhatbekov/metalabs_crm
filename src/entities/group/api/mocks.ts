@@ -5,7 +5,12 @@
  *   room-3 Ауд. 3 — UX/UI Design-02 (Пн/Ср 14:00, completed)
  */
 
-import { calcPlannedLessonsCount } from '@/entities/lesson'
+/**
+ * Из конкретного модуля, а не из барреля entities/lesson: тот реэкспортирует
+ * UI-компоненты (AttendanceHub, LessonCard) с .scss, что ломает импорт этого
+ * файла из окружений без сборщика Next.js (например telegram-bot/).
+ */
+import { calcPlannedLessonsCount } from '@/entities/lesson/model/calcPlannedLessonsCount'
 import type { GroupFull } from '../model/types'
 
 export const groupsMock: GroupFull[] = [
@@ -37,6 +42,7 @@ export const groupsMock: GroupFull[] = [
 			['mon', 'wed', 'fri'],
 		),
 		classroomId: 'room-1',
+		format: 'offline',
 		price: 15000,
 	},
 	{
@@ -66,6 +72,7 @@ export const groupsMock: GroupFull[] = [
 			['tue', 'thu', 'sat'],
 		),
 		classroomId: 'room-2',
+		format: 'offline',
 		price: 12000,
 	},
 	{
@@ -97,6 +104,7 @@ export const groupsMock: GroupFull[] = [
 			['mon', 'wed'],
 		),
 		classroomId: 'room-3',
+		format: 'offline',
 		price: 18000,
 	},
 	{
@@ -126,6 +134,7 @@ export const groupsMock: GroupFull[] = [
 			['tue', 'thu', 'sat'],
 		),
 		classroomId: 'room-1',
+		format: 'offline',
 		price: 14000,
 	},
 ]

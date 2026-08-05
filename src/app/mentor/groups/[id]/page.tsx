@@ -16,10 +16,8 @@ import {
 } from '@/entities/lesson'
 import { getPayments } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { GroupLessonsClient } from './GroupLessonsClient'
-
-/** Пока нет авторизации — фиксированный ментор из моков. */
-const CURRENT_MENTOR_ID = 'user-m1'
 
 function parseScheduleTime(time: string): { start: string; end: string } {
 	const [start = '', end = ''] = time.split('-')
@@ -34,9 +32,10 @@ export default async function MentorGroupDetailsPage({
 	params,
 }: MentorGroupDetailsPageProps) {
 	const { id } = await params
+	const user = await getCurrentUser()
 	const group = await getGroupById(id)
 
-	if (!group || group.mentor.id !== CURRENT_MENTOR_ID) {
+	if (!group || !user?.profileId || group.mentor.id !== user.profileId) {
 		notFound()
 	}
 

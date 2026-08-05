@@ -70,7 +70,9 @@ export function GroupDetailView({
 					<div className={styles.heroTop}>
 						<div className={styles.heroTitleBlock}>
 							<h1 className={styles.title}>{group.name}</h1>
-							{classroomName ? (
+							{group.format === 'online' ? (
+								<span className={styles.classroom}>Онлайн</span>
+							) : classroomName ? (
 								<span className={styles.classroom}>
 									Аудитория: {classroomName}
 								</span>

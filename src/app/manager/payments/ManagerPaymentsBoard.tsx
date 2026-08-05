@@ -19,9 +19,6 @@ import { SearchField } from '@/shared/ui/SearchField'
 import { Select } from '@/shared/ui/Select'
 import styles from './page.module.scss'
 
-/** Пока нет auth — фиксируем от имени менеджера-мока. */
-const MANAGER_RECORDED_BY = 'user-mgr1'
-
 const KIND_LABEL: Record<MonthPaymentKind, string> = {
 	paid: 'Оплатил',
 	awaiting: 'Ожидается',
@@ -77,6 +74,9 @@ type ManagerPaymentsBoardProps = {
 		paidCount: number
 		paidSum: number
 	}
+	/** Дата на момент рендера страницы (сервер) — под дефолт полей формы, чтобы не расходиться с SSR. */
+	today: string
+	recordedBy: string
 }
 
 function formatDueHint(daysUntilDue: number): string {
@@ -108,6 +108,8 @@ export function ManagerPaymentsBoard({
 	upcomingRows,
 	deferredRows,
 	summary,
+	today,
+	recordedBy,
 }: ManagerPaymentsBoardProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -115,7 +117,7 @@ export function ManagerPaymentsBoard({
 	const [query, setQuery] = useState('')
 	const [active, setActive] = useState<ManagerPaymentRow | null>(null)
 	const [amount, setAmount] = useState('')
-	const [paidAt, setPaidAt] = useState(todayValue())
+	const [paidAt, setPaidAt] = useState(today)
 	const [method, setMethod] = useState<PaymentMethod>('cash')
 	const [note, setNote] = useState('')
 	const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
@@ -220,7 +222,7 @@ export function ManagerPaymentsBoard({
 					amount: nextAmount,
 					paidAt,
 					method,
-					recordedBy: MANAGER_RECORDED_BY,
+					recordedBy,
 					note: note.trim() ? note.trim() : null,
 					receiptUrl,
 					dueAmountHint: active.dueAmount ?? active.amount,
@@ -274,7 +276,7 @@ export function ManagerPaymentsBoard({
 						fromDate: deferTarget.date,
 						toDate: deferToDate,
 						note: deferNote.trim() ? deferNote.trim() : null,
-						recordedBy: MANAGER_RECORDED_BY,
+						recordedBy,
 						requestedAt: todayValue(),
 					},
 				})

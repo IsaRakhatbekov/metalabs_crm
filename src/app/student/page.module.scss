@@ -131,27 +131,6 @@
 	line-height: 1.4;
 }
 
-.socialRow {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 8px;
-	margin-top: 16px;
-}
-
-.socialChip {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	height: 32px;
-	padding: 0 12px;
-	border-radius: var(--radius-pill);
-	background: var(--color-primary-soft);
-	color: var(--color-primary);
-	font-size: 12px;
-	font-weight: 700;
-}
-
 .infoCard {
 	padding: 20px 18px;
 }
@@ -421,7 +400,7 @@
 }
 
 .daySchedule {
-	background: #f3f0ff;
+	background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface-muted));
 	color: var(--color-text);
 }
 

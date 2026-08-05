@@ -5,12 +5,15 @@
 import { getGroupByCode } from '@/entities/group'
 import { ensurePaymentFromGroup } from '@/entities/payment'
 import { createStudent, type EnrollmentFormat } from '@/entities/student'
+import type { AuthUser } from '@/entities/user'
 import {
 	createAuthUser,
 	getUserByLogin,
 	homePathForRole,
 } from '@/entities/user'
 import { clearSession, setSession } from '@/shared/lib/session'
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL
 
 export type AuthActionResult =
 	| { ok: true; redirectTo: string }
@@ -23,6 +26,34 @@ export async function loginAction(
 	const trimmedLogin = login.trim()
 	if (!trimmedLogin || !password) {
 		return { ok: false, error: 'Введите логин и пароль' }
+	}
+
+	/**
+	 * На реальном бэкенде пароль хэшируется и никогда не возвращается через
+	 * GET /users — проверить его может только сам бэкенд, через /auth/login.
+	 * API_AUTH_REQUIRED=False, поэтому дальше по-прежнему используем свою
+	 * cookie-сессию (ml_session), а не выданные бэком JWT — их прокидывать
+	 * в остальные запросы пока не нужно.
+	 */
+	if (API_BASE) {
+		const response = await fetch(`${API_BASE}/auth/login`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ login: trimmedLogin, password }),
+		})
+
+		if (!response.ok) {
+			return { ok: false, error: 'Неверный логин или пароль' }
+		}
+
+		const data: { user: AuthUser; redirectTo: string } = await response.json()
+
+		if (data.user.status !== 'active') {
+			return { ok: false, error: 'Аккаунт недоступен' }
+		}
+
+		await setSession(data.user.id)
+		return { ok: true, redirectTo: data.redirectTo }
 	}
 
 	const user = await getUserByLogin(trimmedLogin)

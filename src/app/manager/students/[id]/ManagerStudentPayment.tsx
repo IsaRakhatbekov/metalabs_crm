@@ -5,27 +5,29 @@
 import { StudentPaymentCard } from '@/features/student-payment'
 import type { PaymentFull } from '@/entities/payment'
 
-/** Пока нет auth — фиксируем от имени менеджера-мока. */
-const MANAGER_RECORDED_BY = 'user-mgr1'
-
 type ManagerStudentPaymentProps = {
 	payment: PaymentFull
 	groupPrice: number | null
 	studentName?: string
+	today: string
+	recordedBy: string
 }
 
 export function ManagerStudentPayment({
 	payment,
 	groupPrice,
 	studentName,
+	today,
+	recordedBy,
 }: ManagerStudentPaymentProps) {
 	return (
 		<StudentPaymentCard
 			payment={payment}
 			groupPrice={groupPrice}
 			canRecord
-			recordedBy={MANAGER_RECORDED_BY}
+			recordedBy={recordedBy}
 			studentName={studentName}
+			today={today}
 		/>
 	)
 }

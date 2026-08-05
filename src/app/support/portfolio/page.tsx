@@ -3,15 +3,14 @@
 import { getGroups } from '@/entities/group'
 import { getPortfolios } from '@/entities/portfolio'
 import { getStudents } from '@/entities/student'
+import { getCurrentUser } from '@/features/auth'
 import { SupportPortfolioClient } from './SupportPortfolioClient'
 import styles from './page.module.scss'
 
-/** Пока нет авторизации — фиксированный саппорт из моков. */
-const CURRENT_SUPPORT_ID = 'user-s1'
-
 export default async function SupportPortfolioPage() {
+	const user = await getCurrentUser()
 	const [myGroups, portfolios, students] = await Promise.all([
-		getGroups({ supportId: CURRENT_SUPPORT_ID }),
+		getGroups({ supportId: user?.profileId ?? '' }),
 		getPortfolios({ status: 'pending' }),
 		getStudents(),
 	])
