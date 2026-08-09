@@ -1,0 +1,108 @@
+.root {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.logRow {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+
+	> :first-child {
+		flex: 1;
+	}
+}
+
+.error {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-danger);
+}
+
+.toggle {
+	align-self: flex-start;
+	padding: 0;
+	border: none;
+	background: none;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--color-primary);
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.entries {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.entry {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px 10px;
+	border-radius: var(--radius-md);
+	background: var(--color-surface-muted);
+	font-size: 13px;
+}
+
+.entryText {
+	color: var(--color-text);
+	font-weight: 600;
+}
+
+.entryRevoked {
+	opacity: 0.65;
+
+	.entryText {
+		text-decoration: line-through;
+		font-weight: 500;
+	}
+}
+
+.revokedNote {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--color-danger);
+}
+
+.revokeLink {
+	padding: 0;
+	border: none;
+	background: none;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--color-danger);
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.revokeForm {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	padding: 10px;
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+}
+
+.revokeActions {
+	display: flex;
+	gap: 8px;
+}

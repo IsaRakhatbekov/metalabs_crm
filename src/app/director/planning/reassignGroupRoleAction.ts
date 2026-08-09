@@ -1,6 +1,6 @@
 'use server'
 
-/** Живёт в app/: нужны и entities/group, и entities/employee сразу — как deleteGroupAction. */
+/** Живёт в app/: нужны и entities/group, и entities/employee сразу — как archiveGroupAction. */
 
 import { revalidatePath } from 'next/cache'
 import { updateGroup } from '@/entities/group'

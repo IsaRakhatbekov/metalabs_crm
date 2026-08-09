@@ -23,22 +23,22 @@
 
 .toneTodo {
 	border-left-color: var(--color-primary);
-	background: rgb(124 77 255 / 6%);
+	background: color-mix(in srgb, var(--color-primary) 6%, transparent);
 }
 
 .toneOverdue {
 	border-left-color: var(--color-danger);
-	background: rgb(239 68 68 / 6%);
+	background: color-mix(in srgb, var(--color-danger) 6%, transparent);
 }
 
 .toneReturned {
-	border-left-color: #d97706;
-	background: rgb(217 119 6 / 7%);
+	border-left-color: var(--status-warning-text);
+	background: color-mix(in srgb, var(--status-warning-text) 7%, transparent);
 }
 
 .toneDone {
-	border-left-color: #059669;
-	background: rgb(5 150 105 / 8%);
+	border-left-color: var(--status-success-text);
+	background: color-mix(in srgb, var(--status-success-text) 8%, transparent);
 }
 
 .toneNone {
@@ -154,12 +154,12 @@
 }
 
 .hwReturned {
-	background: #d97706;
+	background: var(--status-warning-text);
 	color: #fff;
 }
 
 .hwDone {
-	background: #059669;
+	background: var(--status-success-text);
 	color: #fff;
 }
 

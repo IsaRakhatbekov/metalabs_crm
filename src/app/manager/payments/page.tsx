@@ -61,6 +61,7 @@ export default async function ManagerPaymentsPage() {
 			studentId: row.studentId,
 			fullName: student?.fullName ?? row.studentId,
 			phone: student?.phone ?? '—',
+			groupId: student?.groupId ?? '',
 			groupName: student
 				? (groupsById.get(student.groupId) ?? student.groupId)
 				: '—',
@@ -82,6 +83,7 @@ export default async function ManagerPaymentsPage() {
 			studentId: row.studentId,
 			fullName: student?.fullName ?? row.studentId,
 			phone: student?.phone ?? '—',
+			groupId: student?.groupId ?? '',
 			groupName: student
 				? (groupsById.get(student.groupId) ?? student.groupId)
 				: '—',
@@ -105,6 +107,7 @@ export default async function ManagerPaymentsPage() {
 			studentId: row.studentId,
 			fullName: student?.fullName ?? row.studentId,
 			phone: student?.phone ?? '—',
+			groupId: student?.groupId ?? '',
 			groupName: student
 				? (groupsById.get(student.groupId) ?? student.groupId)
 				: '—',
@@ -128,6 +131,7 @@ export default async function ManagerPaymentsPage() {
 				rows={rows}
 				upcomingRows={upcomingRows}
 				deferredRows={deferredRows}
+				groups={groups.map(group => ({ id: group.id, name: group.name }))}
 				today={today}
 				recordedBy={user?.profileId ?? ''}
 				summary={{

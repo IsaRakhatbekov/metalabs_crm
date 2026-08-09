@@ -3,7 +3,9 @@
 /** Графики обзора студента: кольца, что повторить, посещаемость, ДЗ. */
 
 import Link from 'next/link'
+import { useState } from 'react'
 import { Chart } from '@/shared/ui/Chart'
+import { CheckboxGroup } from '@/shared/ui/Checkbox'
 import type { TopicToReview } from '@/entities/lesson'
 import { useTheme } from '@/shared/lib/theme/useTheme'
 import type { EChartsOption } from 'echarts'
@@ -106,18 +108,20 @@ export function StudentOverviewCharts({
 	const theme = useTheme()
 	const c = CHART_COLORS[theme]
 
+	const [attendanceVisible, setAttendanceVisible] = useState({
+		online: true,
+		offline: true,
+		absent: true,
+	})
+
+	const ATTENDANCE_ITEMS = [
+		{ id: 'online', label: 'Онлайн', color: c.primary, value: attendanceModes.online },
+		{ id: 'offline', label: 'Офлайн', color: c.primarySoft, value: attendanceModes.offline },
+		{ id: 'absent', label: 'Пропуски', color: c.danger, value: attendanceModes.absent },
+	] as const
+
 	const attendancePieOption: EChartsOption = {
-		color: [c.primary, c.primarySoft, c.danger],
 		tooltip: { trigger: 'item' },
-		legend: {
-			orient: 'vertical',
-			right: 4,
-			top: 'middle',
-			icon: 'circle',
-			itemWidth: 10,
-			itemHeight: 10,
-			textStyle: { color: c.textSecondary, fontSize: 12 },
-		},
 		title: {
 			text: `${attendancePercent}%`,
 			left: '30%',
@@ -131,19 +135,34 @@ export function StudentOverviewCharts({
 				radius: ['48%', '70%'],
 				center: ['32%', '50%'],
 				label: { show: false },
-				data: [
-					{ name: 'Онлайн', value: attendanceModes.online },
-					{ name: 'Офлайн', value: attendanceModes.offline },
-					{ name: 'Пропуски', value: attendanceModes.absent },
-				],
+				data: ATTENDANCE_ITEMS.filter(item => attendanceVisible[item.id]).map(
+					item => ({
+						name: item.label,
+						value: item.value,
+						itemStyle: { color: item.color },
+					}),
+				),
 			},
 		],
 	}
 
-	const lessonsCalendarData: [string, number][] = lessonDates.map(date => [
-		date,
-		date <= today ? 1 : 2,
-	])
+	const [calendarVisible, setCalendarVisible] = useState({
+		done: true,
+		planned: true,
+	})
+
+	const CALENDAR_ITEMS = [
+		{ id: 'done', label: 'Пройдено', color: c.primary },
+		{ id: 'planned', label: 'Запланировано', color: c.notPlanned },
+	] as const
+
+	const lessonsCalendarData = lessonDates
+		.map((date): [string, number] => [date, date <= today ? 1 : 2])
+		.filter(
+			([, kind]) =>
+				(kind === 1 && calendarVisible.done) ||
+				(kind === 2 && calendarVisible.planned),
+		)
 
 	const lessonsCalendarOption: EChartsOption = {
 		tooltip: {
@@ -158,18 +177,11 @@ export function StudentOverviewCharts({
 			},
 		},
 		visualMap: {
-			show: true,
+			show: false,
 			type: 'piecewise',
-			orient: 'horizontal',
-			left: 'center',
-			bottom: 0,
-			itemSymbol: 'roundRect',
-			itemWidth: 14,
-			itemHeight: 14,
-			textStyle: { color: c.textSecondary, fontSize: 12 },
 			pieces: [
-				{ value: 1, label: 'Пройдено', color: c.primary },
-				{ value: 2, label: 'Запланировано', color: c.notPlanned },
+				{ value: 1, color: c.primary },
+				{ value: 2, color: c.notPlanned },
 			],
 		},
 		calendar: {
@@ -223,15 +235,21 @@ export function StudentOverviewCharts({
 		],
 	}
 
+	const [homeworkVisible, setHomeworkVisible] = useState({
+		missed: true,
+		returned: true,
+		ok: true,
+	})
+
+	const HOMEWORK_ITEMS = [
+		{ id: 'missed', label: 'Пропущено', color: c.danger, value: missedHomework.missed },
+		{ id: 'returned', label: 'Возвращено', color: '#f59e0b', value: returnedHomework },
+		{ id: 'ok', label: 'В порядке', color: c.primary, value: missedDoneCount },
+	] as const
+
 	const homeworkStatusOption: EChartsOption = {
-		color: [c.danger, '#f59e0b', c.primary],
-		legend: {
-			data: ['Пропущено', 'Возвращено', 'В порядке'],
-			top: 0,
-			textStyle: { color: c.textSecondary, fontSize: 12 },
-		},
 		tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-		grid: { left: 40, right: 12, top: 40, bottom: 24 },
+		grid: { left: 40, right: 12, top: 24, bottom: 24 },
 		xAxis: {
 			type: 'category',
 			data: ['Домашние задания'],
@@ -245,29 +263,13 @@ export function StudentOverviewCharts({
 			axisLabel: { color: c.textMuted },
 			splitLine: { lineStyle: { color: c.surfaceMuted } },
 		},
-		series: [
-			{
-				name: 'Пропущено',
-				type: 'bar',
-				emphasis: { focus: 'series' },
-				data: [missedHomework.missed],
-				itemStyle: { borderRadius: [8, 8, 0, 0] },
-			},
-			{
-				name: 'Возвращено',
-				type: 'bar',
-				emphasis: { focus: 'series' },
-				data: [returnedHomework],
-				itemStyle: { borderRadius: [8, 8, 0, 0] },
-			},
-			{
-				name: 'В порядке',
-				type: 'bar',
-				emphasis: { focus: 'series' },
-				data: [missedDoneCount],
-				itemStyle: { borderRadius: [8, 8, 0, 0] },
-			},
-		],
+		series: HOMEWORK_ITEMS.filter(item => homeworkVisible[item.id]).map(item => ({
+			name: item.label,
+			type: 'bar' as const,
+			emphasis: { focus: 'series' as const },
+			data: [item.value],
+			itemStyle: { color: item.color, borderRadius: [8, 8, 0, 0] },
+		})),
 	}
 
 	return (
@@ -327,6 +329,14 @@ export function StudentOverviewCharts({
 								attendanceModes.absent}
 						</p>
 					</div>
+					<CheckboxGroup
+						aria-label='Посещаемость'
+						items={ATTENDANCE_ITEMS.map(({ id, label, color }) => ({ id, label, color }))}
+						checked={attendanceVisible}
+						onCheckedChange={(id, next) =>
+							setAttendanceVisible(current => ({ ...current, [id]: next }))
+						}
+					/>
 					<Chart option={attendancePieOption} height={210} />
 				</article>
 
@@ -338,6 +348,14 @@ export function StudentOverviewCharts({
 							{missedHomework.total}
 						</p>
 					</div>
+					<CheckboxGroup
+						aria-label='Домашние задания'
+						items={HOMEWORK_ITEMS.map(({ id, label, color }) => ({ id, label, color }))}
+						checked={homeworkVisible}
+						onCheckedChange={(id, next) =>
+							setHomeworkVisible(current => ({ ...current, [id]: next }))
+						}
+					/>
 					<Chart option={homeworkStatusOption} height={210} />
 				</article>
 			</section>
@@ -353,6 +371,14 @@ export function StudentOverviewCharts({
 					{formatRuDate(courseStart)} — {formatRuDate(courseEnd)} ·{' '}
 					{lessonDates.length} занятий
 				</p>
+				<CheckboxGroup
+					aria-label='Календарь курса'
+					items={[...CALENDAR_ITEMS]}
+					checked={calendarVisible}
+					onCheckedChange={(id, next) =>
+						setCalendarVisible(current => ({ ...current, [id]: next }))
+					}
+				/>
 				<Chart option={lessonsCalendarOption} height={220} />
 			</article>
 		</div>

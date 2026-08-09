@@ -200,7 +200,7 @@
 	background: var(--color-primary);
 	border-color: var(--color-primary);
 	color: #fff;
-	box-shadow: 0 4px 12px rgb(124 77 255 / 28%);
+	box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 28%, transparent);
 
 	.dayNumber {
 		font-weight: 700;

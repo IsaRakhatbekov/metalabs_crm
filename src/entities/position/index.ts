@@ -12,4 +12,3 @@ export {
 	getPositions,
 } from './api/positionApi'
 
-export { positionsMock } from './api/mocks'

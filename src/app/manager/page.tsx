@@ -3,14 +3,18 @@
  */
 
 import Link from 'next/link'
+import { getAttentionResolutions } from '@/entities/attention-resolution'
 import { EmployeePlanSummary, getEmployeeById } from '@/entities/employee'
 import { getGroups, GROUP_STATUS_LABEL, type GroupStatus } from '@/entities/group'
 import { getHomeworks, type HomeworkFull } from '@/entities/homework'
+import { getLeaveReasons } from '@/entities/leave-reason'
 import { getLessons, type LessonFull } from '@/entities/lesson'
 import { calcMonthPaymentBuckets, getPayments } from '@/entities/payment'
 import {
 	buildAttentionOverview,
+	filterUnresolvedAttention,
 	getStudents,
+	ResolveAttentionButton,
 	RISK_MISSED_LESSONS,
 } from '@/entities/student'
 import { getCurrentUser } from '@/features/auth'
@@ -82,19 +86,38 @@ export default async function ManagerPage() {
 	const today = todayValue()
 
 	const user = await getCurrentUser()
-	const [groups, students, payments, todayLessons, allLessons, homeworks, manager] =
-		await Promise.all([
-			getGroups(),
-			getStudents(),
-			getPayments(),
-			getLessons({ date: today }),
-			getLessons(),
-			getHomeworks(),
-			user?.profileId ? getEmployeeById(user.profileId) : Promise.resolve(null),
-		])
+	const [
+		groups,
+		students,
+		payments,
+		todayLessons,
+		allLessons,
+		homeworks,
+		manager,
+		attentionResolutions,
+		studentLeaveReasons,
+	] = await Promise.all([
+		getGroups(),
+		getStudents(),
+		getPayments(),
+		getLessons({ date: today }),
+		getLessons(),
+		getHomeworks(),
+		user?.profileId ? getEmployeeById(user.profileId) : Promise.resolve(null),
+		getAttentionResolutions(),
+		getLeaveReasons({ targetType: 'student' }),
+	])
 
 	const groupById = new Map(groups.map(group => [group.id, group]))
 	const studentsById = new Map(students.map(student => [student.id, student]))
+
+	/** Для отката записи прогресса плана — реальное отчисление студента. */
+	const activeStudentOptions = students
+		.filter(student => student.status === 'active')
+		.map(student => ({
+			id: student.id,
+			label: `${student.fullName} — ${groupById.get(student.groupId)?.name ?? student.groupId}`,
+		}))
 
 	const lessonsByGroup = new Map<string, LessonFull[]>()
 	for (const lesson of allLessons) {
@@ -110,10 +133,19 @@ export default async function ManagerPage() {
 		homeworksByGroup.set(homework.groupId, list)
 	}
 
-	const missedInRow = buildAttentionOverview(
-		groups,
-		lessonsByGroup,
-		homeworksByGroup,
+	/** Самая свежая отметка на студента — resolutions отсортированы по убыванию даты. */
+	const resolvedStreakByStudentId = new Map<string, number>()
+	for (const resolution of attentionResolutions) {
+		if (resolvedStreakByStudentId.has(resolution.studentId)) continue
+		resolvedStreakByStudentId.set(
+			resolution.studentId,
+			resolution.consecutiveMissedLessonsAtResolution,
+		)
+	}
+
+	const missedInRow = filterUnresolvedAttention(
+		buildAttentionOverview(groups, lessonsByGroup, homeworksByGroup),
+		resolvedStreakByStudentId,
 	)
 		.filter(item => item.consecutiveMissedLessons >= RISK_MISSED_LESSONS)
 		.sort((a, b) => b.consecutiveMissedLessons - a.consecutiveMissedLessons)
@@ -160,7 +192,14 @@ export default async function ManagerPage() {
 
 			<div className={styles.dashboard}>
 				<div className={styles.leftColumn}>
-					{manager ? <EmployeePlanSummary plans={manager.plans} /> : null}
+					{manager ? (
+						<EmployeePlanSummary
+							employeeId={manager.id}
+							plans={manager.plans}
+							students={activeStudentOptions}
+							leaveReasons={studentLeaveReasons}
+						/>
+					) : null}
 				</div>
 
 				<div className={styles.middleColumn}>
@@ -219,10 +258,10 @@ export default async function ManagerPage() {
 							) : (
 								<ul className={styles.attentionList}>
 									{missedInRow.slice(0, 5).map(item => (
-										<li key={item.studentId}>
+										<li key={item.studentId} className={styles.attentionCard}>
 											<Link
 												href={`/manager/students/${item.studentId}`}
-												className={styles.attentionItem}
+												className={styles.attentionCardLink}
 											>
 												<div className={styles.attentionText}>
 													<p className={styles.attentionName}>
@@ -240,6 +279,7 @@ export default async function ManagerPage() {
 													</p>
 												</div>
 											</Link>
+											<ResolveAttentionButton studentId={item.studentId} />
 										</li>
 									))}
 								</ul>

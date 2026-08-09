@@ -1,27 +1,36 @@
 'use client'
 
-/** История оклада, авансы и сумма к выплате — для должностей без групп. */
+/** Авансы, сдельные выплаты и сумма к выплате. История фактических выплат — отдельным блоком в самом низу профиля. */
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import {
 	formatEmployeeSalary,
 	type AdvanceRecord,
-	type SalaryChange,
+	type EmployeePlan,
+	type PieceWorkPaymentRecord,
+	type SalaryType,
 } from '@/entities/employee'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
 import { addEmployeeAdvanceAction } from './addEmployeeAdvanceAction'
+import { addEmployeePiecePaymentAction } from './addEmployeePiecePaymentAction'
 import styles from './page.module.scss'
 
 type EmployeeFinanceBlockProps = {
 	employeeId: string
-	salary: number
-	salaryHistory: SalaryChange[]
+	salaryType: SalaryType
+	salary: number | null
 	advances: AdvanceRecord[]
 	advancesTotal: number
 	advancesThisMonth: number
-	amountToPay: number
+	pieceWorkPayments: PieceWorkPaymentRecord[]
+	pieceWorkTotal: number
+	pieceWorkThisMonth: number
+	absenceDeductionThisMonth: number
+	extraLessonsThisMonth: number
+	bonusesThisMonth: number
+	monthFulfilledPlans: EmployeePlan[]
 	monthLabel: string
 }
 
@@ -33,12 +42,18 @@ function formatDate(value: string): string {
 
 export function EmployeeFinanceBlock({
 	employeeId,
+	salaryType,
 	salary,
-	salaryHistory,
 	advances,
 	advancesTotal,
 	advancesThisMonth,
-	amountToPay,
+	pieceWorkPayments,
+	pieceWorkTotal,
+	pieceWorkThisMonth,
+	absenceDeductionThisMonth,
+	extraLessonsThisMonth,
+	bonusesThisMonth,
+	monthFulfilledPlans,
 	monthLabel,
 }: EmployeeFinanceBlockProps) {
 	const router = useRouter()
@@ -46,6 +61,9 @@ export function EmployeeFinanceBlock({
 	const [amount, setAmount] = useState('')
 	const [note, setNote] = useState('')
 	const [error, setError] = useState('')
+	const [pieceAmount, setPieceAmount] = useState('')
+	const [pieceNote, setPieceNote] = useState('')
+	const [pieceError, setPieceError] = useState('')
 
 	const handleAddAdvance = () => {
 		setError('')
@@ -65,22 +83,91 @@ export function EmployeeFinanceBlock({
 		})
 	}
 
-	const history = [...salaryHistory].sort((a, b) =>
-		b.changedAt.localeCompare(a.changedAt),
-	)
+	const handleAddPiecePayment = () => {
+		setPieceError('')
+		startTransition(async () => {
+			const result = await addEmployeePiecePaymentAction({
+				employeeId,
+				amount: pieceAmount,
+				note: pieceNote,
+			})
+			if (!result.ok) {
+				setPieceError(result.error)
+				return
+			}
+			setPieceAmount('')
+			setPieceNote('')
+			router.refresh()
+		})
+	}
+
 	const advanceRows = [...advances].sort((a, b) =>
 		b.issuedAt.localeCompare(a.issuedAt),
+	)
+	const pieceWorkRows = [...pieceWorkPayments].sort((a, b) =>
+		b.paidAt.localeCompare(a.paidAt),
 	)
 
 	return (
 		<div className={styles.finance}>
 			<ul className={styles.financeSummary}>
-				<li className={styles.financeKpi}>
-					<span className={styles.financeKpiLabel}>Оклад</span>
-					<p className={styles.financeKpiValue}>
-						{formatEmployeeSalary(salary)}
-					</p>
-				</li>
+				{salaryType === 'piece' ? (
+					<>
+						<li className={styles.financeKpi}>
+							<span className={styles.financeKpiLabel}>Сдельно за всё время</span>
+							<p className={styles.financeKpiValue}>
+								{formatEmployeeSalary(pieceWorkTotal)}
+							</p>
+						</li>
+						<li className={styles.financeKpi}>
+							<span className={styles.financeKpiLabel}>
+								Сдельно · {monthLabel}
+							</span>
+							<p className={styles.financeKpiValue}>
+								{formatEmployeeSalary(pieceWorkThisMonth)}
+							</p>
+						</li>
+					</>
+				) : (
+					<>
+						<li className={styles.financeKpi}>
+							<span className={styles.financeKpiLabel}>Оклад</span>
+							<p className={styles.financeKpiValue}>
+								{formatEmployeeSalary(salary)}
+							</p>
+						</li>
+						{absenceDeductionThisMonth > 0 ? (
+							<li className={styles.financeKpi}>
+								<span className={styles.financeKpiLabel}>
+									Вычет за пропуски · {monthLabel}
+								</span>
+								<p className={styles.financeKpiValue}>
+									{formatEmployeeSalary(absenceDeductionThisMonth)}
+								</p>
+							</li>
+						) : null}
+						{salaryType === 'lesson' && extraLessonsThisMonth > 0 ? (
+							<li className={styles.financeKpi}>
+								<span className={styles.financeKpiLabel}>
+									Доп. занятия · {monthLabel}
+								</span>
+								<p className={styles.financeKpiValue}>
+									{formatEmployeeSalary(extraLessonsThisMonth)}
+								</p>
+							</li>
+						) : null}
+					</>
+				)}
+				{bonusesThisMonth > 0 ? (
+					<li className={styles.financeKpi}>
+						<span className={styles.financeKpiLabel}>
+							Премии · {monthLabel}
+						</span>
+						<p className={styles.financeKpiValue}>
+							{formatEmployeeSalary(bonusesThisMonth)}
+						</p>
+					</li>
+				) : null}
 				<li className={styles.financeKpi}>
 					<span className={styles.financeKpiLabel}>Авансы за всё время</span>
 					<p className={styles.financeKpiValue}>
@@ -95,38 +182,95 @@ export function EmployeeFinanceBlock({
 						{formatEmployeeSalary(advancesThisMonth)}
 					</p>
 				</li>
-				<li className={styles.financeKpi}>
-					<span className={styles.financeKpiLabel}>
-						К выплате · {monthLabel}
-					</span>
-					<p className={`${styles.financeKpiValue} ${styles.amountToPay}`}>
-						{formatEmployeeSalary(amountToPay)}
-					</p>
-				</li>
 			</ul>
 
-			<section className={styles.financeSection}>
-				<h2 className={styles.groupsTitle}>История оклада</h2>
-				{history.length === 0 ? (
-					<p className={styles.empty}>Нет записей</p>
-				) : (
+			{monthFulfilledPlans.length > 0 ? (
+				<section className={styles.financeSection}>
+					<h2 className={styles.groupsTitle}>Премии · {monthLabel}</h2>
+					<div className={styles.historyHeader}>
+						<span>Дата</span>
+						<span>Сумма</span>
+						<span>План</span>
+					</div>
 					<ul className={styles.historyList}>
-						{history.map(item => (
-							<li key={item.id} className={styles.historyItem}>
+						{monthFulfilledPlans.map(plan => (
+							<li key={plan.id} className={styles.historyItem}>
 								<span className={styles.historyDate}>
-									{formatDate(item.changedAt)}
+									{plan.fulfilledAt ? formatDate(plan.fulfilledAt) : '—'}
 								</span>
 								<strong className={styles.historyAmount}>
-									{formatEmployeeSalary(item.amount)}
+									{formatEmployeeSalary(plan.bonusAmount)}
 								</strong>
-								{item.note ? (
-									<em className={styles.historyNote}>{item.note}</em>
-								) : null}
+								<em className={styles.historyNote}>{plan.title}</em>
 							</li>
 						))}
 					</ul>
-				)}
-			</section>
+				</section>
+			) : null}
+
+			{salaryType === 'piece' ? (
+				<section className={styles.financeSection}>
+					<h2 className={styles.groupsTitle}>Сдельные выплаты</h2>
+
+					<div className={styles.advanceForm}>
+						<Input
+							label='Сумма'
+							name='pieceAmount'
+							value={pieceAmount}
+							onChange={event =>
+								setPieceAmount(event.target.value.replace(/\D/g, ''))
+							}
+							inputMode='numeric'
+							autoComplete='off'
+						/>
+						<Input
+							label='Комментарий'
+							name='pieceNote'
+							value={pieceNote}
+							onChange={event => setPieceNote(event.target.value)}
+							autoComplete='off'
+						/>
+						<div className={styles.advanceAction}>
+							<Button
+								type='button'
+								onClick={handleAddPiecePayment}
+								disabled={isPending || !pieceAmount}
+							>
+								Добавить
+							</Button>
+						</div>
+					</div>
+
+					{pieceError ? <p className={styles.financeError}>{pieceError}</p> : null}
+
+					{pieceWorkRows.length === 0 ? (
+						<p className={styles.empty}>Выплат ещё не было</p>
+					) : (
+						<>
+							<div className={styles.historyHeader}>
+								<span>Дата</span>
+								<span>Сумма</span>
+								<span>Комментарий</span>
+							</div>
+							<ul className={styles.historyList}>
+								{pieceWorkRows.map(item => (
+									<li key={item.id} className={styles.historyItem}>
+										<span className={styles.historyDate}>
+											{formatDate(item.paidAt)}
+										</span>
+										<strong className={styles.historyAmount}>
+											{formatEmployeeSalary(item.amount)}
+										</strong>
+										{item.note ? (
+											<em className={styles.historyNote}>{item.note}</em>
+										) : null}
+									</li>
+								))}
+							</ul>
+						</>
+					)}
+				</section>
+			) : null}
 
 			<section className={styles.financeSection}>
 				<h2 className={styles.groupsTitle}>Авансы</h2>
@@ -165,21 +309,28 @@ export function EmployeeFinanceBlock({
 				{advanceRows.length === 0 ? (
 					<p className={styles.empty}>Нет авансов</p>
 				) : (
-					<ul className={styles.historyList}>
-						{advanceRows.map(item => (
-							<li key={item.id} className={styles.historyItem}>
-								<span className={styles.historyDate}>
-									{formatDate(item.issuedAt)}
-								</span>
-								<strong className={styles.historyAmount}>
-									{formatEmployeeSalary(item.amount)}
-								</strong>
-								{item.note ? (
-									<em className={styles.historyNote}>{item.note}</em>
-								) : null}
-							</li>
-						))}
-					</ul>
+					<>
+						<div className={styles.historyHeader}>
+							<span>Дата</span>
+							<span>Сумма</span>
+							<span>Комментарий</span>
+						</div>
+						<ul className={styles.historyList}>
+							{advanceRows.map(item => (
+								<li key={item.id} className={styles.historyItem}>
+									<span className={styles.historyDate}>
+										{formatDate(item.issuedAt)}
+									</span>
+									<strong className={styles.historyAmount}>
+										{formatEmployeeSalary(item.amount)}
+									</strong>
+									{item.note ? (
+										<em className={styles.historyNote}>{item.note}</em>
+									) : null}
+								</li>
+							))}
+						</ul>
+					</>
 				)}
 			</section>
 		</div>

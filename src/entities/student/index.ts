@@ -21,6 +21,7 @@ export {
 
 export type { ShowcaseStats } from './model/calcShowcaseStats'
 export { calcShowcaseStats } from './model/calcShowcaseStats'
+export { calcMonthsOfStudy } from './model/calcMonthsOfStudy'
 
 export type {
 	StudentsDashboard,
@@ -37,6 +38,7 @@ export type { AttentionItem, AttentionSeverity } from './model/buildAttentionOve
 export {
 	buildAttentionOverview,
 	filterNeedsAttention,
+	filterUnresolvedAttention,
 	RISK_MISSED_HOMEWORK,
 	RISK_MISSED_LESSONS,
 } from './model/buildAttentionOverview'
@@ -55,8 +57,11 @@ export type {
 	ExpelStudentInput,
 } from './api/expelStudentAction'
 export { updateStudentAction } from './api/updateStudentAction'
-export { studentsMock } from './api/mocks'
+export { resolveAttentionAction } from './api/resolveAttentionAction'
+export type { ResolveAttentionActionResult } from './api/resolveAttentionAction'
 export { AttentionOverview } from './ui/AttentionOverview'
+export { AttentionStatusPanel } from './ui/AttentionStatusPanel'
+export { ResolveAttentionButton } from './ui/ResolveAttentionButton'
 export { StudentCard } from './ui/StudentCard'
 export { StudentsBoard } from './ui/StudentsBoard'
 export { StudentsDebtorsTable } from './ui/StudentsDebtorsTable'

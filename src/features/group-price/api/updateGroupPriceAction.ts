@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { getGroupById, updateGroup } from '@/entities/group'
 import { syncPaymentsAmountForStudents } from '@/entities/payment'
 import { getStudents } from '@/entities/student'
-import { getCurrentUser } from '@/features/auth'
+/** getCurrentUser — напрямую из api/, не из барреля entities/user: см. комментарий в самом файле. */
+import { getCurrentUser } from '@/entities/user/api/getCurrentUser'
 
 export type UpdateGroupPriceResult =
 	| { ok: true; price: number }

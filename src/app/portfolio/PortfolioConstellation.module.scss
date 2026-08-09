@@ -212,49 +212,79 @@
 .detail {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 18px;
 }
 
-.detailMeta {
+.detailStudent {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+}
+
+.detailStudentName {
 	margin: 0;
-	color: var(--color-text-secondary);
+	color: #e6e8f0;
+	font-size: 28px;
+	font-weight: 700;
+}
+
+.detailStudentMeta {
+	margin: 6px 0 0;
+	color: #a3a8c2;
+	font-size: 19px;
+}
+
+.ringWrap {
+	position: relative;
+	width: 96px;
+	height: 96px;
+	flex: none;
+	border-radius: 50%;
+}
+
+.ringHole {
+	position: absolute;
+	inset: 12px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: #1a1c2e;
+}
+
+.ringValue {
+	color: #e6e8f0;
+	font-size: 32px;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.ringUnit {
+	color: #8a8fa8;
 	font-size: 14px;
 }
 
-.detailImage {
-	width: 100%;
-	max-height: 60vh;
-	border-radius: var(--radius-lg);
-	object-fit: contain;
-	background: #10121c;
-}
-
-.detailNav {
+.detailProject {
 	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 12px;
+	flex-direction: column;
+	gap: 10px;
+	padding-top: 16px;
+	border-top: 1px solid #2a2e4d;
 }
 
-.detailNavButton {
-	padding: 6px 14px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius-md);
-	background: var(--color-surface);
-	cursor: pointer;
-	font-size: 13px;
-}
-
-.detailCounter {
+.detailProjectTitle {
 	margin: 0;
-	color: var(--color-text-secondary);
-	font-size: 13px;
+	color: #e6e8f0;
+	font-size: 24px;
+	font-weight: 700;
 }
 
 .detailDescription {
 	margin: 0;
-	color: var(--color-text);
-	line-height: 1.5;
+	color: #c4c7d9;
+	font-size: 18px;
+	line-height: 1.55;
 }
 
 .detailLinks {
@@ -264,12 +294,12 @@
 }
 
 .detailLink {
-	padding: 6px 12px;
-	border: 1px solid var(--color-border);
+	padding: 9px 16px;
+	border: 1px solid #2a2e4d;
 	border-radius: var(--radius-md);
-	color: var(--color-primary);
+	color: #a78bfa;
 	text-decoration: none;
-	font-size: 13px;
+	font-size: 16px;
 }
 
 .detailLink:hover {

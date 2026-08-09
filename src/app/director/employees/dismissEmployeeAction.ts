@@ -51,7 +51,7 @@ export async function dismissEmployeeAction(input: {
 		if (!label) {
 			return { ok: false, error: 'Укажите новую причину' }
 		}
-		const created = await createLeaveReason({ label })
+		const created = await createLeaveReason({ label, targetType: 'employee' })
 		reasonId = created.id
 		reasonLabel = created.label
 	} else {

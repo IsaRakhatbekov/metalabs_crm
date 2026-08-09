@@ -1,6 +1,6 @@
 'use client'
 
-/** Деталка группы менеджера: общий view + edit/delete. */
+/** Деталка группы менеджера: общий view + edit/архивирование. */
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState, useTransition } from 'react'
@@ -27,9 +27,9 @@ import {
 	type GroupStatus,
 	type GroupStudentRow,
 	syncGroupStudentsPaymentsAction,
-	updateGroup,
 } from '@/entities/group'
-import { deleteGroupAction } from './deleteGroupAction'
+import { archiveGroupAction } from './archiveGroupAction'
+import { updateGroupAction } from './updateGroupAction'
 import { type EnrollmentFormat, type StudentFull } from '@/entities/student'
 import { GroupPriceEditButton } from '@/features/group-price'
 import { BackLink } from '@/shared/ui/BackLink'
@@ -40,6 +40,7 @@ import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
 import { Select } from '@/shared/ui/Select'
 import { TimePicker } from '@/shared/ui/TimePicker'
+import { pluralizeRu } from '@/shared/lib/pluralizeRu'
 import formStyles from '../page.module.scss'
 import styles from './page.module.scss'
 
@@ -127,8 +128,8 @@ type GroupDetailsClientProps = {
 	mentorOptions: EmployeeSelectOption[]
 	supportOptions: EmployeeSelectOption[]
 	classrooms: ClassroomFull[]
-	/** false — кнопка удаления скрыта (менеджер с ограниченным доступом) */
-	canDelete?: boolean
+	/** false — кнопка архивирования скрыта (менеджер с ограниченным доступом) */
+	canArchive?: boolean
 }
 
 export function GroupDetailsClient({
@@ -143,16 +144,16 @@ export function GroupDetailsClient({
 	mentorOptions,
 	supportOptions,
 	classrooms,
-	canDelete = true,
+	canArchive = true,
 }: GroupDetailsClientProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
 	const [group, setGroup] = useState(initialGroup)
 	const [isEditing, setIsEditing] = useState(false)
-	const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+	const [isArchiveOpen, setIsArchiveOpen] = useState(false)
 	const [isSubmitting, setIsSubmitting] = useState(false)
 	const [formError, setFormError] = useState('')
-	const [deleteError, setDeleteError] = useState('')
+	const [archiveError, setArchiveError] = useState('')
 	const [name, setName] = useState(initialGroup.name)
 	const [status, setStatus] = useState<GroupStatus>(initialGroup.status)
 	const [startDate, setStartDate] = useState(initialGroup.dates.start)
@@ -406,7 +407,7 @@ export function GroupDetailsClient({
 				return
 			}
 
-			const updated = await updateGroup(group.id, {
+			const updated = await updateGroupAction(group.id, {
 				name: name.trim(),
 				status,
 				dates: {
@@ -438,17 +439,17 @@ export function GroupDetailsClient({
 		}
 	}
 
-	const handleDelete = () => {
-		setDeleteError('')
+	const handleArchive = () => {
+		setArchiveError('')
 		startTransition(async () => {
-			const result = await deleteGroupAction(group.id)
+			const result = await archiveGroupAction(group.id)
 
 			if (!result.ok) {
-				setDeleteError(result.error)
+				setArchiveError(result.error)
 				return
 			}
 
-			setIsDeleteOpen(false)
+			setIsArchiveOpen(false)
 			router.push('/manager/groups')
 			router.refresh()
 		})
@@ -490,14 +491,16 @@ export function GroupDetailsClient({
 					headerActions={
 						<div className={styles.headerActions}>
 							<Button onClick={() => setIsEditing(true)}>Редактировать</Button>
-							{canDelete ? (
+							{canArchive && group.status !== 'archived' ? (
 								<DeleteButton
 									onClick={() => {
-										setDeleteError('')
-										setIsDeleteOpen(true)
+										setArchiveError('')
+										setIsArchiveOpen(true)
 									}}
 									disabled={isPending}
-								/>
+								>
+									Архивировать
+								</DeleteButton>
 							) : null}
 						</div>
 					}
@@ -515,29 +518,35 @@ export function GroupDetailsClient({
 				/>
 
 				<Modal
-					open={isDeleteOpen}
+					open={isArchiveOpen}
 					onClose={() => {
-						if (!isPending) setIsDeleteOpen(false)
+						if (!isPending) setIsArchiveOpen(false)
 					}}
-					title='Удалить группу?'
+					title='Архивировать группу?'
 				>
 					<p className={styles.modalText}>
-						Вы точно хотите удалить группу «{group.name}»? Это действие нельзя
-						отменить.
+						В группе «{group.name}» {students.length}{' '}
+						{pluralizeRu(students.length, 'студент', 'студента', 'студентов')} и{' '}
+						{conductedLessonsCount}{' '}
+						{pluralizeRu(conductedLessonsCount, 'урок', 'урока', 'уроков')} с
+						историей посещаемости и ДЗ. Группа уйдёт в архив — вся история
+						останется доступной, но группа перестанет быть активной: новые
+						уроки и ДЗ в ней вести нельзя, аудитория освобождается для других
+						групп. Это не удаление, данные никуда не денутся.
 					</p>
-					{deleteError ? (
-						<p className={styles.formError}>{deleteError}</p>
+					{archiveError ? (
+						<p className={styles.formError}>{archiveError}</p>
 					) : null}
 					<div className={styles.modalActions}>
 						<Button
 							variant='secondary'
-							onClick={() => setIsDeleteOpen(false)}
+							onClick={() => setIsArchiveOpen(false)}
 							disabled={isPending}
 						>
 							Отмена
 						</Button>
-						<DeleteButton onClick={handleDelete} disabled={isPending}>
-							{isPending ? 'Удаление…' : 'Удалить'}
+						<DeleteButton onClick={handleArchive} disabled={isPending}>
+							{isPending ? 'Архивирование…' : 'Архивировать'}
 						</DeleteButton>
 					</div>
 				</Modal>

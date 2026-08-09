@@ -49,7 +49,7 @@
 	font-size: 22px;
 	font-weight: 800;
 	letter-spacing: 0.02em;
-	box-shadow: 0 10px 24px rgb(124 77 255 / 28%);
+	box-shadow: 0 10px 24px color-mix(in srgb, var(--color-primary) 28%, transparent);
 }
 
 .heroText {
@@ -113,6 +113,16 @@
 	color: var(--color-primary);
 }
 
+.heroSalaryGroup {
+	display: flex;
+	gap: 12px;
+	flex-wrap: wrap;
+
+	@media (max-width: 640px) {
+		width: 100%;
+	}
+}
+
 .heroSalary {
 	display: flex;
 	flex-direction: column;
@@ -144,6 +154,10 @@
 	letter-spacing: -0.02em;
 	font-variant-numeric: tabular-nums;
 	color: var(--color-text);
+}
+
+.heroSalaryPartial {
+	color: var(--status-warning-text);
 }
 
 .dismissReason {
@@ -439,10 +453,6 @@
 	color: var(--color-text);
 }
 
-.amountToPay {
-	color: var(--color-primary);
-}
-
 .financeSection {
 	display: flex;
 	flex-direction: column;
@@ -481,9 +491,18 @@
 	list-style: none;
 }
 
+/*
+ * minmax(px, max-content) — держит привычную ширину колонок для обычных строк
+ * (тогда шапка и строки визуально совпадают по колонкам), но при этом растёт,
+ * если контент шире минимума (даты-диапазоны «06.08.2026 – 10.08.2026», длинные
+ * названия типа «Не пришёл (прогул)» раньше упирались в жёсткий px и переносились
+ * по слову).
+ */
 .historyItem {
 	display: grid;
-	grid-template-columns: 110px 160px minmax(0, 1fr);
+	grid-template-columns:
+		minmax(110px, max-content) minmax(160px, max-content) minmax(0, 1fr)
+		auto;
 	gap: 12px;
 	align-items: baseline;
 	padding: 14px 16px;
@@ -497,11 +516,30 @@
 	}
 }
 
+.historyHeader {
+	display: grid;
+	grid-template-columns:
+		minmax(110px, max-content) minmax(160px, max-content) minmax(0, 1fr)
+		auto;
+	gap: 12px;
+	padding: 0 16px;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+
+	@media (max-width: 640px) {
+		display: none;
+	}
+}
+
 .historyDate {
 	font-size: 13px;
 	font-weight: 700;
 	color: var(--color-text-secondary);
 	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .historyAmount {
@@ -509,6 +547,7 @@
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
 	color: var(--color-text);
+	white-space: nowrap;
 }
 
 .historyNote {

@@ -5,6 +5,7 @@
 import { revalidatePath } from 'next/cache'
 import { getUserById } from '@/entities/user'
 import { getSession } from '@/shared/lib/session'
+import type { LeaveReasonTargetType } from '../model/types'
 import {
 	createLeaveReason,
 	deleteLeaveReason,
@@ -31,6 +32,7 @@ async function requireDirector() {
 
 export async function createLeaveReasonAction(input: {
 	label: string
+	targetType: LeaveReasonTargetType
 }): Promise<
 	{ ok: true; id: string } | { ok: false; error: string }
 > {
@@ -38,8 +40,12 @@ export async function createLeaveReasonAction(input: {
 		await requireDirectorOrManager()
 		const label = input.label.trim()
 		if (!label) return { ok: false, error: 'Укажите причину' }
-		const created = await createLeaveReason({ label })
+		const created = await createLeaveReason({
+			label,
+			targetType: input.targetType,
+		})
 		revalidatePath('/director/settings')
+		revalidatePath('/manager/settings')
 		return { ok: true, id: created.id }
 	} catch (error) {
 		return {
@@ -60,6 +66,7 @@ export async function updateLeaveReasonAction(
 		const updated = await updateLeaveReason(id, { label })
 		if (!updated) return { ok: false, error: 'Причина не найдена' }
 		revalidatePath('/director/settings')
+		revalidatePath('/manager/settings')
 		return { ok: true }
 	} catch (error) {
 		return {
@@ -77,6 +84,7 @@ export async function deleteLeaveReasonAction(
 		const ok = await deleteLeaveReason(id)
 		if (!ok) return { ok: false, error: 'Причина не найдена' }
 		revalidatePath('/director/settings')
+		revalidatePath('/manager/settings')
 		return { ok: true }
 	} catch (error) {
 		return {

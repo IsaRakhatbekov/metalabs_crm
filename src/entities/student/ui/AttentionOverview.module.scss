@@ -50,8 +50,8 @@
 }
 
 .filterWarning.filterButtonActive {
-	border-color: #f59e0b;
-	background: #f59e0b;
+	border-color: var(--status-warning-text);
+	background: var(--status-warning-text);
 	color: #fff;
 }
 

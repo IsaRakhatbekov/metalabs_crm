@@ -6,12 +6,18 @@ export type {
 	EmployeeFull,
 	EmployeeGroupInfo,
 	EmployeePlan,
+	EmployeePlanProgressRecord,
 	EmployeeRole,
 	EmployeeStatus,
+	PieceWorkPaymentRecord,
+	PieceWorkPaymentSource,
 	PlanStatus,
 	SalaryChange,
+	SalaryType,
 	UpdateEmployeeInput,
 } from './model/types'
+
+export { calcDayRate, calcLessonRate } from './model/calcSalaryRate'
 
 export type { EmployeePair, EmployeePairRow } from './model/buildEmployeePairs'
 export { buildEmployeePairs } from './model/buildEmployeePairs'
@@ -26,15 +32,22 @@ export {
 
 export { formatEmployeeSalary } from './model/formatEmployeeSalary'
 
-export type { EmployeeFinanceSummary } from './model/calcEmployeeFinance'
+export type {
+	CalcAmountToPayParams,
+	CalcEmployeeFinanceSummaryExtra,
+	EmployeeFinanceSummary,
+} from './model/calcEmployeeFinance'
 export {
 	advancesInMonth,
 	calcAmountToPay,
 	calcEmployeeFinanceSummary,
 	fulfilledPlansInMonth,
+	pieceWorkPaymentsInMonth,
 	sumAdvances,
 	sumAdvancesInMonth,
 	sumFulfilledBonusesInMonth,
+	sumPieceWorkPayments,
+	sumPieceWorkPaymentsInMonth,
 } from './model/calcEmployeeFinance'
 
 export type { MonthEmployeeFinanceRow } from './model/buildMonthEmployeeFinanceReport'
@@ -51,19 +64,27 @@ export {
 
 export {
 	addEmployeeAdvance,
+	addEmployeePiecePayment,
 	addEmployeePlan,
 	createEmployee,
 	deleteEmployee,
 	getEmployeeById,
 	getEmployees,
+	logEmployeePlanProgress,
 	markEmployeePlanFulfilled,
+	revokeEmployeePlanProgress,
 	updateEmployee,
 } from './api/employeeApi'
 export type { GetEmployeesParams } from './api/employeeApi'
 export { isRestrictedManagerAccess } from './api/checkManagerAccess'
-export { employeesMock } from './api/mocks'
+export { logEmployeePlanProgressAction } from './api/logEmployeePlanProgressAction'
+export type { LogEmployeePlanProgressResult } from './api/logEmployeePlanProgressAction'
+export { revokeEmployeePlanProgressAction } from './api/revokeEmployeePlanProgressAction'
+export type { RevokeEmployeePlanProgressResult } from './api/revokeEmployeePlanProgressAction'
 export { EmployeeFinanceTable } from './ui/EmployeeFinanceTable'
 export { EmployeeCard } from './ui/EmployeeCard'
 export { EmployeePlanSummary } from './ui/EmployeePlanSummary'
+export { PlanProgressPanel } from './ui/PlanProgressPanel'
+export type { PlanProgressStudentOption } from './ui/PlanProgressPanel'
 export { EmployeesDirectoryTable } from './ui/EmployeesDirectoryTable'
 export { EmployeesTable } from './ui/EmployeesTable'

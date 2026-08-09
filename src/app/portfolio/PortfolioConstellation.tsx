@@ -2,19 +2,15 @@
 
 /**
  * Радиальная витрина работ: логотип в центре, работы студентов — сферы
- * свободно и медленно гуляют по всему экрану. У каждой сферы есть невидимый
- * "двойник" (ghost) — он всегда автономно блуждает (постоянная скорость +
- * отскок от границ), никогда не останавливается и не реагирует на курсор.
- * Видимая сфера обычно совпадает с двойником, но рядом с курсором тянется
- * к нему магнитом; как только курсор уходит — плавно догоняет двойника
- * (который всё это время продолжал гулять) и снова сливается с ним, так что
- * блуждание продолжается бесшовно. Луч из центра каждый кадр пересчитывается
- * к текущей видимой позиции. Клик открывает детали в модалке.
+ * свободно и медленно гуляют по всему экрану (постоянная скорость + отскок
+ * от границ), не реагируя на курсор. Луч из центра каждый кадр
+ * пересчитывается к текущей позиции сферы. Клик открывает детали в модалке.
  */
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Modal } from '@/shared/ui/Modal'
 import type { PortfolioLinks } from '@/entities/portfolio'
+import { pluralizeRu } from '@/shared/lib/pluralizeRu'
 import styles from './PortfolioConstellation.module.scss'
 
 export type ConstellationItem = {
@@ -24,6 +20,9 @@ export type ConstellationItem = {
 	screenshots: string[]
 	links: PortfolioLinks
 	studentName: string
+	direction: string
+	monthsOfStudy: number | null
+	totalMonths: number | null
 }
 
 export type ConstellationRing = {
@@ -42,16 +41,10 @@ type ConstellationNode = {
 }
 
 type NodePhysics = {
-	/** видимая (рендерящаяся) позиция */
 	x: number
 	y: number
 	vx: number
 	vy: number
-	/** двойник — автономно блуждает всегда, независимо от курсора */
-	gx: number
-	gy: number
-	gvx: number
-	gvy: number
 }
 
 const BASE_RADIUS = 16
@@ -62,14 +55,6 @@ const MIN_NODE_SIZE = 4.5
 
 /** Скорость свободного блуждания — vmin/кадр (медленно, как у PlexusBackground) */
 const WANDER_SPEED = 0.045
-
-/** Пружина видимой сферы к цели (двойнику или курсору) и затухание — за кадр */
-const FOLLOW_SPRING = 0.02
-const MAGNET_SPRING = 0.05
-const FOLLOW_DAMPING = 0.88
-
-/** Магнит: сфера тянется к курсору, если он ближе MAGNET_RADIUS (vmin) */
-const MAGNET_RADIUS = 16
 
 function buildNodes(rings: ConstellationRing[]): ConstellationNode[] {
 	let previousRadius = 0
@@ -115,7 +100,6 @@ export function PortfolioConstellation({
 }) {
 	const [hoveredId, setHoveredId] = useState<string | null>(null)
 	const [selected, setSelected] = useState<ConstellationItem | null>(null)
-	const [activeShot, setActiveShot] = useState(0)
 
 	const nodes = buildNodes(rings)
 
@@ -124,8 +108,7 @@ export function PortfolioConstellation({
 	const rayElRefs = useRef(new Map<string, HTMLSpanElement>())
 	const pausedRef = useRef(false)
 	const stageRef = useRef<HTMLDivElement>(null)
-	const cursorRef = useRef({ x: Infinity, y: Infinity })
-	const centerPxRef = useRef({ cx: 0, cy: 0, vmin: 1, halfW: 50, halfH: 50 })
+	const centerPxRef = useRef({ vmin: 1, halfW: 50, halfH: 50 })
 
 	useLayoutEffect(() => {
 		pausedRef.current = hoveredId !== null || selected !== null
@@ -155,8 +138,6 @@ export function PortfolioConstellation({
 			if (!rect) return
 			const vmin = Math.min(window.innerWidth, window.innerHeight) / 100
 			centerPxRef.current = {
-				cx: rect.left + rect.width / 2,
-				cy: rect.top + rect.height / 2,
 				vmin,
 				halfW: rect.width / 2 / vmin,
 				halfH: rect.height / 2 / vmin,
@@ -170,31 +151,13 @@ export function PortfolioConstellation({
 			physics.set(node.id, {
 				x: node.startX,
 				y: node.startY,
-				vx: 0,
-				vy: 0,
-				gx: node.startX,
-				gy: node.startY,
-				gvx: Math.cos(angle) * WANDER_SPEED,
-				gvy: Math.sin(angle) * WANDER_SPEED,
+				vx: Math.cos(angle) * WANDER_SPEED,
+				vy: Math.sin(angle) * WANDER_SPEED,
 			})
 			paint(node.id, node.startX, node.startY)
 		}
 
-		function onMouseMove(event: MouseEvent) {
-			const { cx, cy, vmin } = centerPxRef.current
-			cursorRef.current = {
-				x: (event.clientX - cx) / vmin,
-				y: (event.clientY - cy) / vmin,
-			}
-		}
-
-		function onMouseLeave() {
-			cursorRef.current = { x: Infinity, y: Infinity }
-		}
-
 		window.addEventListener('resize', updateCenterPx)
-		window.addEventListener('mousemove', onMouseMove)
-		window.addEventListener('mouseleave', onMouseLeave)
 
 		let animId = 0
 		let destroyed = false
@@ -203,7 +166,6 @@ export function PortfolioConstellation({
 			if (destroyed) return
 
 			if (!pausedRef.current) {
-				const cursor = cursorRef.current
 				const { halfW, halfH } = centerPxRef.current
 
 				for (const node of nodes) {
@@ -214,47 +176,25 @@ export function PortfolioConstellation({
 					const maxX = halfW - margin
 					const maxY = halfH - margin
 
-					// Двойник всегда автономно гуляет и отскакивает от границ
-					state.gx += state.gvx
-					state.gy += state.gvy
-
-					if (state.gx < -maxX) {
-						state.gx = -maxX
-						state.gvx = Math.abs(state.gvx)
-					} else if (state.gx > maxX) {
-						state.gx = maxX
-						state.gvx = -Math.abs(state.gvx)
-					}
-
-					if (state.gy < -maxY) {
-						state.gy = -maxY
-						state.gvy = Math.abs(state.gvy)
-					} else if (state.gy > maxY) {
-						state.gy = maxY
-						state.gvy = -Math.abs(state.gvy)
-					}
-
-					// Видимая сфера тянется к курсору рядом с ним, иначе — к двойнику
-					const cdx = cursor.x - state.x
-					const cdy = cursor.y - state.y
-					const cDist = Math.hypot(cdx, cdy)
-
-					let targetX = state.gx
-					let targetY = state.gy
-					let spring = FOLLOW_SPRING
-
-					if (cDist < MAGNET_RADIUS) {
-						const pull = 1 - cDist / MAGNET_RADIUS
-						targetX = state.gx + (cursor.x - state.gx) * pull
-						targetY = state.gy + (cursor.y - state.gy) * pull
-						spring = FOLLOW_SPRING + (MAGNET_SPRING - FOLLOW_SPRING) * pull
-					}
-
-					state.vx = (state.vx + (targetX - state.x) * spring) * FOLLOW_DAMPING
-					state.vy = (state.vy + (targetY - state.y) * spring) * FOLLOW_DAMPING
-
+					// Автономно гуляет и отскакивает от границ, курсор не влияет
 					state.x += state.vx
 					state.y += state.vy
+
+					if (state.x < -maxX) {
+						state.x = -maxX
+						state.vx = Math.abs(state.vx)
+					} else if (state.x > maxX) {
+						state.x = maxX
+						state.vx = -Math.abs(state.vx)
+					}
+
+					if (state.y < -maxY) {
+						state.y = -maxY
+						state.vy = Math.abs(state.vy)
+					} else if (state.y > maxY) {
+						state.y = maxY
+						state.vy = -Math.abs(state.vy)
+					}
 
 					paint(node.id, state.x, state.y)
 				}
@@ -269,18 +209,19 @@ export function PortfolioConstellation({
 			destroyed = true
 			if (animId) cancelAnimationFrame(animId)
 			window.removeEventListener('resize', updateCenterPx)
-			window.removeEventListener('mousemove', onMouseMove)
-			window.removeEventListener('mouseleave', onMouseLeave)
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [rings])
 
 	function openItem(item: ConstellationItem) {
-		setActiveShot(0)
 		setSelected(item)
 	}
 
-	const shots = selected?.screenshots ?? []
+	function buildRingBackground(months: number, total: number): string {
+		const percent = Math.min(100, Math.round((months / total) * 100))
+		return `conic-gradient(#a78bfa ${percent}%, #2a2e4d ${percent}%)`
+	}
+
 	const linkRows = selected
 		? ([
 				selected.links.project
@@ -377,74 +318,65 @@ export function PortfolioConstellation({
 				</div>
 			)}
 
-			<Modal
-				open={selected !== null}
-				onClose={() => setSelected(null)}
-				title={selected?.title ?? ''}
-				size='lg'
-			>
+			<Modal open={selected !== null} onClose={() => setSelected(null)} title=''>
 				{selected ? (
 					<div className={styles.detail}>
-						<p className={styles.detailMeta}>{selected.studentName}</p>
-
-						{shots[activeShot] ? (
-							// eslint-disable-next-line @next/next/no-img-element
-							<img
-								className={styles.detailImage}
-								src={shots[activeShot]}
-								alt={`${selected.title} — фото ${activeShot + 1}`}
-							/>
-						) : null}
-
-						{shots.length > 1 ? (
-							<div className={styles.detailNav}>
-								<button
-									type='button'
-									className={styles.detailNavButton}
-									onClick={() =>
-										setActiveShot(index =>
-											index === 0 ? shots.length - 1 : index - 1,
-										)
-									}
+						<div className={styles.detailStudent}>
+							{selected.monthsOfStudy !== null &&
+							selected.totalMonths !== null ? (
+								<div
+									className={styles.ringWrap}
+									style={{
+										background: buildRingBackground(
+											selected.monthsOfStudy,
+											selected.totalMonths,
+										),
+									}}
 								>
-									Назад
-								</button>
-								<p className={styles.detailCounter}>
-									{activeShot + 1} / {shots.length}
+									<div className={styles.ringHole}>
+										<span className={styles.ringValue}>
+											{selected.monthsOfStudy}
+										</span>
+										<span className={styles.ringUnit}>мес.</span>
+									</div>
+								</div>
+							) : null}
+
+							<div>
+								<p className={styles.detailStudentName}>
+									{selected.studentName}
 								</p>
-								<button
-									type='button'
-									className={styles.detailNavButton}
-									onClick={() =>
-										setActiveShot(index =>
-											index === shots.length - 1 ? 0 : index + 1,
-										)
-									}
-								>
-									Дальше
-								</button>
+								<p className={styles.detailStudentMeta}>
+									{selected.direction}
+									{selected.monthsOfStudy !== null
+										? ` · ${selected.monthsOfStudy} ${pluralizeRu(selected.monthsOfStudy, 'месяц', 'месяца', 'месяцев')} обучения`
+										: null}
+								</p>
 							</div>
-						) : null}
+						</div>
 
-						<p className={styles.detailDescription}>
-							{selected.description}
-						</p>
+						<div className={styles.detailProject}>
+							<p className={styles.detailProjectTitle}>{selected.title}</p>
+							<p className={styles.detailDescription}>
+								{selected.description}
+							</p>
 
-						{linkRows.length > 0 ? (
-							<div className={styles.detailLinks}>
-								{linkRows.map(link => (
-									<a
-										key={link.label}
-										className={styles.detailLink}
-										href={link.href}
-										target='_blank'
-										rel='noopener noreferrer'
-									>
-										{link.label} ↗
-									</a>
-								))}
-							</div>
-						) : null}
+							{linkRows.length > 0 ? (
+								<div className={styles.detailLinks}>
+									{linkRows.map(link => (
+										<a
+											key={link.label}
+											className={styles.detailLink}
+											href={link.href}
+											target='_blank'
+											rel='noopener noreferrer'
+										>
+											{link.label} ↗
+										</a>
+									))}
+								</div>
+							) : null}
+						</div>
 					</div>
 				) : null}
 			</Modal>

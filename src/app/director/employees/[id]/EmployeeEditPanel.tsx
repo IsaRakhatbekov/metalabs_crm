@@ -8,6 +8,7 @@ import type {
 	EmployeeAccessLevel,
 	EmployeeFilterSection,
 	EmployeeFull,
+	SalaryType,
 } from '@/entities/employee'
 import type { EmployeeSectionFull } from '@/entities/employee-section'
 import type { PositionFull } from '@/entities/position'
@@ -15,6 +16,7 @@ import { Button } from '@/shared/ui/Button'
 import { EditIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
+import { SalaryTypeFields } from '../SalaryTypeFields'
 import { updateEmployeeAction } from '../updateEmployeeAction'
 import formStyles from '../CreateEmployeePanel.module.scss'
 import styles from './page.module.scss'
@@ -31,12 +33,15 @@ type EmployeeEditPanelProps = {
 	employee: EmployeeFull
 	positions: PositionFull[]
 	employeeSections: EmployeeSectionFull[]
+	/** Сумма уроков в неделю по факт. группам — для живого расчёта ставки за урок */
+	weeklyLessonsCount: number
 }
 
 export function EmployeeEditPanel({
 	employee,
 	positions,
 	employeeSections,
+	weeklyLessonsCount,
 }: EmployeeEditPanelProps) {
 	const router = useRouter()
 	const [open, setOpen] = useState(false)
@@ -49,7 +54,9 @@ export function EmployeeEditPanel({
 		newPositionName: '',
 		login: employee.login,
 		password: '',
-		salary: String(employee.salary),
+		salaryType: employee.salaryType,
+		salary: employee.salary != null ? String(employee.salary) : '',
+		workNormDays: employee.workNormDays != null ? String(employee.workNormDays) : '',
 		filterSection: employee.filterSection,
 		newSectionName: '',
 		accessLevel: employee.accessLevel,
@@ -121,7 +128,9 @@ export function EmployeeEditPanel({
 			newPositionName: '',
 			login: employee.login,
 			password: '',
-			salary: String(employee.salary),
+			salaryType: employee.salaryType,
+			salary: employee.salary != null ? String(employee.salary) : '',
+			workNormDays: employee.workNormDays != null ? String(employee.workNormDays) : '',
 			filterSection: employee.filterSection,
 			newSectionName: '',
 			accessLevel: employee.accessLevel,
@@ -145,7 +154,9 @@ export function EmployeeEditPanel({
 				newPositionName: isNewPosition ? form.newPositionName : undefined,
 				login: needsCredentials ? form.login : '',
 				password: needsCredentials ? form.password : '',
-				salary: form.salary,
+				salaryType: form.salaryType,
+				salary: form.salaryType === 'piece' ? '' : form.salary,
+				workNormDays: form.salaryType === 'workday' ? form.workNormDays : '',
 				filterSection: form.filterSection as EmployeeFilterSection,
 				newSectionName: isNewSection ? form.newSectionName : undefined,
 				accessLevel: showAccessLevel ? form.accessLevel : undefined,
@@ -305,19 +316,21 @@ export function EmployeeEditPanel({
 						/>
 					</>
 				) : null}
-				<Input
-					label='Оклад'
-					name='salary'
-					type='text'
-					inputMode='numeric'
-					value={form.salary}
-					onChange={event =>
-						setForm(current => ({
-							...current,
-							salary: event.target.value.replace(/\D/g, ''),
-						}))
-					}
+				<SalaryTypeFields
+					salaryType={form.salaryType}
+					salary={form.salary}
+					workNormDays={form.workNormDays}
+					weeklyLessonsCount={weeklyLessonsCount}
 					disabled={isPending}
+					onSalaryTypeChange={value =>
+						setForm(current => ({ ...current, salaryType: value }))
+					}
+					onSalaryChange={value =>
+						setForm(current => ({ ...current, salary: value }))
+					}
+					onWorkNormDaysChange={value =>
+						setForm(current => ({ ...current, workNormDays: value }))
+					}
 				/>
 			</div>
 

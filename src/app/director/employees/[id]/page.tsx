@@ -7,19 +7,29 @@ import {
 	EMPLOYEE_ROLE_LABEL,
 	formatEmployeeSalary,
 	getEmployeeById,
+	getEmployees,
 	type EmployeeStatus,
 } from '@/entities/employee'
+import {
+	getAbsenceRecords,
+	sumDeductionInMonth,
+	sumExtraLessonsInMonth,
+	sumSubstituteBonusInMonth,
+} from '@/entities/employee-attendance'
 import { getEmployeeSections } from '@/entities/employee-section'
 import { getExpenses } from '@/entities/expense'
 import { getGroups, GroupStatusBadge } from '@/entities/group'
 import { getLeaveRecordByTargetId } from '@/entities/leave-record'
+import { getLeaveReasons } from '@/entities/leave-reason'
 import {
 	calcGroupCourseProgress,
 	getLessons,
 } from '@/entities/lesson'
 import { getPositionById, getPositions } from '@/entities/position'
+import { getStudents } from '@/entities/student'
 import { BackLink } from '@/shared/ui/BackLink'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
+import { EmployeeAbsenceBlock } from './EmployeeAbsenceBlock'
 import { EmployeeEditPanel } from './EmployeeEditPanel'
 import { EmployeeFinanceBlock } from './EmployeeFinanceBlock'
 import { EmployeePlansBlock } from './EmployeePlansBlock'
@@ -81,6 +91,14 @@ function formatMonthLabel(monthKey: string): string {
 	return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
+/** YYYY-MM следующего месяца — для превью «плановой ЗП» на следующий период. */
+function nextMonthKey(monthKey: string): string {
+	const [year, month] = monthKey.split('-').map(Number)
+	const nextMonth = month === 12 ? 1 : month + 1
+	const nextYear = month === 12 ? year + 1 : year
+	return `${nextYear}-${String(nextMonth).padStart(2, '0')}`
+}
+
 export default async function DirectorEmployeeDetailsPage({
 	params,
 }: DirectorEmployeeDetailsPageProps) {
@@ -91,16 +109,46 @@ export default async function DirectorEmployeeDetailsPage({
 		notFound()
 	}
 
-	const [position, positions, employeeSections, employeeExpenses] =
-		await Promise.all([
-			getPositionById(employee.positionId),
-			getPositions(),
-			getEmployeeSections(),
-			getExpenses({ employeeId: employee.id }),
-		])
+	const [
+		position,
+		positions,
+		employeeSections,
+		employeeExpenses,
+		allAbsenceRecords,
+		allEmployees,
+		allStudents,
+		allGroupsForStudents,
+		studentLeaveReasons,
+	] = await Promise.all([
+		getPositionById(employee.positionId),
+		getPositions(),
+		getEmployeeSections(),
+		getExpenses({ employeeId: employee.id }),
+		getAbsenceRecords(),
+		getEmployees({ status: 'active' }),
+		getStudents(),
+		getGroups(),
+		getLeaveReasons({ targetType: 'student' }),
+	])
+	const groupNameById = new Map(
+		allGroupsForStudents.map(group => [group.id, group.name]),
+	)
+	/** Для отката записи прогресса плана — реальное отчисление студента. */
+	const activeStudentOptions = allStudents
+		.filter(student => student.status === 'active')
+		.map(student => ({
+			id: student.id,
+			label: `${student.fullName} — ${groupNameById.get(student.groupId) ?? student.groupId}`,
+		}))
 	const salaryPayments = employeeExpenses.filter(
 		item => item.categoryLabel === 'Зарплаты',
 	)
+	const absenceRecords = allAbsenceRecords.filter(
+		record => record.employeeId === employee.id && record.type !== 'extra-lesson',
+	)
+	const otherEmployees = allEmployees
+		.filter(item => item.id !== employee.id)
+		.map(item => ({ id: item.id, fullName: item.fullName }))
 
 	const sectionNameById = new Map(
 		employeeSections.map(section => [section.id, section.name]),
@@ -124,12 +172,51 @@ export default async function DirectorEmployeeDetailsPage({
 
 	const monthKey = currentMonthKey()
 	const monthLabel = formatMonthLabel(monthKey)
+	const absenceDeductionThisMonth = sumDeductionInMonth(
+		allAbsenceRecords,
+		employee.id,
+		monthKey,
+	)
+	const substituteBonusThisMonth = sumSubstituteBonusInMonth(
+		allAbsenceRecords,
+		employee.id,
+		monthKey,
+	)
+	const extraLessonsThisMonth = sumExtraLessonsInMonth(
+		allAbsenceRecords,
+		employee.id,
+		monthKey,
+	)
 	/**
 	 * Оклад/авансы считаем для всех ролей — раньше это гейтилось !isMentorOrSupport,
 	 * из-за чего у ментора/саппорта на карточке вообще не было ни истории оклада,
 	 * ни авансов (только «Группы»), хотя сами авансы им прекрасно фиксировались.
 	 */
-	const finance = calcEmployeeFinanceSummary(employee, monthKey)
+	const finance = calcEmployeeFinanceSummary(employee, monthKey, {
+		absenceDeductionThisMonth,
+		substituteBonusThisMonth,
+		extraLessonsThisMonth,
+	})
+
+	/**
+	 * Статус выплаты за месяц — не отдельный флаг, а факт из затрат компании
+	 * (категория «Зарплаты», записи на этого сотрудника с датой в текущем месяце).
+	 * Актуально только для окладных типов (lesson/workday) — у сдельных нет
+	 * фиксированного «сколько положено», сравнивать не с чем.
+	 */
+	const salaryPaymentsThisMonth = salaryPayments.filter(
+		item => item.date.slice(0, 7) === monthKey,
+	)
+	const paidThisMonthSum = salaryPaymentsThisMonth.reduce(
+		(sum, item) => sum + item.amount,
+		0,
+	)
+	const remainingThisMonth = Math.max(0, finance.amountToPay - paidThisMonthSum)
+	const isFixedSalaryType = employee.salaryType !== 'piece'
+	/** Показываем блоки «выплачено частично» + «следующая ЗП» только когда есть реальный остаток. */
+	const isPartiallyPaidThisMonth =
+		isFixedSalaryType && paidThisMonthSum > 0 && remainingThisMonth > 0
+	const nextMonthLabel = formatMonthLabel(nextMonthKey(monthKey))
 
 	let assignedGroups: Array<{
 		id: string
@@ -142,16 +229,20 @@ export default async function DirectorEmployeeDetailsPage({
 		lessonsConducted: number
 		lessonsPlanned: number
 	}> = []
+	let weeklyLessonsCount = 0
 
 	if (isMentorOrSupport) {
 		const today = todayValue()
 		const [groups, lessons] = await Promise.all([getGroups(), getLessons()])
-		assignedGroups = groups
-			.filter(
-				group =>
-					group.mentor.id === employee.id || group.support.id === employee.id,
-			)
-			.map(group => {
+		const myGroups = groups.filter(
+			group =>
+				group.mentor.id === employee.id || group.support.id === employee.id,
+		)
+		weeklyLessonsCount = myGroups.reduce(
+			(sum, group) => sum + group.schedule.days.length,
+			0,
+		)
+		assignedGroups = myGroups.map(group => {
 				const groupLessons = lessons.filter(
 					lesson => lesson.groupId === group.id,
 				)
@@ -206,11 +297,44 @@ export default async function DirectorEmployeeDetailsPage({
 						</div>
 					</div>
 				</div>
-				<div className={styles.heroSalary}>
-					<span className={styles.heroSalaryLabel}>Оклад</span>
-					<strong className={styles.heroSalaryValue}>
-						{formatEmployeeSalary(employee.salary)}
-					</strong>
+				<div className={styles.heroSalaryGroup}>
+					<div className={styles.heroSalary}>
+						<span className={styles.heroSalaryLabel}>
+							{employee.salaryType === 'piece'
+								? 'Сдельно всего'
+								: `Плановая ЗП · ${monthLabel}`}
+						</span>
+						<strong className={styles.heroSalaryValue}>
+							{formatEmployeeSalary(
+								employee.salaryType === 'piece'
+									? finance.pieceWorkTotal
+									: finance.amountToPay,
+							)}
+						</strong>
+					</div>
+
+					{isPartiallyPaidThisMonth ? (
+						<>
+							<div className={styles.heroSalary}>
+								<span className={styles.heroSalaryLabel}>
+									Выплачено частично · {monthLabel}
+								</span>
+								<strong
+									className={`${styles.heroSalaryValue} ${styles.heroSalaryPartial}`}
+								>
+									{formatEmployeeSalary(paidThisMonthSum)}
+								</strong>
+							</div>
+							<div className={styles.heroSalary}>
+								<span className={styles.heroSalaryLabel}>
+									Следующая ЗП · {nextMonthLabel}
+								</span>
+								<strong className={styles.heroSalaryValue}>
+									{formatEmployeeSalary(employee.salary)}
+								</strong>
+							</div>
+						</>
+					) : null}
 				</div>
 			</header>
 
@@ -220,6 +344,7 @@ export default async function DirectorEmployeeDetailsPage({
 						employee={employee}
 						positions={positions}
 						employeeSections={employeeSections}
+						weeklyLessonsCount={weeklyLessonsCount}
 					/>
 				</div>
 			) : null}
@@ -316,19 +441,35 @@ export default async function DirectorEmployeeDetailsPage({
 
 			<EmployeeFinanceBlock
 				employeeId={employee.id}
+				salaryType={employee.salaryType}
 				salary={employee.salary}
-				salaryHistory={employee.salaryHistory}
 				advances={employee.advances}
 				advancesTotal={finance.advancesTotal}
 				advancesThisMonth={finance.advancesThisMonth}
-				amountToPay={finance.amountToPay}
+				pieceWorkPayments={employee.pieceWorkPayments}
+				pieceWorkTotal={finance.pieceWorkTotal}
+				pieceWorkThisMonth={finance.pieceWorkThisMonth}
+				absenceDeductionThisMonth={finance.absenceDeductionThisMonth}
+				extraLessonsThisMonth={finance.extraLessonsThisMonth}
+				bonusesThisMonth={finance.bonusesThisMonth}
+				monthFulfilledPlans={finance.monthFulfilledPlans}
 				monthLabel={monthLabel}
 			/>
+
+			{employee.status === 'active' && employee.salaryType !== 'piece' ? (
+				<EmployeeAbsenceBlock
+					employeeId={employee.id}
+					records={absenceRecords}
+					otherEmployees={otherEmployees}
+				/>
+			) : null}
 
 			{!isMentorOrSupport ? (
 				<EmployeePlansBlock
 					employeeId={employee.id}
 					plans={employee.plans}
+					students={activeStudentOptions}
+					leaveReasons={studentLeaveReasons}
 				/>
 			) : null}
 

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { getEmployeeById } from '@/entities/employee'
-import { getCurrentUser } from '@/features/auth'
+/** getCurrentUser — напрямую из api/, не из барреля entities/user: см. комментарий в самом файле. */
+import { getCurrentUser } from '@/entities/user/api/getCurrentUser'
 import {
 	addExpense,
 	createExpenseCategory,

@@ -265,7 +265,7 @@
 
 .filterRowActive {
 	border-color: var(--color-primary);
-	box-shadow: 0 8px 20px rgb(124 77 255 / 16%);
+	box-shadow: 0 8px 20px color-mix(in srgb, var(--color-primary) 16%, transparent);
 	background: var(--color-primary-soft);
 }
 
@@ -286,11 +286,11 @@
 }
 
 .filterReturned .filterValue {
-	color: #d97706;
+	color: var(--status-warning-text);
 }
 
 .filterDone .filterValue {
-	color: #059669;
+	color: var(--status-success-text);
 }
 
 .filterMeta {

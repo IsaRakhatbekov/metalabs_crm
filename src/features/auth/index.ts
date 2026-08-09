@@ -6,7 +6,7 @@ export {
 	registerStudentAction,
 } from './api/authActions'
 export type { AuthActionResult } from './api/authActions'
-export { getCurrentUser } from './api/getCurrentUser'
+export { getCurrentUser } from '@/entities/user/api/getCurrentUser'
 
 export { LoginForm } from './ui/LoginForm'
 export { LogoutButton } from './ui/LogoutButton'

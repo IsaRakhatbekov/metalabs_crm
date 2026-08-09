@@ -118,6 +118,11 @@
 	flex-shrink: 0;
 }
 
+.groupFilter {
+	width: min(100%, 200px);
+	flex-shrink: 0;
+}
+
 .filter {
 	display: inline-flex;
 	align-items: center;

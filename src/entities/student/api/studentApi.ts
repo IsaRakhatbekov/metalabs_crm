@@ -1,4 +1,11 @@
-import { groupsMock } from '@/entities/group'
+/**
+ * syncGroupMemberSnapshot импортируется напрямую из api/groupApi, а не из
+ * барреля @/entities/group: тот баррель реэкспортирует UI-компоненты
+ * (GroupCard и т.п.) с .scss-импортами, которые ломают потребителей вне
+ * Next.js (например telegram-bot/) — тот же приём уже используется в
+ * entities/group/api/mocks.ts и entities/employee/api/employeeApi.ts.
+ */
+import { syncGroupMemberSnapshot } from '@/entities/group/api/groupApi'
 import type {
 	CreateStudentInput,
 	StudentFull,
@@ -198,21 +205,13 @@ export async function updateStudent(
  * Держим состав групп в моках согласованным при смене имени / группы / статуса —
  * вызывается на каждый updateStudent(), поэтому отчисление (status: 'expelled')
  * тоже освежает снимок в group.students без отдельного вызова.
+ * Саму мутацию groupsMock делает entities/group (syncGroupMemberSnapshot) —
+ * entities/student не пишет напрямую в чужой мок-массив.
  */
 function syncStudentInGroups(updated: StudentFull) {
-	const member = {
+	syncGroupMemberSnapshot(updated.groupId, {
 		id: updated.id,
 		name: updated.fullName,
 		status: updated.status,
-	}
-
-	for (const group of groupsMock) {
-		group.students = group.students.filter(student => student.id !== updated.id)
-	}
-
-	const targetGroup = groupsMock.find(group => group.id === updated.groupId)
-
-	if (targetGroup) {
-		targetGroup.students.push(member)
-	}
+	})
 }

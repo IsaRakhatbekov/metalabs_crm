@@ -1,14 +1,16 @@
 /** Список своих групп для кабинета саппорта. */
 
 import Link from 'next/link'
-import { getGroups, GroupCard } from '@/entities/group'
+import { getGroups, GroupCard, sortGroupsArchivedLast } from '@/entities/group'
 import { getCurrentUser } from '@/features/auth'
 import styles from './page.module.scss'
 
 export default async function SupportGroupsPage() {
 	const user = await getCurrentUser()
 	const groups = await getGroups()
-	const myGroups = groups.filter(group => group.support.id === user?.profileId)
+	const myGroups = sortGroupsArchivedLast(
+		groups.filter(group => group.support.id === user?.profileId),
+	)
 
 	return (
 		<div>

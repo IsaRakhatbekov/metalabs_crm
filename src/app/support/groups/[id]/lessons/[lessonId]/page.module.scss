@@ -406,7 +406,7 @@
 	flex-shrink: 0;
 	width: 18px;
 	height: 18px;
-	color: #059669;
+	color: var(--status-success-text);
 }
 
 .submissionStatus {
@@ -420,7 +420,7 @@
 .submissionStatusChecked {
 	padding: 4px 10px;
 	border-radius: var(--radius-pill);
-	background: #059669;
+	background: var(--status-success-text);
 	color: #fff;
 	font-weight: 700;
 }
@@ -428,7 +428,7 @@
 .submissionStatusReturned {
 	padding: 4px 10px;
 	border-radius: var(--radius-pill);
-	background: #d97706;
+	background: var(--status-warning-text);
 	color: #fff;
 	font-weight: 700;
 }
@@ -534,7 +534,7 @@
 	margin: 0;
 	font-size: 15px;
 	font-weight: 600;
-	color: #c62828;
+	color: var(--status-danger-text);
 }
 
 .reviewActions {

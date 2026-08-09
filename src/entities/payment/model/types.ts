@@ -26,6 +26,21 @@ export type PaymentDeferral = {
 }
 
 /**
+ * Одна строка индивидуального графика оплаты: конкретная сумма на конкретный месяц.
+ * Для случаев вроде "50% при записи, остаток неравными частями по месяцам" —
+ * обычная модель (amount/tempAmount) умеет только одну повторяющуюся сумму,
+ * график — произвольные суммы на выбранные месяцы. Приоритет выше temp-скидки
+ * и плана группы (см. resolveEffectivePaymentAmount): раз менеджер явно задал
+ * сумму на месяц, она и действует.
+ */
+export type PaymentScheduleItem = {
+	id: string
+	/** YYYY-MM */
+	month: string
+	amount: number
+}
+
+/**
  * Одна запись в истории — факт оплаты.
  * amount может отличаться от плановой суммы (частичная / другая сумма).
  */
@@ -78,6 +93,8 @@ export type PaymentFull = {
 	history: PaymentRecord[]
 	/** Активная отсрочка текущего платежа; null — отсрочки нет. */
 	activeDeferral: PaymentDeferral | null
+	/** Индивидуальный график оплаты по месяцам; null — обычный режим. */
+	schedule: PaymentScheduleItem[] | null
 }
 
 /** Создание: id, status, history и activeDeferral выдаёт API/мок. */
@@ -90,6 +107,7 @@ export type CreatePaymentInput = Omit<
 	| 'followsGroupPrice'
 	| 'tempAmount'
 	| 'tempUntilMonth'
+	| 'schedule'
 > & {
 	/** По умолчанию true — план группы */
 	followsGroupPrice?: boolean

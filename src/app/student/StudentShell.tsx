@@ -1,7 +1,14 @@
 'use client'
 
+/**
+ * LogoutButton импортируется напрямую из ui/LogoutButton, а не из барреля
+ * @/features/auth: StudentShell — 'use client' (нужен usePathname), а баррель
+ * реэкспортирует getCurrentUser/authActions, которые тянут next/headers —
+ * серверный API, недопустимый в клиентском бандле.
+ */
 import { LogoutButton } from '@/features/auth/ui/LogoutButton'
 import { BrandLogo } from '@/shared/ui/BrandLogo'
+import { PortfolioLink } from '@/shared/ui/PortfolioLink'
 import { ThemeToggle } from '@/shared/ui/ThemeToggle'
 import { usePathname } from 'next/navigation'
 import { StudentNav } from './StudentNav'
@@ -27,6 +34,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
 				</div>
 				<StudentNav />
 				<div className={styles.asideFooter}>
+					<PortfolioLink />
 					<ThemeToggle />
 					<LogoutButton />
 				</div>

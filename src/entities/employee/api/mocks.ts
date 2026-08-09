@@ -11,6 +11,9 @@ export const employeesMock: EmployeeFull[] = [
 		positionId: 'pos-mentor',
 		status: 'active',
 		accessLevel: 'full',
+		salaryType: 'lesson',
+		workNormDays: null,
+		pieceWorkPayments: [],
 		salary: 55000,
 		salaryHistory: [
 			{ id: 'sal-m1-1', amount: 50000, changedAt: '2026-01-15' },
@@ -29,6 +32,9 @@ export const employeesMock: EmployeeFull[] = [
 		positionId: 'pos-mentor',
 		status: 'active',
 		accessLevel: 'full',
+		salaryType: 'lesson',
+		workNormDays: null,
+		pieceWorkPayments: [],
 		salary: 52000,
 		salaryHistory: [
 			{ id: 'sal-m2-1', amount: 52000, changedAt: '2026-02-01' },
@@ -46,6 +52,9 @@ export const employeesMock: EmployeeFull[] = [
 		positionId: 'pos-mentor',
 		status: 'active',
 		accessLevel: 'full',
+		salaryType: 'lesson',
+		workNormDays: null,
+		pieceWorkPayments: [],
 		salary: 50000,
 		salaryHistory: [
 			{ id: 'sal-m3-1', amount: 50000, changedAt: '2025-09-01' },
@@ -63,6 +72,9 @@ export const employeesMock: EmployeeFull[] = [
 		positionId: 'pos-support',
 		status: 'active',
 		accessLevel: 'full',
+		salaryType: 'lesson',
+		workNormDays: null,
+		pieceWorkPayments: [],
 		salary: 35000,
 		salaryHistory: [
 			{ id: 'sal-s1-1', amount: 35000, changedAt: '2026-01-10' },
@@ -80,6 +92,9 @@ export const employeesMock: EmployeeFull[] = [
 		positionId: 'pos-support',
 		status: 'active',
 		accessLevel: 'full',
+		salaryType: 'lesson',
+		workNormDays: null,
+		pieceWorkPayments: [],
 		salary: 32000,
 		salaryHistory: [
 			{ id: 'sal-s2-1', amount: 32000, changedAt: '2026-03-01' },
@@ -97,6 +112,9 @@ export const employeesMock: EmployeeFull[] = [
 		positionId: 'pos-manager',
 		status: 'active',
 		accessLevel: 'full',
+		salaryType: 'workday',
+		workNormDays: 22,
+		pieceWorkPayments: [],
 		salary: 60000,
 		salaryHistory: [
 			{ id: 'sal-mgr1-1', amount: 55000, changedAt: '2026-01-01' },
@@ -133,6 +151,20 @@ export const employeesMock: EmployeeFull[] = [
 				deadline: '2026-08-05',
 				status: 'active',
 				createdAt: '2026-07-01',
+				progress: [
+					{
+						id: 'planprog-mgr1-1-1',
+						note: 'Тимур Каримов',
+						loggedAt: '2026-07-10',
+						loggedBy: 'user-mgr1',
+					},
+					{
+						id: 'planprog-mgr1-1-2',
+						note: 'Алина Садыкова',
+						loggedAt: '2026-07-14',
+						loggedBy: 'user-mgr1',
+					},
+				],
 			},
 			{
 				id: 'plan-mgr1-2',
@@ -144,6 +176,7 @@ export const employeesMock: EmployeeFull[] = [
 				status: 'fulfilled',
 				createdAt: '2026-06-01',
 				fulfilledAt: '2026-07-15',
+				progress: [],
 			},
 			{
 				id: 'plan-mgr1-3',
@@ -154,6 +187,14 @@ export const employeesMock: EmployeeFull[] = [
 				deadline: '2026-08-20',
 				status: 'active',
 				createdAt: '2026-07-20',
+				progress: [
+					{
+						id: 'planprog-mgr1-3-1',
+						note: 'Эмир Токтогулов',
+						loggedAt: '2026-07-25',
+						loggedBy: 'user-mgr1',
+					},
+				],
 			},
 		],
 		filterSection: 'managers',
@@ -167,10 +208,32 @@ export const employeesMock: EmployeeFull[] = [
 		positionId: 'pos-videographer',
 		status: 'active',
 		accessLevel: 'full',
-		salary: 40000,
-		salaryHistory: [
-			{ id: 'sal-o1-1', amount: 35000, changedAt: '2026-02-01' },
-			{ id: 'sal-o1-2', amount: 40000, changedAt: '2026-06-01' },
+		salaryType: 'piece',
+		workNormDays: null,
+		salary: null,
+		salaryHistory: [],
+		pieceWorkPayments: [
+			{
+				id: 'pwp-o1-1',
+				amount: 3000,
+				paidAt: '2026-07-10',
+				note: 'Ролик — набор Frontend',
+				source: 'manual',
+			},
+			{
+				id: 'pwp-o1-2',
+				amount: 2500,
+				paidAt: '2026-07-22',
+				note: 'Ролик — отзыв выпускника',
+				source: 'manual',
+			},
+			{
+				id: 'pwp-o1-3',
+				amount: 3500,
+				paidAt: '2026-08-03',
+				note: 'Ролик — презентация курса Python',
+				source: 'telegram',
+			},
 		],
 		advances: [
 			{

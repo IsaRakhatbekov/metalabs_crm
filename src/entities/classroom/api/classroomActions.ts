@@ -3,8 +3,11 @@
 /** Actions аудиторий — только директор. */
 
 import { revalidatePath } from 'next/cache'
+import { getGroups } from '@/entities/group'
 import { getUserById } from '@/entities/user'
 import { getSession } from '@/shared/lib/session'
+import { findGroupsUsingClassroom } from '../model/findGroupsUsingClassroom'
+import { formatClassroomInUseError } from '../model/formatClassroomInUseError'
 import {
 	createClassroom,
 	deleteClassroom,
@@ -65,6 +68,13 @@ export async function deleteClassroomAction(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
 	try {
 		await requireDirector()
+
+		const groups = await getGroups()
+		const blockingGroups = findGroupsUsingClassroom(id, groups)
+		if (blockingGroups.length > 0) {
+			return { ok: false, error: formatClassroomInUseError(blockingGroups) }
+		}
+
 		const ok = await deleteClassroom(id)
 		if (!ok) return { ok: false, error: 'Аудитория не найдена' }
 		revalidatePath('/director/settings')

@@ -2,14 +2,24 @@
 
 import { revalidatePath } from 'next/cache'
 import { ensurePaymentFromGroup } from '@/entities/payment'
+/** getCurrentUser — напрямую из api/, не из барреля entities/user: см. комментарий в самом файле. */
+import { getCurrentUser } from '@/entities/user/api/getCurrentUser'
 import { getStudentById, updateStudent } from './studentApi'
 import type { UpdateStudentInput } from '../model/types'
 
-/** Server Action: мутация на сервере (моки сейчас / fetch потом). */
+/** Server Action: мутация на сервере (моки сейчас / fetch потом). Правит профиль — только директор/менеджер. */
 export async function updateStudentAction(
 	id: string,
 	input: UpdateStudentInput,
 ) {
+	const reviewer = await getCurrentUser()
+	if (
+		!reviewer ||
+		(reviewer.role !== 'director' && reviewer.role !== 'manager')
+	) {
+		return null
+	}
+
 	const previous = await getStudentById(id)
 	const updated = await updateStudent(id, input)
 

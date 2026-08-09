@@ -2,21 +2,35 @@
 
 import {
 	buildMonthFinanceReport,
+	calcIncomeSeriesForRange,
 	calcUpcomingPayments,
 	getPayments,
 } from '@/entities/payment'
+import { calcExpenseSeriesForRange, getExpenses } from '@/entities/expense'
 import {
 	buildMonthEmployeeFinanceReport,
 	EmployeeFinanceTable,
 	getEmployees,
 } from '@/entities/employee'
+import {
+	buildDeductionsByEmployeeId,
+	buildExtraLessonsByEmployeeId,
+	getAbsenceRecords,
+} from '@/entities/employee-attendance'
 import { getGroups } from '@/entities/group'
 import { getPositions } from '@/entities/position'
 import { getStudents } from '@/entities/student'
 import { DirectorPaymentsCharts } from '../DirectorPaymentsCharts'
+import { DirectorNetChart } from './DirectorNetChart'
+import {
+	isNetChartPeriod,
+	resolveNetChartRange,
+	type NetChartPeriod,
+} from './resolveNetChartRange'
 import styles from './page.module.scss'
 
 const UPCOMING_WINDOW_DAYS = 3
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 function todayValue(): string {
 	const now = new Date()
@@ -26,26 +40,58 @@ function todayValue(): string {
 	return `${y}-${m}-${d}`
 }
 
-export default async function DirectorPaymentsPage() {
+type DirectorPaymentsPageProps = {
+	searchParams: Promise<{
+		netPeriod?: string
+		netFrom?: string
+		netTo?: string
+	}>
+}
+
+export default async function DirectorPaymentsPage({
+	searchParams,
+}: DirectorPaymentsPageProps) {
 	const today = todayValue()
 	const month = today.slice(0, 7)
+	const params = await searchParams
 
-	const [payments, students, groups, employees, positions] = await Promise.all([
-		getPayments(),
-		getStudents(),
-		getGroups(),
-		getEmployees({ status: 'active' }),
-		getPositions(),
-	])
+	const netPeriod: NetChartPeriod =
+		params.netPeriod && isNetChartPeriod(params.netPeriod)
+			? params.netPeriod
+			: '6m'
+	const netFrom = params.netFrom && DATE_RE.test(params.netFrom) ? params.netFrom : ''
+	const netTo = params.netTo && DATE_RE.test(params.netTo) ? params.netTo : ''
+
+	const [payments, students, groups, employees, positions, absenceRecords, expenses] =
+		await Promise.all([
+			getPayments(),
+			getStudents(),
+			getGroups(),
+			getEmployees({ status: 'active' }),
+			getPositions(),
+			getAbsenceRecords(),
+			getExpenses(),
+		])
 
 	const positionNameById = new Map(
 		positions.map(position => [position.id, position.name]),
+	)
+
+	const absenceDeductionsByEmployeeId = buildDeductionsByEmployeeId(
+		absenceRecords,
+		month,
+	)
+	const extraLessonsByEmployeeId = buildExtraLessonsByEmployeeId(
+		absenceRecords,
+		month,
 	)
 
 	const employeeFinanceRows = buildMonthEmployeeFinanceReport(
 		employees,
 		month,
 		positionNameById,
+		absenceDeductionsByEmployeeId,
+		extraLessonsByEmployeeId,
 	)
 
 	const report = buildMonthFinanceReport({
@@ -82,6 +128,30 @@ export default async function DirectorPaymentsPage() {
 			kind: 'awaiting' as const,
 			date: row.dueDate,
 			daysUntilDue: row.daysUntilDue,
+		}
+	})
+
+	const netRange = resolveNetChartRange(netPeriod, today, netFrom, netTo)
+	const incomeSeries = calcIncomeSeriesForRange(
+		payments,
+		netRange.dateFrom,
+		netRange.dateTo,
+		netRange.granularity,
+	)
+	const expenseSeries = calcExpenseSeriesForRange(
+		expenses,
+		netRange.dateFrom,
+		netRange.dateTo,
+		netRange.granularity,
+	)
+	const netPoints = incomeSeries.map((point, index) => {
+		const expenseAmount = expenseSeries[index]?.amount ?? 0
+		return {
+			key: point.key,
+			label: point.label,
+			income: point.amount,
+			expense: expenseAmount,
+			net: point.amount - expenseAmount,
 		}
 	})
 
@@ -134,6 +204,13 @@ export default async function DirectorPaymentsPage() {
 					date: row.date,
 				}))}
 				upcomingRows={upcomingRows}
+			/>
+
+			<DirectorNetChart
+				points={netPoints}
+				period={netPeriod}
+				customFrom={netFrom}
+				customTo={netTo}
 			/>
 		</section>
 	)

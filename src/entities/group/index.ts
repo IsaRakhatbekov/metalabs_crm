@@ -21,12 +21,13 @@ export {
 	getGroupByCode,
 	getGroupById,
 	getGroups,
+	syncGroupMemberSnapshot,
 	updateGroup,
 } from './api/groupApi'
 export type { GetGroupsParams } from './api/groupApi'
 export { syncGroupStudentsPaymentsAction } from './api/syncGroupStudentsPaymentsAction'
-export { groupsMock } from './api/mocks'
 export { calcGroupEndDate } from './model/calcGroupEndDate'
+export { sortGroupsArchivedLast } from './model/sortGroupsArchivedLast'
 export { generateGroupCode } from './model/generateGroupCode'
 export {
 	checkScheduleConflict,

@@ -1,7 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { getCurrentUser } from '@/features/auth'
+/** getCurrentUser — напрямую из api/, не из барреля entities/user: см. комментарий в самом файле. */
+import { getCurrentUser } from '@/entities/user/api/getCurrentUser'
 import { addPaymentRecord, getPaymentById } from './paymentApi'
 import type { AddPaymentRecordInput } from '../model/types'
 

@@ -1,7 +1,7 @@
 /**
  * API причин ухода.
  * Когда есть NEXT_PUBLIC_API_URL:
- *   GET    /leave-reasons
+ *   GET    /leave-reasons?targetType=
  *   POST   /leave-reasons
  *   PATCH  /leave-reasons/:id
  *   DELETE /leave-reasons/:id
@@ -10,6 +10,7 @@
 import type {
 	CreateLeaveReasonInput,
 	LeaveReasonFull,
+	LeaveReasonTargetType,
 	UpdateLeaveReasonInput,
 } from '../model/types'
 import { leaveReasonsMock } from './mocks'
@@ -20,16 +21,29 @@ async function readJson<T>(response: Response): Promise<T> {
 	return response.json() as Promise<T>
 }
 
-export async function getLeaveReasons(): Promise<LeaveReasonFull[]> {
+export type GetLeaveReasonsParams = {
+	targetType?: LeaveReasonTargetType
+}
+
+export async function getLeaveReasons(
+	params: GetLeaveReasonsParams = {},
+): Promise<LeaveReasonFull[]> {
 	if (API_BASE) {
-		const response = await fetch(`${API_BASE}/leave-reasons`, {
-			cache: 'no-store',
-		})
+		const search = new URLSearchParams()
+		if (params.targetType) search.set('targetType', params.targetType)
+		const query = search.toString()
+
+		const response = await fetch(
+			`${API_BASE}/leave-reasons${query ? `?${query}` : ''}`,
+			{ cache: 'no-store' },
+		)
 		if (!response.ok) throw new Error('Не удалось загрузить причины ухода')
 		return readJson(response)
 	}
 
-	return [...leaveReasonsMock]
+	return leaveReasonsMock.filter(item =>
+		params.targetType ? item.targetType === params.targetType : true,
+	)
 }
 
 export async function getLeaveReasonById(
@@ -66,6 +80,7 @@ export async function createLeaveReason(
 	const reason: LeaveReasonFull = {
 		id: `reason-${Date.now()}`,
 		label,
+		targetType: input.targetType,
 	}
 	leaveReasonsMock.push(reason)
 	return reason

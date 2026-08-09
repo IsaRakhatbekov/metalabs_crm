@@ -7,6 +7,7 @@ export type {
 	PaymentFull,
 	PaymentMethod,
 	PaymentRecord,
+	PaymentScheduleItem,
 	PaymentStatus,
 	UpdatePaymentInput,
 } from './model/types'
@@ -39,6 +40,10 @@ export { calcUpcomingPayments } from './model/calcUpcomingPayments'
 
 export type { MonthlyIncomePoint } from './model/calcMonthlyIncomeSeries'
 export { calcMonthlyIncomeSeries } from './model/calcMonthlyIncomeSeries'
+export type { IncomeForRange, IncomeRangeRow } from './model/calcIncomeForRange'
+export { calcIncomeForRange } from './model/calcIncomeForRange'
+export type { FinanceSeriesPoint } from './model/calcIncomeSeriesForRange'
+export { calcIncomeSeriesForRange } from './model/calcIncomeSeriesForRange'
 
 export type {
 	MonthFinanceReport,
@@ -70,4 +75,3 @@ export { updatePaymentAction } from './api/updatePaymentAction'
 
 export { addPaymentRecordAction } from './api/addPaymentRecordAction'
 
-export { paymentsMock } from './api/mocks'

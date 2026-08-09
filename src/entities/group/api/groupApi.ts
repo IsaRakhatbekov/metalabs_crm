@@ -241,3 +241,27 @@ export async function deleteGroup(id: string): Promise<boolean> {
 	groupsMock.splice(index, 1)
 	return true
 }
+
+/**
+ * Переносит снимок студента (id/имя/статус) в group.students нужной группы,
+ * убирая его из остальных. Вызывается из entities/student при создании/правке
+ * студента — держит моки согласованными без прямой мутации groupsMock снаружи
+ * этого entity. На реальном бэке состав группы вычисляется на сервере, поэтому
+ * при API_BASE это no-op.
+ */
+export function syncGroupMemberSnapshot(
+	targetGroupId: string,
+	member: { id: string; name: string; status: GroupFull['students'][number]['status'] },
+): void {
+	if (API_BASE) return
+
+	for (const group of groupsMock) {
+		group.students = group.students.filter(student => student.id !== member.id)
+	}
+
+	const targetGroup = groupsMock.find(group => group.id === targetGroupId)
+
+	if (targetGroup) {
+		targetGroup.students.push(member)
+	}
+}

@@ -13,4 +13,3 @@ export {
 	type GetLeaveRecordsParams,
 } from './api/leaveRecordApi'
 
-export { leaveRecordsMock } from './api/mocks'

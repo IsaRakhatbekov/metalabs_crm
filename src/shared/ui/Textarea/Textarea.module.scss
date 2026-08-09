@@ -46,7 +46,7 @@
 
 	&.invalid {
 		border-color: var(--color-danger);
-		box-shadow: 0 0 0 3px rgb(239 68 68 / 12%);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 12%, transparent);
 	}
 }
 

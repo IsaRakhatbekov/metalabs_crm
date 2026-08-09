@@ -37,6 +37,7 @@ export type ManagerPaymentRow = {
 	studentId: string
 	fullName: string
 	phone: string
+	groupId: string
 	groupName: string
 	kind: MonthPaymentKind
 	amount: number
@@ -54,6 +55,7 @@ export type ManagerDeferredRow = {
 	studentId: string
 	fullName: string
 	phone: string
+	groupId: string
 	groupName: string
 	toDate: string
 	toDateLabel: string
@@ -66,6 +68,8 @@ type ManagerPaymentsBoardProps = {
 	upcomingRows: ManagerPaymentRow[]
 	/** Профили с активной отсрочкой — отдельная вкладка «Отсрочка». */
 	deferredRows: ManagerDeferredRow[]
+	/** Для фильтра по группе. */
+	groups: { id: string; name: string }[]
 	summary: {
 		overdueCount: number
 		overdueSum: number
@@ -107,6 +111,7 @@ export function ManagerPaymentsBoard({
 	rows,
 	upcomingRows,
 	deferredRows,
+	groups,
 	summary,
 	today,
 	recordedBy,
@@ -115,6 +120,7 @@ export function ManagerPaymentsBoard({
 	const [isPending, startTransition] = useTransition()
 	const [filter, setFilter] = useState<FilterKey>('all')
 	const [query, setQuery] = useState('')
+	const [groupId, setGroupId] = useState('')
 	const [active, setActive] = useState<ManagerPaymentRow | null>(null)
 	const [amount, setAmount] = useState('')
 	const [paidAt, setPaidAt] = useState(today)
@@ -146,6 +152,7 @@ export function ManagerPaymentsBoard({
 			if (filter !== 'all' && filter !== 'upcoming' && row.kind !== filter) {
 				return false
 			}
+			if (groupId && row.groupId !== groupId) return false
 			if (!normalized) return true
 
 			return (
@@ -154,20 +161,22 @@ export function ManagerPaymentsBoard({
 				row.groupName.toLocaleLowerCase().includes(normalized)
 			)
 		})
-	}, [filter, query, sourceRows])
+	}, [filter, query, groupId, sourceRows])
 
 	const filteredDeferredRows = useMemo(() => {
 		if (filter !== 'deferred') return []
 		const normalized = query.trim().toLocaleLowerCase()
-		if (!normalized) return deferredRows
 
-		return deferredRows.filter(
-			row =>
+		return deferredRows.filter(row => {
+			if (groupId && row.groupId !== groupId) return false
+			if (!normalized) return true
+			return (
 				row.fullName.toLocaleLowerCase().includes(normalized) ||
 				row.phone.toLocaleLowerCase().includes(normalized) ||
-				row.groupName.toLocaleLowerCase().includes(normalized),
-		)
-	}, [filter, query, deferredRows])
+				row.groupName.toLocaleLowerCase().includes(normalized)
+			)
+		})
+	}, [filter, query, groupId, deferredRows])
 
 	const openRecord = (row: ManagerPaymentRow) => {
 		setActive(row)
@@ -358,6 +367,17 @@ export function ManagerPaymentsBoard({
 							<span className={styles.filterCount}>{item.count}</span>
 						</button>
 					))}
+				</div>
+
+				<div className={styles.groupFilter}>
+					<Select
+						value={groupId}
+						onChange={setGroupId}
+						options={[
+							{ value: '', label: 'Все группы' },
+							...groups.map(group => ({ value: group.id, label: group.name })),
+						]}
+					/>
 				</div>
 
 				<SearchField

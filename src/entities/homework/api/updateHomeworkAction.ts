@@ -1,8 +1,10 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+/** Прямой импорт — см. комментарий в entities/group/api/authorizeGroupStaff.ts. */
+import { authorizeGroupStaff } from '@/entities/group/api/authorizeGroupStaff'
 import type { UpdateHomeworkInput } from '../model/types'
-import { updateHomework } from './homeworkApi'
+import { getHomeworkById, updateHomework } from './homeworkApi'
 
 function revalidateHomeworkPaths(groupId: string, lessonId: string | null) {
 	revalidatePath('/support')
@@ -22,6 +24,16 @@ export async function updateHomeworkAction(
 	id: string,
 	input: UpdateHomeworkInput,
 ) {
+	const homework = await getHomeworkById(id)
+	if (!homework) {
+		return null
+	}
+
+	const authorized = await authorizeGroupStaff(homework.groupId)
+	if (!authorized.ok) {
+		return null
+	}
+
 	const updated = await updateHomework(id, input)
 
 	if (!updated) {

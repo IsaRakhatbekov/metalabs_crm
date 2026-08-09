@@ -7,9 +7,11 @@ import {
 	CalendarIcon,
 	EmployeesIcon,
 	FolderIcon,
+	LessonIcon,
 	OverviewIcon,
 	PaymentIcon,
 	PersonIcon,
+	SettingsIcon,
 	type IconProps,
 } from '@/shared/ui/icons'
 import styles from './layout.module.scss'
@@ -53,10 +55,22 @@ const NAV_ITEMS: {
 		Icon: PaymentIcon,
 	},
 	{
+		href: '/manager/extra-lessons',
+		label: 'Доп. занятия',
+		match: path => path.startsWith('/manager/extra-lessons'),
+		Icon: LessonIcon,
+	},
+	{
 		href: '/manager/calendar',
 		label: 'Календарь',
 		match: path => path.startsWith('/manager/calendar'),
 		Icon: CalendarIcon,
+	},
+	{
+		href: '/manager/settings',
+		label: 'Настройки',
+		match: path => path.startsWith('/manager/settings'),
+		Icon: SettingsIcon,
 	},
 ]
 

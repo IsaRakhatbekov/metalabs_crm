@@ -2,7 +2,7 @@
 
 import type { PaymentFull } from './types'
 
-export type PaymentAmountSource = 'temp' | 'group' | 'individual'
+export type PaymentAmountSource = 'schedule' | 'temp' | 'group' | 'individual'
 
 export type ResolvedPaymentAmount = {
 	amount: number
@@ -52,19 +52,29 @@ export function isTempDiscountActive(
 
 /**
  * Плановая сумма на месяц asOfMonth (YYYY-MM) или дату asOfDate (YYYY-MM-DD).
- * 1) временная скидка, если месяц ≤ tempUntilMonth
- * 2) иначе цена группы, если followsGroupPrice и groupPrice задан
- * 3) иначе amount (постоянная индивидуальная / кэш плана группы)
+ * 1) строка индивидуального графика на этот месяц, если есть
+ * 2) иначе временная скидка, если месяц ≤ tempUntilMonth
+ * 3) иначе цена группы, если followsGroupPrice и groupPrice задан
+ * 4) иначе amount (постоянная индивидуальная / кэш плана группы)
  */
 export function resolveEffectivePaymentAmount(
 	payment: Pick<
 		PaymentFull,
-		'amount' | 'followsGroupPrice' | 'tempAmount' | 'tempUntilMonth'
+		'amount' | 'followsGroupPrice' | 'tempAmount' | 'tempUntilMonth' | 'schedule'
 	>,
 	groupPrice: number | null | undefined,
 	asOf: string,
 ): ResolvedPaymentAmount {
 	const asOfMonth = asOf.length === 7 ? asOf : monthKeyFromDate(asOf)
+
+	const scheduleItem = payment.schedule?.find(item => item.month === asOfMonth)
+	if (scheduleItem) {
+		return {
+			amount: scheduleItem.amount,
+			source: 'schedule',
+			tempUntilMonth: null,
+		}
+	}
 
 	if (isTempDiscountActive(payment, asOfMonth)) {
 		return {

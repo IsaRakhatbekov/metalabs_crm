@@ -52,6 +52,18 @@
 	color: var(--color-danger);
 }
 
+.rateHint {
+	grid-column: 1 / -1;
+	margin: -6px 0 0;
+	font-size: 13px;
+	color: var(--color-text-secondary);
+}
+
+.rateHintValue {
+	font-weight: 600;
+	color: var(--color-text-primary);
+}
+
 .actions {
 	display: flex;
 	justify-content: flex-end;

@@ -1,0 +1,28 @@
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.label {
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	/** Ширина по содержимому — иначе в узком тулбаре текст даты обрезается. */
+	> div {
+		flex: 0 0 auto;
+		width: auto;
+	}
+}
+
+.dash {
+	color: var(--color-text-muted);
+	font-weight: 600;
+}

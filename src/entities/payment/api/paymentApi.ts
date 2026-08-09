@@ -242,6 +242,7 @@ export async function createPayment(
 		status: resolveStatus(input.nextPlannedDate, 'due'),
 		history: [],
 		activeDeferral: null,
+		schedule: null,
 	}
 
 	paymentsMock.push(payment)

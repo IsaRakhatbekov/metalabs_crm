@@ -7,6 +7,7 @@ import {
 	type EmployeeAccessLevel,
 	type EmployeeFilterSection,
 	type EmployeeRole,
+	type SalaryType,
 } from '@/entities/employee'
 import {
 	createEmployeeSection,
@@ -40,7 +41,9 @@ export async function updateEmployeeAction(input: {
 	newPositionName?: string
 	login: string
 	password: string
+	salaryType: SalaryType
 	salary: string
+	workNormDays: string
 	filterSection: EmployeeFilterSection
 	newSectionName?: string
 	/** Только для менеджера — по умолчанию 'full' */
@@ -60,16 +63,23 @@ export async function updateEmployeeAction(input: {
 	const phone = input.phone.trim()
 	const login = input.login.trim().toLowerCase()
 	const password = input.password
+	const salaryType = input.salaryType
 	const salaryDigits = input.salary.trim().replace(/\D/g, '')
-	const salary = Number(salaryDigits)
+	const salary = salaryDigits ? Number(salaryDigits) : null
+	const workNormDaysDigits = input.workNormDays.trim().replace(/\D/g, '')
+	const workNormDays = workNormDaysDigits ? Number(workNormDaysDigits) : null
 	let filterSection = input.filterSection
 
-	if (!fullName || !phone || !salaryDigits) {
+	if (!fullName || !phone) {
 		return { ok: false, error: 'Заполните все поля' }
 	}
 
-	if (!Number.isFinite(salary) || salary <= 0) {
+	if (salaryType !== 'piece' && (!salary || salary <= 0)) {
 		return { ok: false, error: 'Укажите оклад' }
+	}
+
+	if (salaryType === 'workday' && (!workNormDays || workNormDays <= 0)) {
+		return { ok: false, error: 'Укажите норму рабочих дней в месяц' }
 	}
 
 	try {
@@ -132,7 +142,9 @@ export async function updateEmployeeAction(input: {
 			phone,
 			role,
 			positionId,
-			salary,
+			salaryType,
+			salary: salaryType === 'piece' ? null : salary,
+			workNormDays: salaryType === 'workday' ? workNormDays : null,
 			filterSection,
 			login: nextLogin,
 			accessLevel:

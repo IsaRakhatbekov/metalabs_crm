@@ -13,7 +13,6 @@ import {
 	calcGroupEndDate,
 	collectBlockedLessonStarts,
 	collectGroupCreateBlockers,
-	createGroup,
 	formatLessonTimeRange,
 	formatScheduleConflictDays,
 	formatScheduleConflictTitle,
@@ -21,7 +20,9 @@ import {
 	type GroupFull,
 	type GroupMember,
 	GroupCard,
+	sortGroupsArchivedLast,
 } from '@/entities/group'
+import { createGroupAction } from './createGroupAction'
 import { calcPlannedLessonsCount } from '@/entities/lesson'
 import type { EnrollmentFormat } from '@/entities/student'
 import { Button } from '@/shared/ui/Button'
@@ -102,6 +103,7 @@ export function GroupsPageClient({
 	classrooms,
 }: GroupsPageClientProps) {
 	const [groups, setGroups] = useState(initialGroups)
+	const displayGroups = useMemo(() => sortGroupsArchivedLast(groups), [groups])
 	const [isCreating, setIsCreating] = useState(false)
 	const [isSubmitting, setIsSubmitting] = useState(false)
 	const [formError, setFormError] = useState('')
@@ -314,7 +316,7 @@ export function GroupsPageClient({
 				return
 			}
 
-			const group = await createGroup({
+			const group = await createGroupAction({
 				name: name.trim(),
 				dates: {
 					start: startDate,
@@ -700,7 +702,7 @@ export function GroupsPageClient({
 					</div>
 
 					<div className={styles.list}>
-						{groups.map(group => (
+						{displayGroups.map(group => (
 							<Link
 								key={group.id}
 								href={`/manager/groups/${group.id}`}

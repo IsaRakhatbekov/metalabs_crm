@@ -54,9 +54,11 @@ export function Modal({
 				aria-modal='true'
 				aria-labelledby='modal-title'
 			>
-				<h2 id='modal-title' className={styles.title}>
-					{title}
-				</h2>
+				{title ? (
+					<h2 id='modal-title' className={styles.title}>
+						{title}
+					</h2>
+				) : null}
 				<div className={styles.body}>{children}</div>
 			</div>
 		</div>

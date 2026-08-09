@@ -12,6 +12,8 @@ export type StudentsDebtorRow = {
 	studentId: string
 	fullName: string
 	phone: string
+	groupId: string
+	groupName: string
 	date: string
 	dateLabel: string
 	/** Остаток долга (вся сумма, если оплаты не было; разница, если частично оплатил). */
@@ -54,10 +56,12 @@ export function buildStudentsDashboard(input: {
 	students: StudentFull[]
 	payments: PaymentFull[]
 	today: string
+	groups: { id: string; name: string }[]
 }): StudentsDashboard {
-	const { students, payments, today } = input
+	const { students, payments, today, groups } = input
 
 	const studentsById = new Map(students.map(student => [student.id, student]))
+	const groupNameById = new Map(groups.map(group => [group.id, group.name]))
 
 	const paymentBuckets = calcMonthPaymentBuckets(payments, today)
 	const debtorRows = paymentBuckets.rows
@@ -69,6 +73,10 @@ export function buildStudentsDashboard(input: {
 				studentId: row.studentId,
 				fullName: student?.fullName ?? row.studentId,
 				phone: student?.phone ?? '—',
+				groupId: student?.groupId ?? '',
+				groupName: student
+					? (groupNameById.get(student.groupId) ?? student.groupId)
+					: '—',
 				date: row.date,
 				dateLabel: formatRuDate(row.date),
 				amount: row.amount,

@@ -3,6 +3,7 @@
 export type {
 	CreateLeaveReasonInput,
 	LeaveReasonFull,
+	LeaveReasonTargetType,
 	UpdateLeaveReasonInput,
 } from './model/types'
 
@@ -13,6 +14,7 @@ export {
 	getLeaveReasons,
 	updateLeaveReason,
 } from './api/leaveReasonApi'
+export type { GetLeaveReasonsParams } from './api/leaveReasonApi'
 
 export {
 	createLeaveReasonAction,
@@ -20,4 +22,5 @@ export {
 	updateLeaveReasonAction,
 } from './api/leaveReasonActions'
 
-export { leaveReasonsMock } from './api/mocks'
+export { LeaveReasonsSettings } from './ui/LeaveReasonsSettings'
+

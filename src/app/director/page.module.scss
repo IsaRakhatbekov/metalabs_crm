@@ -203,6 +203,13 @@
 	flex-wrap: wrap;
 }
 
+.sectionHeadTitle {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
 .sectionTitle {
 	margin: 0;
 	font-size: 22px;
@@ -232,36 +239,94 @@
 /* —— payment students table —— */
 
 .payToolbar {
-	display: block;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	scroll-margin-top: 350px;
 }
 
 .payFilter {
 	display: flex;
+	flex: 1;
 	flex-wrap: nowrap;
 	align-items: center;
 	gap: 8px;
+	min-width: 0;
 	overflow-x: auto;
-
-	.paySearch {
-		flex: 0 0 350px;
-		width: 350px;
-		max-width: 350px;
-		min-width: 350px;
-
-		input:focus {
-			border-color: var(--color-primary);
-		}
-	}
 }
 
 .paySearch {
-	flex: 0 0 350px;
-	width: 350px;
+	width: 100%;
+}
+
+.paySearchWrap {
+	position: relative;
+	flex: 0 0 auto;
+}
+
+.paySearchToggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	color: var(--color-text-secondary);
+	cursor: pointer;
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+
+.paySearchToggle:hover {
+	border-color: var(--color-border-strong);
+	color: var(--color-text);
+}
+
+.paySearchPopover {
+	position: absolute;
+	top: 0;
+	right: calc(100% + 8px);
+	width: 280px;
+	z-index: 5;
+}
+
+.payPeriodRange {
+	flex: 0 0 auto;
+}
+
+.payPeriodReset {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+	min-height: 44px;
+	margin: 0;
+	padding: 0 4px;
+	border: none;
+	background: none;
+	color: var(--color-text-secondary);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: underline;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.payPeriodReset:hover {
+	color: var(--color-text);
 }
 
 .payFilterTab {
 	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
 	margin: 0;
 	padding: 8px 12px;
 	border-radius: 10px;
@@ -271,10 +336,16 @@
 	font-size: 13px;
 	font-weight: 600;
 	cursor: pointer;
+	box-sizing: border-box;
 }
 
 .payFilterTab:hover {
 	border-color: var(--color-border-strong);
+}
+
+.payPeriodToggle {
+	/** Поиск переехал в заголовок секции — период занимает освободившееся место у правого края. */
+	margin-left: auto;
 }
 
 .payFilterTabActive {
@@ -508,6 +579,29 @@
 	color: var(--color-text);
 }
 
+.netChartControls {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+/*
+ * DateRangeField по умолчанию рассчитан на форму (min-height 44px) — рядом с
+ * компактными кнопками фильтра (.payFilterTab, ~36px) это выглядело крупнее и
+ * выше остальных, весь ряд «прыгал». Тут просто уравниваем размер под кнопки.
+ */
+.netChartCustomRange {
+	display: flex;
+	align-items: center;
+
+	button {
+		min-height: 0;
+		padding: 8px 12px;
+		font-size: 13px;
+	}
+}
+
 /* —— finance metrics —— */
 
 .metricGrid {
@@ -577,12 +671,12 @@
 }
 
 .metricIcon_green {
-	color: #12b76a;
+	color: var(--status-success-text);
 	background: var(--status-success-bg);
 }
 
 .metricIcon_orange {
-	color: #f79009;
+	color: var(--status-warning-text);
 	background: var(--status-warning-bg);
 }
 
@@ -611,7 +705,7 @@
 }
 
 .metricValueGreen {
-	color: #12b76a;
+	color: var(--status-success-text);
 }
 
 .metricValuePurple {
@@ -619,7 +713,7 @@
 }
 
 .metricValueOrange {
-	color: #f79009;
+	color: var(--status-warning-text);
 }
 
 .metricPct {
@@ -636,7 +730,7 @@
 }
 
 .metricAlert {
-	color: #f04438;
+	color: var(--status-danger-text);
 	font-weight: 600;
 }
 
@@ -681,12 +775,12 @@
 }
 
 .deltaUp {
-	color: #12b76a;
+	color: var(--status-success-text);
 	font-weight: 700;
 }
 
 .deltaDown {
-	color: #f04438;
+	color: var(--status-danger-text);
 	font-weight: 700;
 }
 
@@ -862,11 +956,11 @@
 }
 
 .rankBadgeDanger {
-	color: #f04438;
+	color: var(--status-danger-text);
 }
 
 .rankBadgeWarn {
-	color: #f79009;
+	color: var(--status-warning-text);
 }
 
 /* —— horizontal bars —— */
@@ -1117,15 +1211,15 @@
 }
 
 .dotDue {
-	background: #f79009;
+	background: var(--status-warning-text);
 }
 
 .dotOverdue {
-	background: #f04438;
+	background: var(--status-danger-text);
 }
 
 .dotPaid {
-	background: #12b76a;
+	background: var(--status-success-text);
 }
 
 .dotToday {

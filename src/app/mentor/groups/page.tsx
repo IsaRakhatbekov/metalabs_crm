@@ -1,14 +1,16 @@
 /** Список своих групп для кабинета ментора. */
 
 import Link from 'next/link'
-import { getGroups, GroupCard } from '@/entities/group'
+import { getGroups, GroupCard, sortGroupsArchivedLast } from '@/entities/group'
 import { getCurrentUser } from '@/features/auth'
 import styles from './page.module.scss'
 
 export default async function MentorGroupsPage() {
 	const user = await getCurrentUser()
 	const groups = await getGroups()
-	const myGroups = groups.filter(group => group.mentor.id === user?.profileId)
+	const myGroups = sortGroupsArchivedLast(
+		groups.filter(group => group.mentor.id === user?.profileId),
+	)
 
 	return (
 		<div>

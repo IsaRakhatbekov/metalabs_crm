@@ -61,7 +61,7 @@ export default async function ManagerGroupDetailsPage({
 			getCurrentUser(),
 		])
 
-	const canDelete =
+	const canArchive =
 		reviewer?.role === 'director' ||
 		(reviewer?.role === 'manager' && !(await isRestrictedManagerAccess(reviewer)))
 
@@ -99,7 +99,7 @@ export default async function ManagerGroupDetailsPage({
 			mentorOptions={mentorOptions}
 			supportOptions={supportOptions}
 			classrooms={classrooms}
-			canDelete={canDelete}
+			canArchive={canArchive}
 		/>
 	)
 }

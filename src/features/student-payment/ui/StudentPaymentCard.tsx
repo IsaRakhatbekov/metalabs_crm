@@ -3,7 +3,7 @@
 /** Блок оплаты студента: план (постоянный / временный), история, опционально фиксация. */
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import {
 	addPaymentRecordAction,
 	resolveEffectivePaymentAmount,
@@ -11,8 +11,10 @@ import {
 	type PaymentFull,
 	type PaymentMethod,
 	type PaymentRecord,
+	type PaymentScheduleItem,
 	type PaymentStatus,
 } from '@/entities/payment'
+import { parseAmount } from '@/shared/lib/parseAmount'
 import { Button } from '@/shared/ui/Button'
 import { DateField } from '@/shared/ui/DateField'
 import { Input } from '@/shared/ui/Input'
@@ -106,6 +108,11 @@ function lastDayOfMonthKey(monthKey: string): string {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+/** YYYY-MM → первое число этого месяца (для DateField, день не важен) */
+function monthKeyToDate(monthKey: string): string {
+	return `${monthKey}-01`
+}
+
 function PaymentRow({
 	dateLabel,
 	amount,
@@ -184,9 +191,10 @@ function statusTone(status: PaymentStatus): 'ok' | 'warn' | 'danger' {
 }
 
 function planBadgeLabel(
-	source: 'temp' | 'group' | 'individual',
+	source: 'schedule' | 'temp' | 'group' | 'individual',
 	tempUntilMonth: string | null,
 ): string {
+	if (source === 'schedule') return 'Индивидуальный график'
 	if (source === 'temp' && tempUntilMonth) {
 		return `Скидка до ${formatMonthKey(tempUntilMonth)}`
 	}
@@ -217,10 +225,23 @@ export function StudentPaymentCard({
 	const [paidAt, setPaidAt] = useState(today)
 	const [method, setMethod] = useState<PaymentMethod>('cash')
 	const [recordNote, setRecordNote] = useState('')
+	const [recordReceipt, setRecordReceipt] = useState<{
+		name: string
+		url: string
+	} | null>(null)
+	const receiptInputRef = useRef<HTMLInputElement>(null)
 	const [tempUntilDate, setTempUntilDate] = useState('')
 	const [paymentDay, setPaymentDay] = useState(payment.paymentDay)
 	const [error, setError] = useState<string | null>(null)
 	const [successKind, setSuccessKind] = useState<SuccessKind>(null)
+	const [isSchedule, setIsSchedule] = useState(false)
+	const [scheduleRows, setScheduleRows] = useState<
+		{ key: string; date: string; amount: string }[]
+	>([])
+	const [scheduleError, setScheduleError] = useState<string | null>(null)
+	const [alreadyPaidInput, setAlreadyPaidInput] = useState('')
+	const [remainderInput, setRemainderInput] = useState('')
+	const [monthsCountInput, setMonthsCountInput] = useState('')
 
 	const resolved = resolveEffectivePaymentAmount(
 		payment,
@@ -242,6 +263,22 @@ export function StudentPaymentCard({
 		.reduce((sum, record) => sum + record.amount, 0)
 	const balanceDue = Math.max(0, resolved.amount - paidThisMonth)
 	const isPartialThisMonth = paidThisMonth > 0 && balanceDue > 0
+
+	const scheduleStatusRows = (payment.schedule ?? [])
+		.slice()
+		.sort((a, b) => a.month.localeCompare(b.month))
+		.map(item => {
+			const paidForMonth = payment.history
+				.filter(record => monthPrefix(record.paidAt) === item.month)
+				.reduce((sum, record) => sum + record.amount, 0)
+			const kind: 'paid' | 'awaiting' | 'overdue' =
+				paidForMonth >= item.amount
+					? 'paid'
+					: item.month < monthPrefix(today)
+						? 'overdue'
+						: 'awaiting'
+			return { ...item, kind }
+		})
 
 	useEffect(() => {
 		setAmount(
@@ -295,12 +332,6 @@ export function StudentPaymentCard({
 				: 'permanent',
 		)
 		setError(null)
-	}
-
-	const parseAmount = (raw: string): number | null => {
-		const nextAmount = Number(raw.replace(/\s/g, '').replace(',', '.'))
-		if (!Number.isFinite(nextAmount) || nextAmount <= 0) return null
-		return nextAmount
 	}
 
 	const handleSave = () => {
@@ -410,13 +441,31 @@ export function StudentPaymentCard({
 		setPaidAt(todayValue())
 		setMethod('cash')
 		setRecordNote('')
+		clearRecordReceipt()
 		setError(null)
 		setIsRecording(true)
 	}
 
 	const closeRecord = () => {
 		setIsRecording(false)
+		clearRecordReceipt()
 		setError(null)
+	}
+
+	const clearRecordReceipt = () => {
+		setRecordReceipt(previous => {
+			if (previous?.url.startsWith('blob:')) {
+				URL.revokeObjectURL(previous.url)
+			}
+			return null
+		})
+	}
+
+	const handleReceiptSelected = (files: FileList | null) => {
+		const file = files?.[0]
+		if (!file) return
+		clearRecordReceipt()
+		setRecordReceipt({ name: file.name, url: URL.createObjectURL(file) })
 	}
 
 	const handleRecord = () => {
@@ -448,6 +497,7 @@ export function StudentPaymentCard({
 					recordedBy,
 					note: recordNote.trim() ? recordNote.trim() : null,
 					dueAmountHint: resolved.amount,
+					receiptUrl: recordReceipt?.url ?? null,
 				})
 
 				if (!updated) {
@@ -512,6 +562,186 @@ export function StudentPaymentCard({
 				router.refresh()
 			} catch {
 				setDeferError('Не удалось сохранить отсрочку')
+			}
+		})
+	}
+
+	const openSchedule = () => {
+		const rows =
+			payment.schedule && payment.schedule.length > 0
+				? payment.schedule
+						.slice()
+						.sort((a, b) => a.month.localeCompare(b.month))
+						.map(item => ({
+							key: item.id,
+							date: monthKeyToDate(item.month),
+							amount: String(item.amount),
+						}))
+				: [{ key: `row-${Date.now()}`, date: '', amount: '' }]
+
+		setScheduleRows(rows)
+		setScheduleError(null)
+		setAlreadyPaidInput('')
+		setRemainderInput('')
+		setMonthsCountInput('')
+		setIsSchedule(true)
+	}
+
+	const closeSchedule = () => {
+		setIsSchedule(false)
+		setScheduleError(null)
+	}
+
+	const addScheduleRow = () => {
+		setScheduleRows(rows => [
+			...rows,
+			{ key: `row-${Date.now()}-${rows.length}`, date: '', amount: '' },
+		])
+	}
+
+	const removeScheduleRow = (key: string) => {
+		setScheduleRows(rows => rows.filter(row => row.key !== key))
+	}
+
+	const updateScheduleRow = (
+		key: string,
+		patch: Partial<{ date: string; amount: string }>,
+	) => {
+		setScheduleRows(rows =>
+			rows.map(row => (row.key === key ? { ...row, ...patch } : row)),
+		)
+	}
+
+	const scheduleTotal = scheduleRows.reduce((sum, row) => {
+		const value = parseAmount(row.amount)
+		return sum + (value ?? 0)
+	}, 0)
+
+	const alreadyPaidAmount = parseAmount(alreadyPaidInput)
+	const remainderAmount = parseAmount(remainderInput)
+	const monthsCount = Number(monthsCountInput)
+	const isMonthsCountValid =
+		Number.isInteger(monthsCount) && monthsCount >= 1 && monthsCount <= 36
+	const perMonthPreview =
+		remainderAmount != null && isMonthsCountValid
+			? Math.round(remainderAmount / monthsCount)
+			: null
+	const agreedTotal =
+		alreadyPaidAmount != null && remainderAmount != null
+			? alreadyPaidAmount + remainderAmount
+			: null
+
+	/** Делит остаток на N месяцев поровну (остаток от деления уходит в последние месяцы). */
+	const handleDistribute = () => {
+		if (remainderAmount == null) {
+			setScheduleError('Укажите остаток больше 0')
+			return
+		}
+		if (!isMonthsCountValid) {
+			setScheduleError('Укажите количество месяцев (от 1 до 36)')
+			return
+		}
+
+		setScheduleError(null)
+
+		const base = Math.floor(remainderAmount / monthsCount)
+		const extra = remainderAmount - base * monthsCount
+
+		const rows = Array.from({ length: monthsCount }, (_, index) => ({
+			key: `row-${Date.now()}-${index}`,
+			date: addMonthsToDate(todayValue(), index),
+			amount: String(base + (index >= monthsCount - extra ? 1 : 0)),
+		}))
+
+		setScheduleRows(rows)
+	}
+
+	const handleSaveSchedule = () => {
+		if (!recordedBy) {
+			setScheduleError('Нет доступа')
+			return
+		}
+
+		if (scheduleRows.length === 0) {
+			setScheduleError('Добавьте хотя бы один месяц')
+			return
+		}
+
+		const items: PaymentScheduleItem[] = []
+		const seenMonths = new Set<string>()
+
+		for (const row of scheduleRows) {
+			if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date)) {
+				setScheduleError('Укажите месяц для каждой строки')
+				return
+			}
+
+			const rowAmount = parseAmount(row.amount)
+			if (rowAmount == null) {
+				setScheduleError('Сумма должна быть больше 0 в каждой строке')
+				return
+			}
+
+			const month = monthPrefix(row.date)
+			if (seenMonths.has(month)) {
+				setScheduleError(`Месяц ${formatMonthKey(month)} указан дважды`)
+				return
+			}
+			seenMonths.add(month)
+			items.push({ id: row.key, month, amount: rowAmount })
+		}
+
+		setScheduleError(null)
+
+		const earliestMonth = items
+			.map(item => item.month)
+			.sort((a, b) => a.localeCompare(b))[0]
+		const dayValue = String(payment.paymentDay).padStart(2, '0')
+
+		startTransition(async () => {
+			try {
+				const updated = await updatePaymentAction(payment.id, {
+					schedule: items,
+					// Ближайший платёж (сводка вверху) должен указывать на первый
+					// месяц нового графика, а не оставаться на старой дате —
+					// иначе график сохранён, а "Ближайший платёж" показывает
+					// прошлый долг/скидку, которых уже нет в этом плане.
+					nextPlannedDate: `${earliestMonth}-${dayValue}`,
+				})
+
+				if (!updated) {
+					setScheduleError('Не удалось сохранить график')
+					return
+				}
+
+				closeSchedule()
+				setSuccessKind('plan')
+				router.refresh()
+			} catch {
+				setScheduleError('Не удалось сохранить график')
+			}
+		})
+	}
+
+	const handleClearSchedule = () => {
+		setScheduleError(null)
+
+		startTransition(async () => {
+			try {
+				const updated = await updatePaymentAction(payment.id, {
+					schedule: null,
+				})
+
+				if (!updated) {
+					setScheduleError('Не удалось убрать график')
+					return
+				}
+
+				closeSchedule()
+				setSuccessKind('plan')
+				router.refresh()
+			} catch {
+				setScheduleError('Не удалось убрать график')
 			}
 		})
 	}
@@ -595,6 +825,41 @@ export function StudentPaymentCard({
 					placeholder='Например: оплатил частично, остаток позже'
 				/>
 
+				<div className={styles.receiptField}>
+					<span className={styles.receiptLabel}>Чек (необязательно)</span>
+					<input
+						ref={receiptInputRef}
+						type='file'
+						accept='image/*'
+						className={styles.srOnly}
+						onChange={event => {
+							handleReceiptSelected(event.target.files)
+							event.target.value = ''
+						}}
+					/>
+					{recordReceipt ? (
+						<div className={styles.receiptPreview}>
+							<img src={recordReceipt.url} alt='' />
+							<span className={styles.receiptName}>{recordReceipt.name}</span>
+							<Button
+								variant='secondary'
+								onClick={clearRecordReceipt}
+								disabled={isPending}
+							>
+								Убрать
+							</Button>
+						</div>
+					) : (
+						<Button
+							variant='secondary'
+							onClick={() => receiptInputRef.current?.click()}
+							disabled={isPending}
+						>
+							Прикрепить чек
+						</Button>
+					)}
+				</div>
+
 				{error ? <p className={styles.error}>{error}</p> : null}
 
 				<div className={styles.modalActions}>
@@ -657,6 +922,143 @@ export function StudentPaymentCard({
 					</Button>
 				</div>
 			</form>
+		</Modal>
+	)
+
+	const scheduleModal = (
+		<Modal
+			open={isSchedule}
+			onClose={closeSchedule}
+			title='Индивидуальный график оплаты'
+		>
+			{studentName ? (
+				<p className={styles.scheduleStudentName}>{studentName}</p>
+			) : null}
+
+			<div className={styles.scheduleForm}>
+				<div className={styles.scheduleCalc}>
+					<p className={styles.scheduleSectionTitle}>Уже оплатил часть?</p>
+					<Input
+						label='Уже внесено'
+						type='text'
+						inputMode='numeric'
+						value={alreadyPaidInput}
+						onChange={event => setAlreadyPaidInput(event.target.value)}
+						disabled={isPending}
+					/>
+
+					<p className={styles.scheduleSectionTitle}>Распределить остаток</p>
+					<Input
+						label='Остаток к оплате'
+						type='text'
+						inputMode='numeric'
+						value={remainderInput}
+						onChange={event => setRemainderInput(event.target.value)}
+						disabled={isPending}
+					/>
+					<Input
+						label='На сколько месяцев разбить'
+						type='text'
+						inputMode='numeric'
+						value={monthsCountInput}
+						onChange={event => setMonthsCountInput(event.target.value)}
+						disabled={isPending}
+					/>
+
+					{perMonthPreview != null ? (
+						<p className={styles.scheduleCalcHint}>
+							Поровну: {formatMoney(perMonthPreview)} в месяц
+						</p>
+					) : null}
+
+					<Button
+						type='button'
+						variant='secondary'
+						onClick={handleDistribute}
+						disabled={isPending}
+					>
+						Разбить по месяцам
+					</Button>
+
+					{agreedTotal != null ? (
+						<p className={styles.scheduleCalcTotal}>
+							Итого по договорённости: {formatMoney(agreedTotal)}
+						</p>
+					) : null}
+				</div>
+
+				<p className={styles.scheduleSectionTitle}>По месяцам</p>
+
+				<ul className={styles.scheduleRows}>
+					{scheduleRows.map((row, index) => (
+						<li key={row.key} className={styles.scheduleRow}>
+							<p className={styles.scheduleRowNumber}>Месяц {index + 1}</p>
+							<DateField
+								label='Месяц'
+								value={row.date}
+								onChange={value => updateScheduleRow(row.key, { date: value })}
+							/>
+							<Input
+								label='Сумма'
+								type='text'
+								inputMode='numeric'
+								value={row.amount}
+								onChange={event =>
+									updateScheduleRow(row.key, { amount: event.target.value })
+								}
+								disabled={isPending}
+							/>
+							<Button
+								type='button'
+								variant='secondary'
+								onClick={() => removeScheduleRow(row.key)}
+								disabled={isPending || scheduleRows.length === 1}
+							>
+								Убрать этот месяц
+							</Button>
+						</li>
+					))}
+				</ul>
+
+				<Button
+					type='button'
+					variant='secondary'
+					onClick={addScheduleRow}
+					disabled={isPending}
+				>
+					+ Добавить месяц
+				</Button>
+
+				<p className={styles.scheduleTotal}>
+					Итого по графику: {formatMoney(scheduleTotal)}
+				</p>
+
+				{scheduleError ? <p className={styles.error}>{scheduleError}</p> : null}
+
+				<div className={styles.modalActions}>
+					{payment.schedule && payment.schedule.length > 0 ? (
+						<Button
+							type='button'
+							variant='secondary'
+							onClick={handleClearSchedule}
+							disabled={isPending}
+						>
+							Убрать график
+						</Button>
+					) : null}
+					<Button
+						type='button'
+						variant='secondary'
+						onClick={closeSchedule}
+						disabled={isPending}
+					>
+						Отмена
+					</Button>
+					<Button type='button' onClick={handleSaveSchedule} disabled={isPending}>
+						{isPending ? 'Сохранение…' : 'Сохранить график'}
+					</Button>
+				</div>
+			</div>
 		</Modal>
 	)
 
@@ -872,6 +1274,13 @@ export function StudentPaymentCard({
 					>
 						Изменить оплату
 					</Button>
+					{canRecord ? (
+						<Button variant='secondary' onClick={openSchedule}>
+							{payment.schedule && payment.schedule.length > 0
+								? 'Изменить график'
+								: 'Индивидуальный график'}
+						</Button>
+					) : null}
 					{canDeferNow ? (
 						<Button variant='secondary' onClick={openDefer}>
 							Отсрочить
@@ -925,10 +1334,10 @@ export function StudentPaymentCard({
 						<span
 							className={[
 								styles.planBadge,
-								resolved.source === 'temp'
-									? styles.planBadgeTemp
-									: resolved.source === 'individual'
-										? styles.planBadgeIndividual
+								resolved.source === 'schedule' || resolved.source === 'individual'
+									? styles.planBadgeIndividual
+									: resolved.source === 'temp'
+										? styles.planBadgeTemp
 										: styles.planBadgeGroup,
 							].join(' ')}
 						>
@@ -967,6 +1376,33 @@ export function StudentPaymentCard({
 							{payment.followsGroupPrice ? ' (план группы)' : ' (индивидуально)'}
 						</p>
 					) : null}
+
+					{scheduleStatusRows.length > 0 ? (
+						<div className={styles.scheduleView}>
+							<p className={styles.scheduleViewTitle}>Индивидуальный график</p>
+							<ul className={styles.scheduleViewList}>
+								{scheduleStatusRows.map(row => (
+									<li
+										key={row.id}
+										className={[
+											styles.scheduleViewRow,
+											styles[`scheduleViewRow_${row.kind}`],
+										].join(' ')}
+									>
+										<span>{formatMonthKey(row.month)}</span>
+										<span>{formatMoney(row.amount)}</span>
+										<span className={styles.scheduleViewStatus}>
+											{row.kind === 'paid'
+												? 'Оплачено'
+												: row.kind === 'overdue'
+													? 'Просрочено'
+													: 'Ожидается'}
+										</span>
+									</li>
+								))}
+							</ul>
+						</div>
+					) : null}
 				</div>
 			) : (
 				<div className={styles.panel}>
@@ -994,6 +1430,7 @@ export function StudentPaymentCard({
 			{error && !isRecording ? <p className={styles.error}>{error}</p> : null}
 			{canRecord ? recordModal : null}
 			{canRecord ? deferModal : null}
+			{canRecord ? scheduleModal : null}
 		</section>
 	)
 }

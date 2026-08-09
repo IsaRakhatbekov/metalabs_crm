@@ -1,6 +1,12 @@
 'use client'
 
-/** Справочник причин ухода директора: список, добавить/переименовать/удалить (Шаг 5 плана правок). */
+/**
+ * Справочник причин ухода: список, добавить/переименовать/удалить.
+ * Один компонент на оба раздела (студенты/сотрудники) — targetType задаёт,
+ * какой список показывать и с каким типом создавать новые причины.
+ * canManage=false (менеджер) прячет переименование/удаление — их разрешает
+ * только директор на уровне action (см. leaveReasonActions.ts).
+ */
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
@@ -8,19 +14,24 @@ import {
 	createLeaveReasonAction,
 	deleteLeaveReasonAction,
 	updateLeaveReasonAction,
-	type LeaveReasonFull,
-} from '@/entities/leave-reason'
+} from '../api/leaveReasonActions'
+import type { LeaveReasonFull, LeaveReasonTargetType } from '../model/types'
 import { Button } from '@/shared/ui/Button'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
 import { Input } from '@/shared/ui/Input'
-import styles from './page.module.scss'
+import styles from './LeaveReasonsSettings.module.scss'
 
 type LeaveReasonsSettingsProps = {
+	targetType: LeaveReasonTargetType
 	initialItems: LeaveReasonFull[]
+	/** false — только просмотр и добавление, без переименования/удаления (менеджер) */
+	canManage?: boolean
 }
 
 export function LeaveReasonsSettings({
+	targetType,
 	initialItems,
+	canManage = true,
 }: LeaveReasonsSettingsProps) {
 	const router = useRouter()
 	const [items, setItems] = useState(initialItems)
@@ -37,7 +48,7 @@ export function LeaveReasonsSettings({
 	const handleCreate = () => {
 		setError('')
 		startTransition(async () => {
-			const result = await createLeaveReasonAction({ label })
+			const result = await createLeaveReasonAction({ label, targetType })
 			if (!result.ok) {
 				setError(result.error)
 				return
@@ -83,10 +94,14 @@ export function LeaveReasonsSettings({
 			<div className={styles.createRow}>
 				<Input
 					label='Причина'
-					name='leaveReasonLabel'
+					name={`leaveReasonLabel-${targetType}`}
 					value={label}
 					onChange={event => setLabel(event.target.value)}
-					placeholder='По финансовым причинам'
+					placeholder={
+						targetType === 'student'
+							? 'По финансовым причинам'
+							: 'По собственному желанию'
+					}
 				/>
 				<div className={styles.createAction}>
 					<Button onClick={handleCreate} disabled={isPending}>
@@ -129,18 +144,20 @@ export function LeaveReasonsSettings({
 							) : (
 								<>
 									<p className={styles.itemName}>{item.label}</p>
-									<div className={styles.rowActions}>
-										<Button
-											variant='secondary'
-											onClick={() => startEdit(item)}
-										>
-											Изменить
-										</Button>
-										<DeleteButton
-											onClick={() => handleDelete(item.id)}
-											disabled={isPending}
-										/>
-									</div>
+									{canManage ? (
+										<div className={styles.rowActions}>
+											<Button
+												variant='secondary'
+												onClick={() => startEdit(item)}
+											>
+												Изменить
+											</Button>
+											<DeleteButton
+												onClick={() => handleDelete(item.id)}
+												disabled={isPending}
+											/>
+										</div>
+									) : null}
 								</>
 							)}
 						</li>

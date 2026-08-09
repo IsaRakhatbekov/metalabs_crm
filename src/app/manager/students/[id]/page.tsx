@@ -1,6 +1,7 @@
 /** Страница профиля студента: данные + прогресс курса и посещаемость. */
 
 import { notFound } from 'next/navigation'
+import { getLatestAttentionResolution } from '@/entities/attention-resolution'
 import { isRestrictedManagerAccess } from '@/entities/employee'
 import { getGroups } from '@/entities/group'
 import {
@@ -11,6 +12,7 @@ import {
 } from '@/entities/homework'
 import {
 	calcConductedLessonsCount,
+	calcConsecutiveMissedLessons,
 	calcGroupCourseProgress,
 	calcStudentAttendanceCounts,
 	calcStudentAttendancePercent,
@@ -47,14 +49,15 @@ export default async function ManagerStudentDetailsPage({
 		notFound()
 	}
 
-	const [groups, groupLessons, homeworks, payment, leaveReasons, reviewer] =
+	const [groups, groupLessons, homeworks, payment, leaveReasons, reviewer, attentionResolution] =
 		await Promise.all([
 			getGroups(),
 			getLessonsByGroupId(student.groupId),
 			getHomeworksByGroupId(student.groupId),
 			getPaymentByStudentId(student.id),
-			getLeaveReasons(),
+			getLeaveReasons({ targetType: 'student' }),
 			getCurrentUser(),
+			getLatestAttentionResolution(student.id),
 		])
 
 	const canDelete =
@@ -83,6 +86,10 @@ export default async function ManagerStudentDetailsPage({
 		submitted: calcSubmittedHomework(student.id, homeworks),
 		total: calcMissedHomework(student.id, homeworks).total,
 	}
+	const consecutiveMissedLessons = calcConsecutiveMissedLessons(
+		student.id,
+		groupLessons,
+	)
 
 	const groupOptions = groups.map(item => ({
 		id: item.id,
@@ -104,6 +111,8 @@ export default async function ManagerStudentDetailsPage({
 				homeworkSubmittedCounts={homeworkSubmittedCounts}
 				leaveReasons={leaveReasons}
 				canDelete={canDelete}
+				consecutiveMissedLessons={consecutiveMissedLessons}
+				attentionResolution={attentionResolution}
 			/>
 			{payment ? (
 				<ManagerStudentPayment

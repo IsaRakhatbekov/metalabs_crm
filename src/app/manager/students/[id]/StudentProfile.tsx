@@ -5,10 +5,12 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
+import type { AttentionResolutionFull } from '@/entities/attention-resolution'
 import type { ScoreCounts } from '@/entities/homework'
 import type { AttendanceCounts } from '@/entities/lesson'
 import type { LeaveReasonFull } from '@/entities/leave-reason'
 import {
+	AttentionStatusPanel,
 	expelStudentAction,
 	updateStudentAction,
 	type EnrollmentFormat,
@@ -80,6 +82,10 @@ type StudentProfileProps = {
 	leaveReasons?: LeaveReasonFull[]
 	/** false — кнопка отчисления скрыта (менеджер с ограниченным доступом); не путать с readOnly. */
 	canDelete?: boolean
+	/** Сколько уроков пропущено подряд сейчас — для баннера и кнопки «отметить решённым». */
+	consecutiveMissedLessons?: number
+	/** Последняя отметка о решении проблемы с пропусками подряд, если была. */
+	attentionResolution?: AttentionResolutionFull | null
 }
 
 function formatRatioHint(
@@ -160,6 +166,8 @@ export function StudentProfile({
 	afterHero,
 	leaveReasons = [],
 	canDelete = true,
+	consecutiveMissedLessons = 0,
+	attentionResolution = null,
 }: StudentProfileProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -452,6 +460,12 @@ export function StudentProfile({
 					</div>
 				)}
 			</header>
+
+			<AttentionStatusPanel
+				studentId={student.id}
+				consecutiveMissedLessons={consecutiveMissedLessons}
+				resolution={attentionResolution}
+			/>
 
 			{afterHero}
 

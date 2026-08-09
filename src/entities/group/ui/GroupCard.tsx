@@ -1,4 +1,5 @@
 import type { GroupFull } from '../model/types'
+import { GroupCodeChip } from './GroupCodeChip'
 import { GroupStatusBadge } from './GroupStatusBadge'
 import styles from './GroupCard.module.scss'
 
@@ -58,9 +59,7 @@ export function GroupCard({ group, classroomName }: GroupCardProps) {
 		<article className={[styles.card, styles[palette]].join(' ')}>
 			<div className={styles.top}>
 				<GroupStatusBadge status={group.status} />
-				<span className={styles.code} title='Код группы'>
-					{group.code}
-				</span>
+				<GroupCodeChip code={group.code} />
 			</div>
 
 			<div>

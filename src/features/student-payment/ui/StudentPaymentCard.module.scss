@@ -19,7 +19,7 @@
 	align-items: center;
 	justify-content: center;
 	padding: 20px;
-	background: rgb(255 255 255 / 88%);
+	background: color-mix(in srgb, var(--color-surface) 88%, transparent);
 	backdrop-filter: blur(2px);
 }
 
@@ -274,6 +274,54 @@
 	color: var(--status-danger-text);
 }
 
+.receiptField {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.receiptLabel {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.receiptPreview {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.receiptPreview img {
+	width: 44px;
+	height: 44px;
+	border-radius: var(--radius-md);
+	object-fit: cover;
+	border: 1px solid var(--color-border);
+}
+
+.receiptName {
+	flex: 1;
+	min-width: 0;
+	font-size: 13px;
+	color: var(--color-text-secondary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
 .modalActions {
 	display: flex;
 	justify-content: flex-end;
@@ -480,22 +528,22 @@
 
 .rowOk {
 	.dot {
-		background: #10b981;
-		box-shadow: 0 0 0 4px rgb(16 185 129 / 16%);
+		background: var(--status-success-text);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--status-success-text) 16%, transparent);
 	}
 }
 
 .rowWarn {
 	.dot {
-		background: #f97316;
-		box-shadow: 0 0 0 4px rgb(249 115 22 / 16%);
+		background: var(--status-warning-text);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--status-warning-text) 16%, transparent);
 	}
 }
 
 .rowDanger {
 	.dot {
-		background: #ef4444;
-		box-shadow: 0 0 0 4px rgb(239 68 68 / 16%);
+		background: var(--status-danger-text);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--status-danger-text) 16%, transparent);
 	}
 }
 
@@ -575,4 +623,135 @@
 	font-size: 15px;
 	font-weight: 500;
 	color: var(--color-text-secondary);
+}
+
+.scheduleForm {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+
+.scheduleStudentName {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.scheduleCalc {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding-bottom: 28px;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.scheduleSectionTitle {
+	margin: 0;
+	font-size: 19px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.scheduleCalcHint {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.scheduleCalcTotal {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.scheduleRows {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.scheduleRow {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.scheduleRow:not(:first-child) {
+	padding-top: 28px;
+	border-top: 1px solid var(--color-border);
+}
+
+.scheduleRowNumber {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.scheduleTotal {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.scheduleView {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 4px;
+}
+
+.scheduleViewTitle {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--color-text-secondary);
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+.scheduleViewList {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.scheduleViewRow {
+	display: grid;
+	grid-template-columns: minmax(70px, auto) minmax(0, 1fr) auto;
+	gap: 10px;
+	align-items: center;
+	padding: 10px 14px;
+	border-radius: var(--radius-md);
+	background: var(--color-surface-muted);
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-text);
+}
+
+.scheduleViewStatus {
+	font-size: 13px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.scheduleViewRow_paid .scheduleViewStatus {
+	color: var(--status-success-text);
+}
+
+.scheduleViewRow_awaiting .scheduleViewStatus {
+	color: var(--status-warning-text);
+}
+
+.scheduleViewRow_overdue .scheduleViewStatus {
+	color: var(--status-danger-text);
 }

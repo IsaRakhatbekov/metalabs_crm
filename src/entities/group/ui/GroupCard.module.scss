@@ -50,14 +50,27 @@
 .code {
 	display: inline-flex;
 	align-items: center;
+	border: none;
 	padding: 5px 12px;
 	border-radius: var(--radius-pill);
 	background: var(--folder-chip-bg);
 	color: var(--folder-fg);
+	font: inherit;
 	font-size: 14px;
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease;
+
+	&:hover {
+		background: var(--folder-chip-border);
+	}
+}
+
+.codeCopied {
+	background: var(--status-success-text);
+	color: #fff;
 }
 
 .name {

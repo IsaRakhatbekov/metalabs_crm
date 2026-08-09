@@ -6,6 +6,7 @@ import type {
 	EmployeeFilterSection,
 	EmployeeFull,
 	EmployeeRole,
+	SalaryType,
 } from './types'
 
 export const EMPLOYEE_ROLE_LABEL: Record<EmployeeRole, string> = {
@@ -31,8 +32,13 @@ export type EmployeeDirectoryRow = {
 	role: string
 	roleLabel: string
 	groupNames: string[]
-	/** null — оклад ещё не задан */
+	/** Сумма уроков в неделю по всем факт. группам — для расчёта ставки за урок. */
+	weeklyLessonsCount: number
+	salaryType: SalaryType
+	/** null — оклад ещё не задан, либо не нужен (salaryType === 'piece') */
 	salary: number | null
+	/** Норма рабочих дней в месяц — только для salaryType === 'workday' */
+	workNormDays: number | null
 	filterSection: EmployeeFilterSection
 	accessLevel: EmployeeAccessLevel
 }
@@ -43,6 +49,7 @@ export function buildEmployeeDirectoryRows(
 	positionNameById: Map<string, string> = new Map(),
 ): EmployeeDirectoryRow[] {
 	const groupsByEmployeeId = new Map<string, string[]>()
+	const weeklyLessonsByEmployeeId = new Map<string, number>()
 
 	for (const group of groups) {
 		for (const member of [group.mentor, group.support]) {
@@ -50,6 +57,12 @@ export function buildEmployeeDirectoryRows(
 			const list = groupsByEmployeeId.get(member.id) ?? []
 			if (!list.includes(group.name)) list.push(group.name)
 			groupsByEmployeeId.set(member.id, list)
+
+			const weeklyLessons = weeklyLessonsByEmployeeId.get(member.id) ?? 0
+			weeklyLessonsByEmployeeId.set(
+				member.id,
+				weeklyLessons + group.schedule.days.length,
+			)
 		}
 	}
 
@@ -65,7 +78,10 @@ export function buildEmployeeDirectoryRows(
 				positionNameById.get(employee.positionId) ??
 				EMPLOYEE_ROLE_LABEL[employee.role],
 			groupNames: groupsByEmployeeId.get(employee.id) ?? [],
+			weeklyLessonsCount: weeklyLessonsByEmployeeId.get(employee.id) ?? 0,
+			salaryType: employee.salaryType,
 			salary: employee.salary,
+			workNormDays: employee.workNormDays,
 			filterSection: employee.filterSection,
 			accessLevel: employee.accessLevel,
 		}))

@@ -6,6 +6,7 @@ import {
 	ExpenseIcon,
 	FolderIcon,
 	GridViewIcon,
+	LessonIcon,
 	OverviewIcon,
 	PaymentIcon,
 	PersonIcon,
@@ -55,6 +56,12 @@ const NAV_ITEMS: {
 		label: 'Оплаты',
 		match: path => path.startsWith('/director/payments'),
 		Icon: PaymentIcon,
+	},
+	{
+		href: '/director/extra-lessons',
+		label: 'Доп. занятия',
+		match: path => path.startsWith('/director/extra-lessons'),
+		Icon: LessonIcon,
 	},
 	{
 		href: '/director/finance',

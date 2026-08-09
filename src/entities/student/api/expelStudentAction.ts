@@ -15,7 +15,8 @@ import {
 	getLeaveReasonById,
 } from '@/entities/leave-reason'
 import { createLeaveRecord } from '@/entities/leave-record'
-import { getCurrentUser } from '@/features/auth'
+/** getCurrentUser — напрямую из api/, не из барреля entities/user: см. комментарий в самом файле. */
+import { getCurrentUser } from '@/entities/user/api/getCurrentUser'
 import { getStudentById, updateStudent } from './studentApi'
 
 const NEW_REASON = '__new__'
@@ -61,7 +62,7 @@ export async function expelStudentAction(
 		if (!label) {
 			return { ok: false, error: 'Укажите новую причину' }
 		}
-		const created = await createLeaveReason({ label })
+		const created = await createLeaveReason({ label, targetType: 'student' })
 		reasonId = created.id
 		reasonLabel = created.label
 	} else {

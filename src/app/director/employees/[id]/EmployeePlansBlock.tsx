@@ -4,7 +4,13 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { formatEmployeeSalary, type EmployeePlan } from '@/entities/employee'
+import type { LeaveReasonFull } from '@/entities/leave-reason'
+import {
+	formatEmployeeSalary,
+	PlanProgressPanel,
+	type EmployeePlan,
+	type PlanProgressStudentOption,
+} from '@/entities/employee'
 import { Button } from '@/shared/ui/Button'
 import { DateField } from '@/shared/ui/DateField'
 import { DeadlineIcon } from '@/shared/ui/icons'
@@ -17,6 +23,8 @@ import styles from './page.module.scss'
 type EmployeePlansBlockProps = {
 	employeeId: string
 	plans: EmployeePlan[]
+	students: PlanProgressStudentOption[]
+	leaveReasons: LeaveReasonFull[]
 }
 
 function formatDate(value: string): string {
@@ -28,6 +36,8 @@ function formatDate(value: string): string {
 export function EmployeePlansBlock({
 	employeeId,
 	plans,
+	students,
+	leaveReasons,
 }: EmployeePlansBlockProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -176,16 +186,26 @@ export function EmployeePlansBlock({
 								<p className={styles.historyNote}>{plan.description}</p>
 							) : null}
 							{plan.status === 'active' ? (
-								<div className={styles.planAction}>
-									<Button
-										type='button'
-										variant='secondary'
-										onClick={() => handleFulfill(plan.id)}
-										disabled={isPending && fulfillingId === plan.id}
-									>
-										Отметить выполненным
-									</Button>
-								</div>
+								<>
+									<PlanProgressPanel
+										employeeId={employeeId}
+										plan={plan}
+										canLog={false}
+										canRevoke
+										students={students}
+										leaveReasons={leaveReasons}
+									/>
+									<div className={styles.planAction}>
+										<Button
+											type='button'
+											variant='secondary'
+											onClick={() => handleFulfill(plan.id)}
+											disabled={isPending && fulfillingId === plan.id}
+										>
+											Отметить выполненным
+										</Button>
+									</div>
+								</>
 							) : null}
 						</li>
 					))}

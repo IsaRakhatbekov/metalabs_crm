@@ -2,8 +2,10 @@
 
 /** Графики обзора саппорта: список риска, ДЗ, календарь, прогресс по группам. */
 
+import { useState } from 'react'
 import { Chart } from '@/shared/ui/Chart'
 import { AttentionOverview, type AttentionItem } from '@/entities/student'
+import { CheckboxGroup } from '@/shared/ui/Checkbox'
 import { AttentionIcon } from '@/shared/ui/icons'
 import type { EChartsOption } from 'echarts'
 import styles from './page.module.scss'
@@ -41,23 +43,24 @@ function formatRuDate(value: string): string {
 	return `${day}.${month}.${year}`
 }
 
-function buildGroupAreaOption(group: GroupProgressChart): EChartsOption {
+type GroupSeriesVisible = { attendance: boolean; homework: boolean }
+
+const GROUP_SERIES_ITEMS = [
+	{ id: 'attendance', label: 'Посещаемость', color: '#7c4dff' },
+	{ id: 'homework', label: 'Сдача ДЗ', color: '#56c2ff' },
+] as const
+
+function buildGroupAreaOption(
+	group: GroupProgressChart,
+	visible: GroupSeriesVisible,
+): EChartsOption {
 	return {
-		color: ['#7c4dff', '#56c2ff'],
 		tooltip: {
 			trigger: 'axis',
 			axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985' } },
 			valueFormatter: value => `${value}%`,
 		},
-		legend: {
-			data: ['Посещаемость', 'Сдача ДЗ'],
-			top: 0,
-			icon: 'circle',
-			itemWidth: 10,
-			itemHeight: 10,
-			textStyle: { color: '#6b7280', fontSize: 12 },
-		},
-		grid: { left: 42, right: 18, top: 40, bottom: 28, containLabel: false },
+		grid: { left: 42, right: 18, top: 16, bottom: 28, containLabel: false },
 		xAxis: [
 			{
 				type: 'category',
@@ -77,27 +80,33 @@ function buildGroupAreaOption(group: GroupProgressChart): EChartsOption {
 			},
 		],
 		series: [
-			{
-				name: 'Посещаемость',
-				type: 'line',
-				smooth: true,
-				lineStyle: { width: 2 },
-				showSymbol: false,
-				areaStyle: { opacity: 0.35 },
-				emphasis: { focus: 'series' },
-				data: group.attendance,
-			},
-			{
-				name: 'Сдача ДЗ',
-				type: 'line',
-				smooth: true,
-				lineStyle: { width: 2 },
-				showSymbol: false,
-				areaStyle: { opacity: 0.35 },
-				emphasis: { focus: 'series' },
-				data: group.homework,
-			},
-		],
+			visible.attendance
+				? {
+						name: 'Посещаемость',
+						type: 'line' as const,
+						smooth: true,
+						lineStyle: { width: 2, color: '#7c4dff' },
+						itemStyle: { color: '#7c4dff' },
+						showSymbol: false,
+						areaStyle: { opacity: 0.35 },
+						emphasis: { focus: 'series' as const },
+						data: group.attendance,
+					}
+				: null,
+			visible.homework
+				? {
+						name: 'Сдача ДЗ',
+						type: 'line' as const,
+						smooth: true,
+						lineStyle: { width: 2, color: '#56c2ff' },
+						itemStyle: { color: '#56c2ff' },
+						showSymbol: false,
+						areaStyle: { opacity: 0.35 },
+						emphasis: { focus: 'series' as const },
+						data: group.homework,
+					}
+				: null,
+		].filter((series): series is NonNullable<typeof series> => series !== null),
 	}
 }
 
@@ -119,6 +128,23 @@ export function SupportOverviewCharts({
 	const lowestAttendanceGroup = [...groupCharts].sort(
 		(a, b) => a.avgAttendance - b.avgAttendance,
 	)[0]
+
+	const [groupSeriesVisible, setGroupSeriesVisible] = useState<GroupSeriesVisible>({
+		attendance: true,
+		homework: true,
+	})
+
+	const [homeworkVisible, setHomeworkVisible] = useState({
+		missed: true,
+		returned: true,
+		ok: true,
+	})
+
+	const HOMEWORK_ITEMS = [
+		{ id: 'missed', label: 'Пропущено', color: '#ef4444', value: missedHomework },
+		{ id: 'returned', label: 'Возвращено', color: '#f59e0b', value: returnedHomework },
+		{ id: 'ok', label: 'В порядке', color: '#7c4dff', value: okHomework },
+	] as const
 
 	/** Отвечает: «В какой группе хуже ходят на занятия?» */
 	const groupAttendanceOption: EChartsOption = {
@@ -272,14 +298,8 @@ export function SupportOverviewCharts({
 	}
 
 	const homeworkStatusOption: EChartsOption = {
-		color: ['#ef4444', '#f59e0b', '#7c4dff'],
-		legend: {
-			data: ['Пропущено', 'Возвращено', 'В порядке'],
-			top: 0,
-			textStyle: { color: '#6b7280', fontSize: 12 },
-		},
 		tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-		grid: { left: 40, right: 12, top: 40, bottom: 24 },
+		grid: { left: 40, right: 12, top: 24, bottom: 24 },
 		xAxis: {
 			type: 'category',
 			data: ['Домашние задания'],
@@ -293,29 +313,13 @@ export function SupportOverviewCharts({
 			axisLabel: { color: '#9ca3af' },
 			splitLine: { lineStyle: { color: '#f3f4f8' } },
 		},
-		series: [
-			{
-				name: 'Пропущено',
-				type: 'bar',
-				emphasis: { focus: 'series' },
-				data: [missedHomework],
-				itemStyle: { borderRadius: [8, 8, 0, 0] },
-			},
-			{
-				name: 'Возвращено',
-				type: 'bar',
-				emphasis: { focus: 'series' },
-				data: [returnedHomework],
-				itemStyle: { borderRadius: [8, 8, 0, 0] },
-			},
-			{
-				name: 'В порядке',
-				type: 'bar',
-				emphasis: { focus: 'series' },
-				data: [okHomework],
-				itemStyle: { borderRadius: [8, 8, 0, 0] },
-			},
-		],
+		series: HOMEWORK_ITEMS.filter(item => homeworkVisible[item.id]).map(item => ({
+			name: item.label,
+			type: 'bar' as const,
+			emphasis: { focus: 'series' as const },
+			data: [item.value],
+			itemStyle: { color: item.color, borderRadius: [8, 8, 0, 0] },
+		})),
 	}
 
 	return (
@@ -357,6 +361,14 @@ export function SupportOverviewCharts({
 						</p>
 					</div>
 					<p className={styles.cardHint}>Сколько ДЗ с проблемами?</p>
+					<CheckboxGroup
+						aria-label='Домашние задания'
+						items={HOMEWORK_ITEMS.map(({ id, label, color }) => ({ id, label, color }))}
+						checked={homeworkVisible}
+						onCheckedChange={(id, next) =>
+							setHomeworkVisible(current => ({ ...current, [id]: next }))
+						}
+					/>
 					<Chart option={homeworkStatusOption} height={210} />
 				</article>
 			</section>
@@ -386,6 +398,15 @@ export function SupportOverviewCharts({
 					<p className={styles.progressCount}>{groupCharts.length} групп</p>
 				</div>
 
+				<CheckboxGroup
+					aria-label='Серии графиков по группам'
+					items={[...GROUP_SERIES_ITEMS]}
+					checked={groupSeriesVisible}
+					onCheckedChange={(id, next) =>
+						setGroupSeriesVisible(current => ({ ...current, [id]: next }))
+					}
+				/>
+
 				<div className={styles.groupChartsList}>
 					{groupCharts.map(group => (
 						<article key={group.id} className={styles.card}>
@@ -403,7 +424,10 @@ export function SupportOverviewCharts({
 							{group.labels.length === 0 ? (
 								<p className={styles.inlineMuted}>Пока нет прошедших занятий</p>
 							) : (
-								<Chart option={buildGroupAreaOption(group)} height={240} />
+								<Chart
+								option={buildGroupAreaOption(group, groupSeriesVisible)}
+								height={240}
+							/>
 							)}
 						</article>
 					))}

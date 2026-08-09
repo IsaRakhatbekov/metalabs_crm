@@ -1,6 +1,7 @@
 /** Профиль студента для директора. */
 
 import { notFound } from 'next/navigation'
+import { getLatestAttentionResolution } from '@/entities/attention-resolution'
 import { getGroups } from '@/entities/group'
 import {
 	calcMissedHomework,
@@ -10,6 +11,7 @@ import {
 } from '@/entities/homework'
 import {
 	calcConductedLessonsCount,
+	calcConsecutiveMissedLessons,
 	calcGroupCourseProgress,
 	calcStudentAttendanceCounts,
 	calcStudentAttendancePercent,
@@ -45,13 +47,14 @@ export default async function DirectorStudentDetailsPage({
 		notFound()
 	}
 
-	const [groups, groupLessons, homeworks, payment, leaveReasons] =
+	const [groups, groupLessons, homeworks, payment, leaveReasons, attentionResolution] =
 		await Promise.all([
 			getGroups(),
 			getLessonsByGroupId(student.groupId),
 			getHomeworksByGroupId(student.groupId),
 			getPaymentByStudentId(student.id),
-			getLeaveReasons(),
+			getLeaveReasons({ targetType: 'student' }),
+			getLatestAttentionResolution(student.id),
 		])
 
 	const group = groups.find(item => item.id === student.groupId)
@@ -76,6 +79,10 @@ export default async function DirectorStudentDetailsPage({
 		submitted: calcSubmittedHomework(student.id, homeworks),
 		total: calcMissedHomework(student.id, homeworks).total,
 	}
+	const consecutiveMissedLessons = calcConsecutiveMissedLessons(
+		student.id,
+		groupLessons,
+	)
 
 	const groupOptions = groups.map(item => ({
 		id: item.id,
@@ -98,6 +105,8 @@ export default async function DirectorStudentDetailsPage({
 				groupBasePath='/director/groups'
 				studentsListPath='/director/students'
 				leaveReasons={leaveReasons}
+				consecutiveMissedLessons={consecutiveMissedLessons}
+				attentionResolution={attentionResolution}
 				afterHero={
 					payment ? (
 						<DirectorStudentPayment

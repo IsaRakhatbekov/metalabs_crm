@@ -45,11 +45,10 @@ export function calcMonthlyIncomeSeries(
 	return [...monthlyIncomeMap.entries()].map(([key, amount]) => {
 		const [y, m] = key.split('-')
 		const labelDate = new Date(Number(y), Number(m) - 1, 1)
+		const label = labelDate.toLocaleDateString('ru-RU', { month: 'long' })
 		return {
 			key,
-			label: labelDate
-				.toLocaleDateString('ru-RU', { month: 'short' })
-				.replace('.', ''),
+			label: label.charAt(0).toUpperCase() + label.slice(1),
 			amount,
 		}
 	})

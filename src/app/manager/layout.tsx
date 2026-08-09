@@ -1,5 +1,6 @@
 import { LogoutButton } from '@/features/auth'
 import { BrandLogo } from '@/shared/ui/BrandLogo'
+import { PortfolioLink } from '@/shared/ui/PortfolioLink'
 import { ThemeToggle } from '@/shared/ui/ThemeToggle'
 import { ManagerNav } from './ManagerNav'
 import styles from './layout.module.scss'
@@ -18,6 +19,7 @@ export default function ManagerLayout({
 				</div>
 				<ManagerNav />
 				<div className={styles.asideFooter}>
+					<PortfolioLink />
 					<ThemeToggle />
 					<LogoutButton />
 				</div>

@@ -75,8 +75,8 @@
 	height: 96px;
 	margin-bottom: 16px;
 	border-radius: 50%;
-	background: linear-gradient(135deg, var(--color-primary) 0%, #9b7bff 100%);
-	box-shadow: 0 10px 24px rgb(124 77 255 / 28%);
+	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+	box-shadow: 0 10px 24px color-mix(in srgb, var(--color-primary) 28%, transparent);
 	font-size: 28px;
 	font-weight: 700;
 	color: #fff;

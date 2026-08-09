@@ -1,15 +1,15 @@
-/** Настройки директора: аудитории, причины ухода. */
+/** Настройки директора: аудитории, причины ухода (отдельно студенты/сотрудники). */
 
 import { getClassrooms } from '@/entities/classroom'
-import { getLeaveReasons } from '@/entities/leave-reason'
+import { getLeaveReasons, LeaveReasonsSettings } from '@/entities/leave-reason'
 import { ClassroomsSettings } from './ClassroomsSettings'
-import { LeaveReasonsSettings } from './LeaveReasonsSettings'
 import styles from './page.module.scss'
 
 export default async function DirectorSettingsPage() {
-	const [classrooms, leaveReasons] = await Promise.all([
+	const [classrooms, studentReasons, employeeReasons] = await Promise.all([
 		getClassrooms(),
-		getLeaveReasons(),
+		getLeaveReasons({ targetType: 'student' }),
+		getLeaveReasons({ targetType: 'employee' }),
 	])
 
 	return (
@@ -24,8 +24,19 @@ export default async function DirectorSettingsPage() {
 			</section>
 
 			<section className={styles.block}>
-				<h2 className={styles.sectionTitle}>Причины ухода</h2>
-				<LeaveReasonsSettings initialItems={leaveReasons} />
+				<h2 className={styles.sectionTitle}>Причины ухода — студенты</h2>
+				<LeaveReasonsSettings
+					targetType='student'
+					initialItems={studentReasons}
+				/>
+			</section>
+
+			<section className={styles.block}>
+				<h2 className={styles.sectionTitle}>Причины ухода — сотрудники</h2>
+				<LeaveReasonsSettings
+					targetType='employee'
+					initialItems={employeeReasons}
+				/>
 			</section>
 		</section>
 	)

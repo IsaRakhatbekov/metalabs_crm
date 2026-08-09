@@ -2,14 +2,15 @@
 
 import Link from 'next/link'
 import { getClassrooms } from '@/entities/classroom'
-import { getGroups, GroupCard } from '@/entities/group'
+import { getGroups, GroupCard, sortGroupsArchivedLast } from '@/entities/group'
 import styles from './page.module.scss'
 
 export default async function DirectorGroupsPage() {
-	const [groups, classrooms] = await Promise.all([
+	const [groupsRaw, classrooms] = await Promise.all([
 		getGroups(),
 		getClassrooms(),
 	])
+	const groups = sortGroupsArchivedLast(groupsRaw)
 	const classroomsById = new Map(classrooms.map(room => [room.id, room.name]))
 
 	return (

@@ -21,7 +21,7 @@ export default async function DirectorEmployeesPage() {
 			getGroups(),
 			getLessons(),
 			getPositions(),
-			getLeaveReasons(),
+			getLeaveReasons({ targetType: 'employee' }),
 			getEmployeeSections(),
 		])
 

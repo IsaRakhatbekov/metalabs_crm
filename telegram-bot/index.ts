@@ -12,7 +12,11 @@ import { Bot, InlineKeyboard } from 'grammy'
  * *Api.ts сами по себе фреймворк-агностичны, ровно то, что нужно боту.
  */
 
-import { addEmployeeAdvance, getEmployees } from '@/entities/employee/api/employeeApi'
+import {
+	addEmployeeAdvance,
+	addEmployeePiecePayment,
+	getEmployees,
+} from '@/entities/employee/api/employeeApi'
 import type { EmployeeFull } from '@/entities/employee/model/types'
 import { addExpense, createExpenseCategory, getExpenseCategories } from '@/entities/expense/api/expenseApi'
 import { clearPending, getPending, setPending, type PendingAction } from './pendingStore'
@@ -35,6 +39,13 @@ function summaryText(action: PendingAction): string {
 	if (action.kind === 'advance') {
 		return (
 			`${formatMoney(action.amount)} · Аванс · ${action.employeeName} · ${action.date}` +
+			(action.note ? `\n${action.note}` : '')
+		)
+	}
+
+	if (action.kind === 'piece-payment') {
+		return (
+			`${formatMoney(action.amount)} · Сдельная выплата · ${action.employeeName} · ${action.date}` +
 			(action.note ? `\n${action.note}` : '')
 		)
 	}
@@ -89,6 +100,32 @@ async function handleTranscript(chatId: number, transcript: string, replyFn: (te
 			.text('❌ Отмена', 'cancel')
 
 		await replyFn(`Аванс:\n${summaryText(action)}\n\nВсё верно?`, keyboard)
+		return
+	}
+
+	if (result.intent === 'piece-payment') {
+		if (!matchedEmployee) {
+			await replyFn(
+				'Не удалось: не распознан сотрудник\n\nБот не создаёт новых сотрудников — добавьте выплату вручную на карточке сотрудника в CRM, или продиктуйте ещё раз с именем уже заведённого сотрудника.',
+			)
+			return
+		}
+
+		const action: PendingAction = {
+			kind: 'piece-payment',
+			amount: result.amount,
+			date: result.date,
+			note: result.note,
+			employeeId: matchedEmployee.id,
+			employeeName: matchedEmployee.fullName,
+		}
+		setPending(chatId, action)
+
+		const keyboard = new InlineKeyboard()
+			.text('✅ Всё верно', 'confirm')
+			.text('❌ Отмена', 'cancel')
+
+		await replyFn(`Сдельная выплата:\n${summaryText(action)}\n\nВсё верно?`, keyboard)
 		return
 	}
 
@@ -169,6 +206,22 @@ bot.callbackQuery('confirm', async ctx => {
 			clearPending(ctx.chat!.id)
 			await ctx.editMessageText(
 				`Готово ✅\nАванс: ${formatMoney(action.amount)} · ${action.employeeName} · ${action.date}`,
+			)
+			return
+		}
+
+		if (action.kind === 'piece-payment') {
+			const updated = await addEmployeePiecePayment(action.employeeId, {
+				amount: action.amount,
+				paidAt: action.date,
+				note: action.note || undefined,
+				source: 'telegram',
+			})
+			if (!updated) throw new Error('Сотрудник не найден')
+
+			clearPending(ctx.chat!.id)
+			await ctx.editMessageText(
+				`Готово ✅\nСдельная выплата: ${formatMoney(action.amount)} · ${action.employeeName} · ${action.date}`,
 			)
 			return
 		}

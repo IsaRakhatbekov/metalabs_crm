@@ -28,7 +28,7 @@
 	border: none;
 	background: var(--color-primary);
 	color: #fff;
-	box-shadow: 0 6px 16px rgb(124 77 255 / 28%);
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary) 28%, transparent);
 
 	&:hover:not(:disabled) {
 		background: var(--color-primary-hover);

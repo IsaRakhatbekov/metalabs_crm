@@ -9,6 +9,8 @@
  *   POST   /employees  body: profile + password (бэк создаёт employee + user)
  *   PATCH  /employees/:id
  *   DELETE /employees/:id
+ *   POST   /employees/:id/advances
+ *   POST   /employees/:id/piece-work-payments
  */
 
 /**
@@ -23,8 +25,10 @@ import type {
 	CreateEmployeeInput,
 	EmployeeFull,
 	EmployeePlan,
+	EmployeePlanProgressRecord,
 	EmployeeRole,
 	EmployeeStatus,
+	PieceWorkPaymentRecord,
 	SalaryChange,
 	UpdateEmployeeInput,
 } from '../model/types'
@@ -42,11 +46,11 @@ function todayIsoDate(): string {
 }
 
 function buildSalaryHistorySeed(
-	salary: number,
+	salary: number | null,
 	existing?: SalaryChange[],
 ): SalaryChange[] {
 	if (existing) return existing
-	if (salary <= 0) return []
+	if (!salary || salary <= 0) return []
 	return [
 		{
 			id: `sal-${Date.now()}`,
@@ -143,7 +147,8 @@ export async function createEmployee(
 		return readJson(response)
 	}
 
-	const { password, salaryHistory, advances, plans, ...profile } = input
+	const { password, salaryHistory, advances, plans, pieceWorkPayments, ...profile } =
+		input
 	const login = profile.login.trim().toLowerCase()
 
 	if (password) {
@@ -169,6 +174,7 @@ export async function createEmployee(
 		login: password ? login : '',
 		salaryHistory: buildSalaryHistorySeed(profile.salary, salaryHistory),
 		advances: advances ?? [],
+		pieceWorkPayments: pieceWorkPayments ?? [],
 		plans: plans ?? [],
 	}
 
@@ -242,6 +248,7 @@ export async function updateEmployee(
 		salary: nextSalary,
 		salaryHistory: nextHistory,
 		advances: input.advances ?? current.advances,
+		pieceWorkPayments: input.pieceWorkPayments ?? current.pieceWorkPayments,
 		plans: input.plans ?? current.plans,
 	}
 
@@ -301,6 +308,56 @@ export async function addEmployeeAdvance(
 	return updated
 }
 
+export async function addEmployeePiecePayment(
+	employeeId: string,
+	input: {
+		amount: number
+		paidAt?: string
+		note?: string
+		source?: PieceWorkPaymentRecord['source']
+	},
+): Promise<EmployeeFull | null> {
+	if (API_BASE) {
+		const response = await fetch(
+			`${API_BASE}/employees/${employeeId}/piece-work-payments`,
+			{
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(input),
+			},
+		)
+
+		if (response.status === 404) return null
+		if (!response.ok) throw new Error('Не удалось зафиксировать выплату')
+		return readJson(response)
+	}
+
+	const index = employeesMock.findIndex(employee => employee.id === employeeId)
+	if (index === -1) return null
+
+	const amount = input.amount
+	if (!Number.isFinite(amount) || amount <= 0) {
+		throw new Error('Укажите сумму выплаты')
+	}
+
+	const record: PieceWorkPaymentRecord = {
+		id: `pwp-${Date.now()}`,
+		amount,
+		paidAt: input.paidAt?.trim() || todayIsoDate(),
+		note: input.note?.trim() || undefined,
+		source: input.source ?? 'manual',
+	}
+
+	const current = employeesMock[index]
+	const updated: EmployeeFull = {
+		...current,
+		pieceWorkPayments: [record, ...current.pieceWorkPayments],
+	}
+
+	employeesMock[index] = updated
+	return updated
+}
+
 export async function addEmployeePlan(
 	employeeId: string,
 	input: {
@@ -351,6 +408,7 @@ export async function addEmployeePlan(
 		deadline: input.deadline,
 		status: 'active',
 		createdAt: todayIsoDate(),
+		progress: [],
 	}
 
 	const current = employeesMock[index]
@@ -389,6 +447,136 @@ export async function markEmployeePlanFulfilled(
 				? { ...plan, status: 'fulfilled' as const, fulfilledAt: todayIsoDate() }
 				: plan,
 		),
+	}
+
+	employeesMock[index] = updated
+	return updated
+}
+
+/** Активные (не откаченные) записи прогресса — это и есть текущее «X из Y». */
+function activePlanProgressCount(plan: EmployeePlan): number {
+	return plan.progress.filter(item => !item.revokedAt).length
+}
+
+export async function logEmployeePlanProgress(
+	employeeId: string,
+	planId: string,
+	input: { note?: string; loggedBy: string },
+): Promise<EmployeeFull | null> {
+	if (API_BASE) {
+		const response = await fetch(
+			`${API_BASE}/employees/${employeeId}/plans/${planId}/progress`,
+			{
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(input),
+			},
+		)
+
+		if (response.status === 404) return null
+		if (!response.ok) throw new Error('Не удалось зафиксировать прогресс')
+		return readJson(response)
+	}
+
+	const index = employeesMock.findIndex(employee => employee.id === employeeId)
+	if (index === -1) return null
+
+	const current = employeesMock[index]
+	const plan = current.plans.find(item => item.id === planId)
+	if (!plan) throw new Error('План не найден')
+	if (plan.status !== 'active') {
+		throw new Error('План уже завершён')
+	}
+
+	const record: EmployeePlanProgressRecord = {
+		id: `planprog-${Date.now()}`,
+		note: input.note?.trim() || undefined,
+		loggedAt: todayIsoDate(),
+		loggedBy: input.loggedBy,
+	}
+
+	const updated: EmployeeFull = {
+		...current,
+		plans: current.plans.map(item => {
+			if (item.id !== planId) return item
+			const nextProgress = [...item.progress, record]
+			const reachedTarget =
+				activePlanProgressCount({ ...item, progress: nextProgress }) >=
+				item.targetValue
+			return {
+				...item,
+				progress: nextProgress,
+				status: reachedTarget ? ('fulfilled' as const) : item.status,
+				fulfilledAt: reachedTarget ? todayIsoDate() : item.fulfilledAt,
+			}
+		}),
+	}
+
+	employeesMock[index] = updated
+	return updated
+}
+
+export async function revokeEmployeePlanProgress(
+	employeeId: string,
+	planId: string,
+	progressId: string,
+	reason: string,
+): Promise<EmployeeFull | null> {
+	if (API_BASE) {
+		const response = await fetch(
+			`${API_BASE}/employees/${employeeId}/plans/${planId}/progress/${progressId}/revoke`,
+			{
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ reason }),
+			},
+		)
+
+		if (response.status === 404) return null
+		if (!response.ok) throw new Error('Не удалось откатить запись')
+		return readJson(response)
+	}
+
+	const index = employeesMock.findIndex(employee => employee.id === employeeId)
+	if (index === -1) return null
+
+	const trimmedReason = reason.trim()
+	if (!trimmedReason) {
+		throw new Error('Укажите причину отката')
+	}
+
+	const current = employeesMock[index]
+	const plan = current.plans.find(item => item.id === planId)
+	if (!plan) throw new Error('План не найден')
+	const record = plan.progress.find(item => item.id === progressId)
+	if (!record) throw new Error('Запись не найдена')
+	if (record.revokedAt) throw new Error('Запись уже откачена')
+
+	const updated: EmployeeFull = {
+		...current,
+		plans: current.plans.map(item => {
+			if (item.id !== planId) return item
+			const nextProgress = item.progress.map(entry =>
+				entry.id === progressId
+					? {
+							...entry,
+							revokedAt: todayIsoDate(),
+							revokedReason: trimmedReason,
+						}
+					: entry,
+			)
+			const stillReachesTarget =
+				activePlanProgressCount({ ...item, progress: nextProgress }) >=
+				item.targetValue
+			const shouldRevert = item.status === 'fulfilled' && !stillReachesTarget
+
+			return {
+				...item,
+				progress: nextProgress,
+				status: shouldRevert ? ('active' as const) : item.status,
+				fulfilledAt: shouldRevert ? undefined : item.fulfilledAt,
+			}
+		}),
 	}
 
 	employeesMock[index] = updated

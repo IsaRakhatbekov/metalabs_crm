@@ -1,10 +1,17 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+/** Прямой импорт — см. комментарий в entities/group/api/authorizeGroupStaff.ts. */
+import { authorizeGroupStaff } from '@/entities/group/api/authorizeGroupStaff'
 import type { CreateLessonInput } from '../model/types'
 import { createLesson } from './lessonApi'
 
 export async function createLessonAction(input: CreateLessonInput) {
+	const authorized = await authorizeGroupStaff(input.groupId)
+	if (!authorized.ok) {
+		throw new Error(authorized.error)
+	}
+
 	const created = await createLesson(input)
 
 	revalidatePath('/support')

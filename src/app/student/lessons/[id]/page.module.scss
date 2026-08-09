@@ -372,11 +372,11 @@
 }
 
 .sentNote {
-	color: #059669;
+	color: var(--status-success-text);
 }
 
 .returnedNote {
-	color: #d97706;
+	color: var(--status-warning-text);
 }
 
 .errorNote {

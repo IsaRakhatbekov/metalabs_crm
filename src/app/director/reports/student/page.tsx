@@ -53,7 +53,7 @@ function formatDisplayDate(value: string): string {
 	if (Number.isNaN(date.getTime())) return value
 	return date.toLocaleDateString('ru-RU', {
 		day: 'numeric',
-		month: 'short',
+		month: 'long',
 		year: 'numeric',
 	})
 }

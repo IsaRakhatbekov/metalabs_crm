@@ -1,6 +1,7 @@
 /** Профиль студента своей группы для кабинета ментора (только просмотр). */
 
 import { notFound } from 'next/navigation'
+import { getLatestAttentionResolution } from '@/entities/attention-resolution'
 import { getGroupById } from '@/entities/group'
 import {
 	calcMissedHomework,
@@ -10,6 +11,7 @@ import {
 } from '@/entities/homework'
 import {
 	calcConductedLessonsCount,
+	calcConsecutiveMissedLessons,
 	calcGroupCourseProgress,
 	calcStudentAttendanceCounts,
 	calcStudentAttendancePercent,
@@ -42,9 +44,10 @@ export default async function MentorStudentDetailsPage({
 		notFound()
 	}
 
-	const [groupLessons, homeworks] = await Promise.all([
+	const [groupLessons, homeworks, attentionResolution] = await Promise.all([
 		getLessonsByGroupId(student.groupId),
 		getHomeworksByGroupId(student.groupId),
+		getLatestAttentionResolution(student.id),
 	])
 	const courseProgress = calcGroupCourseProgress(
 		group.plannedLessonsCount,
@@ -68,6 +71,10 @@ export default async function MentorStudentDetailsPage({
 		submitted: calcSubmittedHomework(student.id, homeworks),
 		total: calcMissedHomework(student.id, homeworks).total,
 	}
+	const consecutiveMissedLessons = calcConsecutiveMissedLessons(
+		student.id,
+		groupLessons,
+	)
 
 	return (
 		<section className={styles.section}>
@@ -84,6 +91,8 @@ export default async function MentorStudentDetailsPage({
 				homeworkSubmittedCounts={homeworkSubmittedCounts}
 				groupBasePath='/mentor/groups'
 				readOnly
+				consecutiveMissedLessons={consecutiveMissedLessons}
+				attentionResolution={attentionResolution}
 			/>
 		</section>
 	)

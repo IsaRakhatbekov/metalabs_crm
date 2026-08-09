@@ -11,6 +11,7 @@ import {
 	type EmployeeDirectoryRow,
 	type EmployeeFilterSection,
 	type EmployeePair,
+	type SalaryType,
 } from '@/entities/employee'
 import type { EmployeeSectionFull } from '@/entities/employee-section'
 import type { LeaveReasonFull } from '@/entities/leave-reason'
@@ -23,6 +24,7 @@ import { Modal } from '@/shared/ui/Modal'
 import { SearchField } from '@/shared/ui/SearchField'
 import { Select } from '@/shared/ui/Select'
 import { Textarea } from '@/shared/ui/Textarea'
+import { SalaryTypeFields } from './SalaryTypeFields'
 import { createEmployeeAction } from './createEmployeeAction'
 import { createEmployeeSectionAction } from './createEmployeeSectionAction'
 import { dismissEmployeeAction } from './dismissEmployeeAction'
@@ -41,7 +43,9 @@ const emptyForm = {
 	newPositionName: '',
 	login: '',
 	password: '111111',
+	salaryType: 'lesson' as SalaryType,
 	salary: '',
+	workNormDays: '',
 	filterSection: 'all',
 	newSectionName: '',
 	accessLevel: 'full' as EmployeeAccessLevel,
@@ -287,7 +291,9 @@ export function DirectorEmployeesBoard({
 			newPositionName: '',
 			login: row.login,
 			password: '',
+			salaryType: row.salaryType,
 			salary: row.salary != null ? String(row.salary) : '',
+			workNormDays: row.workNormDays != null ? String(row.workNormDays) : '',
 			filterSection: row.filterSection,
 			newSectionName: '',
 			accessLevel: row.accessLevel,
@@ -307,7 +313,9 @@ export function DirectorEmployeesBoard({
 				newPositionName: isNewPosition ? form.newPositionName : undefined,
 				login: needsCredentials ? form.login : '',
 				password: needsCredentials ? form.password : '',
-				salary: form.salary,
+				salaryType: form.salaryType,
+				salary: form.salaryType === 'piece' ? '' : form.salary,
+				workNormDays: form.salaryType === 'workday' ? form.workNormDays : '',
 				filterSection: form.filterSection as EmployeeFilterSection,
 				newSectionName: isNewSection ? form.newSectionName : undefined,
 				accessLevel: showAccessLevel ? form.accessLevel : undefined,
@@ -608,19 +616,26 @@ export function DirectorEmployeesBoard({
 								/>
 							</>
 						) : null}
-						<Input
-							label='Оклад'
-							name='salary'
-							type='text'
-							inputMode='numeric'
-							value={form.salary}
-							onChange={event =>
-								setForm(current => ({
-									...current,
-									salary: event.target.value.replace(/\D/g, ''),
-								}))
+						<SalaryTypeFields
+							salaryType={form.salaryType}
+							salary={form.salary}
+							workNormDays={form.workNormDays}
+							weeklyLessonsCount={
+								editingId
+									? (directoryRows.find(row => row.id === editingId)
+											?.weeklyLessonsCount ?? 0)
+									: 0
 							}
 							disabled={isPending}
+							onSalaryTypeChange={value =>
+								setForm(current => ({ ...current, salaryType: value }))
+							}
+							onSalaryChange={value =>
+								setForm(current => ({ ...current, salary: value }))
+							}
+							onWorkNormDaysChange={value =>
+								setForm(current => ({ ...current, workNormDays: value }))
+							}
 						/>
 					</div>
 

@@ -34,22 +34,29 @@ export function EmployeeSalaryPaymentsBlock({
 			{rows.length === 0 ? (
 				<p className={styles.empty}>Выплат ещё не было</p>
 			) : (
-				<ul className={styles.historyList}>
-					{rows.map(item => (
-						<li key={item.id} className={styles.historyItem}>
-							<span className={styles.historyDate}>
-								{formatDate(item.date)}
-							</span>
-							<strong className={styles.historyAmount}>
-								{formatEmployeeSalary(item.amount)}
-							</strong>
-							<em className={styles.historyNote}>
-								{SOURCE_LABEL[item.source]}
-								{item.note ? ` · ${item.note}` : ''}
-							</em>
-						</li>
-					))}
-				</ul>
+				<>
+					<div className={styles.historyHeader}>
+						<span>Дата</span>
+						<span>Сумма</span>
+						<span>Источник</span>
+					</div>
+					<ul className={styles.historyList}>
+						{rows.map(item => (
+							<li key={item.id} className={styles.historyItem}>
+								<span className={styles.historyDate}>
+									{formatDate(item.date)}
+								</span>
+								<strong className={styles.historyAmount}>
+									{formatEmployeeSalary(item.amount)}
+								</strong>
+								<em className={styles.historyNote}>
+									{SOURCE_LABEL[item.source]}
+									{item.note ? ` · ${item.note}` : ''}
+								</em>
+							</li>
+						))}
+					</ul>
+				</>
 			)}
 		</section>
 	)

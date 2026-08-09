@@ -43,7 +43,47 @@ export type AdvanceRecord = {
 	source: AdvanceSource
 }
 
+/**
+ * Как считается оклад сотрудника:
+ * - 'lesson' — по урокам (ментор/саппорт): ставка = оклад ÷ уроков в месяц по факт. группам
+ * - 'workday' — по рабочим дням (менеджер и обычные должности): ставка = оклад ÷ workNormDays
+ * - 'piece' — сдельная оплата (например видеограф за ролик): фиксированного оклада нет,
+ *   сумма к выплате копится из pieceWorkPayments
+ */
+export type SalaryType = 'lesson' | 'workday' | 'piece'
+
+/** Откуда пришла сдельная выплата — вручную в кабинете или от Telegram-бота. */
+export type PieceWorkPaymentSource = 'manual' | 'telegram'
+
+/** Разовая сдельная выплата — оплата за конкретно сделанную работу, не аванс. */
+export type PieceWorkPaymentRecord = {
+	id: string
+	amount: number
+	/** YYYY-MM-DD */
+	paidAt: string
+	note?: string
+	source: PieceWorkPaymentSource
+}
+
 export type PlanStatus = 'active' | 'fulfilled'
+
+/**
+ * Одна зафиксированная единица прогресса по плану (например, «записался
+ * студент»). Прогресс плана = количество записей без revokedAt, не отдельное
+ * редактируемое число — так не рассинхронится со счётчиком.
+ */
+export type EmployeePlanProgressRecord = {
+	id: string
+	/** Необязательно — например, имя записавшегося студента */
+	note?: string
+	/** YYYY-MM-DD */
+	loggedAt: string
+	loggedBy: string
+	/** Заполнено, если запись откатили (например, студент отчислился) */
+	revokedAt?: string
+	/** Причина отката — обязательна при откате */
+	revokedReason?: string
+}
 
 /** План с премией, который директор ставит сотруднику (пока только менеджеру). */
 export type EmployeePlan = {
@@ -59,6 +99,7 @@ export type EmployeePlan = {
 	createdAt: string
 	/** YYYY-MM-DD, есть только у выполненных */
 	fulfilledAt?: string
+	progress: EmployeePlanProgressRecord[]
 }
 
 /** Полная модель сотрудника. Группы не храним — считаются из group.mentor / group.support. */
@@ -73,17 +114,21 @@ export type EmployeeFull = {
 	positionId: string
 	status: EmployeeStatus
 	accessLevel: EmployeeAccessLevel
-	/** Месячный оклад, сом */
-	salary: number
+	salaryType: SalaryType
+	/** Месячный оклад, сом. null — только для salaryType === 'piece', там оклада нет. */
+	salary: number | null
 	salaryHistory: SalaryChange[]
+	/** Норма рабочих дней в месяц — только для salaryType === 'workday', для расчёта ставки за день. */
+	workNormDays: number | null
 	advances: AdvanceRecord[]
+	pieceWorkPayments: PieceWorkPaymentRecord[]
 	plans: EmployeePlan[]
 	filterSection: EmployeeFilterSection
 }
 
 export type CreateEmployeeInput = Omit<
 	EmployeeFull,
-	'id' | 'salaryHistory' | 'advances' | 'plans'
+	'id' | 'salaryHistory' | 'advances' | 'plans' | 'pieceWorkPayments'
 > & {
 	/**
 	 * Только если у должности есть кабинет (ментор/саппорт/менеджер).
@@ -92,6 +137,7 @@ export type CreateEmployeeInput = Omit<
 	password?: string
 	salaryHistory?: SalaryChange[]
 	advances?: AdvanceRecord[]
+	pieceWorkPayments?: PieceWorkPaymentRecord[]
 	plans?: EmployeePlan[]
 }
 

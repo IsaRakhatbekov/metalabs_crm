@@ -8,6 +8,7 @@
 
 import type { MonthPaymentKind } from '@/entities/payment'
 import { Chart } from '@/shared/ui/Chart'
+import { DateRangeField } from '@/shared/ui/DateRangeField'
 import { SearchField } from '@/shared/ui/SearchField'
 import type { EChartsOption } from 'echarts'
 import Link from 'next/link'
@@ -33,6 +34,15 @@ export type PaymentStudentRow = {
 }
 
 type FilterKey = 'all' | MonthPaymentKind | 'upcoming'
+
+/** null — обе даты диапазона ещё не заданы → фильтр по дате не применяется. */
+function resolveCustomRange(
+	customFrom: string,
+	customTo: string,
+): { from: string; to: string } | null {
+	if (!customFrom || !customTo) return null
+	return { from: customFrom, to: customTo }
+}
 
 type DirectorPaymentsChartsProps = {
 	monthLabel: string
@@ -154,6 +164,10 @@ export function DirectorPaymentsCharts({
 }: DirectorPaymentsChartsProps) {
 	const [filter, setFilter] = useState<FilterKey>('all')
 	const [query, setQuery] = useState('')
+	const [isSearchOpen, setIsSearchOpen] = useState(false)
+	const [showCustomRange, setShowCustomRange] = useState(false)
+	const [customFrom, setCustomFrom] = useState('')
+	const [customTo, setCustomTo] = useState('')
 	const [debouncedQuery, setDebouncedQuery] = useState('')
 	const [showScrollTop, setShowScrollTop] = useState(false)
 	const [highlightTable, setHighlightTable] = useState(false)
@@ -211,10 +225,14 @@ export function DirectorPaymentsCharts({
 			: 0
 
 	const normalizedQuery = debouncedQuery.trim().toLowerCase()
+	const dateRange = resolveCustomRange(customFrom, customTo)
 
 	const filteredStudents = (filter === 'upcoming' ? upcomingRows : students).filter(
 		row => {
 			if (filter !== 'all' && filter !== 'upcoming' && row.kind !== filter) {
+				return false
+			}
+			if (dateRange && (row.date < dateRange.from || row.date > dateRange.to)) {
 				return false
 			}
 			if (!normalizedQuery) return true
@@ -292,10 +310,49 @@ export function DirectorPaymentsCharts({
 	return (
 		<section className={styles.financeSection}>
 			<header className={styles.sectionHead}>
-				<h2 className={styles.sectionTitle}>Финансовый обзор</h2>
-				<p className={styles.sectionMeta}>
-					{incomePlan > 0 ? `Собрано ${collectionPct}% плана` : monthLabel}
-				</p>
+				<div className={styles.sectionHeadTitle}>
+					<h2 className={styles.sectionTitle}>Финансовый обзор</h2>
+					<p className={styles.sectionMeta}>
+						{incomePlan > 0 ? `Собрано ${collectionPct}% плана` : monthLabel}
+					</p>
+				</div>
+
+				<div className={styles.paySearchWrap}>
+					{isSearchOpen ? (
+						<div className={styles.paySearchPopover}>
+							<SearchField
+								value={query}
+								onChange={setQuery}
+								placeholder='Имя или телефон'
+								aria-label='Поиск студентов'
+								className={styles.paySearch}
+							/>
+						</div>
+					) : null}
+					<button
+						type='button'
+						className={styles.paySearchToggle}
+						aria-label='Поиск студентов'
+						aria-expanded={isSearchOpen}
+						onClick={() => setIsSearchOpen(current => !current)}
+					>
+						<svg viewBox='0 0 20 20' fill='none' aria-hidden>
+							<circle
+								cx='8.5'
+								cy='8.5'
+								r='5.5'
+								stroke='currentColor'
+								strokeWidth='1.8'
+							/>
+							<path
+								d='M12.5 12.5 17 17'
+								stroke='currentColor'
+								strokeWidth='1.8'
+								strokeLinecap='round'
+							/>
+						</svg>
+					</button>
+				</div>
 			</header>
 
 			<div className={styles.metricGrid}>
@@ -444,13 +501,41 @@ export function DirectorPaymentsCharts({
 							</button>
 						)
 					})}
-					<SearchField
-						value={query}
-						onChange={setQuery}
-						placeholder='Имя или телефон'
-						aria-label='Поиск студентов'
-						className={styles.paySearch}
-					/>
+					<button
+						type='button'
+						className={[
+							styles.payFilterTab,
+							styles.payPeriodToggle,
+							showCustomRange ? styles.payFilterTabActive : '',
+						]
+							.filter(Boolean)
+							.join(' ')}
+						onClick={() => setShowCustomRange(current => !current)}
+					>
+						Свой период
+					</button>
+					{showCustomRange ? (
+						<div className={styles.payPeriodRange}>
+							<DateRangeField
+								fromValue={customFrom}
+								toValue={customTo}
+								onChangeFrom={setCustomFrom}
+								onChangeTo={setCustomTo}
+							/>
+						</div>
+					) : null}
+					{customFrom || customTo ? (
+						<button
+							type='button'
+							className={styles.payPeriodReset}
+							onClick={() => {
+								setCustomFrom('')
+								setCustomTo('')
+							}}
+						>
+							Сбросить
+						</button>
+					) : null}
 				</div>
 			</div>
 

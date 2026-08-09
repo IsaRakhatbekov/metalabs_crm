@@ -63,7 +63,12 @@ export function StudentsOverview({
 
 		return () => window.clearTimeout(timer)
 	}, [expelledStudentName, studentProfileBasePath, router])
-	const dashboard = buildStudentsDashboard({ students, payments, today })
+	const dashboard = buildStudentsDashboard({
+		students,
+		payments,
+		today,
+		groups,
+	})
 
 	const groupById = new Map(groups.map(group => [group.id, group.name]))
 	const trimmedQuery = query.trim()
@@ -139,6 +144,7 @@ export function StudentsOverview({
 				) : (
 					<StudentsDebtorsTable
 						rows={dashboard.debtorRows}
+						groups={groups.map(group => ({ id: group.id, name: group.name }))}
 						studentProfileBasePath={studentProfileBasePath}
 						recordedBy={recordedBy}
 					/>

@@ -4,6 +4,7 @@
 
 import type { EChartsOption } from 'echarts'
 import { useEffect, useState } from 'react'
+import type { LeaveReasonFull } from '@/entities/leave-reason'
 import { Button } from '@/shared/ui/Button'
 import { Chart } from '@/shared/ui/Chart'
 import { DeadlineIcon } from '@/shared/ui/icons'
@@ -11,10 +12,14 @@ import { Modal } from '@/shared/ui/Modal'
 import { formatEmployeeSalary } from '../model/formatEmployeeSalary'
 import { summarizeEmployeePlans } from '../model/summarizeEmployeePlans'
 import type { EmployeePlan } from '../model/types'
+import { PlanProgressPanel, type PlanProgressStudentOption } from './PlanProgressPanel'
 import styles from './EmployeePlanSummary.module.scss'
 
 type EmployeePlanSummaryProps = {
+	employeeId: string
 	plans: EmployeePlan[]
+	students: PlanProgressStudentOption[]
+	leaveReasons: LeaveReasonFull[]
 }
 
 /** Сколько дней после выполнения плана ещё показывать поздравление. */
@@ -53,7 +58,12 @@ function readCelebratedIds(): string[] {
 	}
 }
 
-export function EmployeePlanSummary({ plans }: EmployeePlanSummaryProps) {
+export function EmployeePlanSummary({
+	employeeId,
+	plans,
+	students,
+	leaveReasons,
+}: EmployeePlanSummaryProps) {
 	const summary = summarizeEmployeePlans(plans)
 	const total = summary.activeCount + summary.fulfilledCount
 	const [celebratePlan, setCelebratePlan] = useState<EmployeePlan | null>(null)
@@ -166,6 +176,14 @@ export function EmployeePlanSummary({ plans }: EmployeePlanSummaryProps) {
 								<DeadlineIcon size={14} />
 								Дедлайн: {formatDate(plan.deadline)}
 							</p>
+							<PlanProgressPanel
+								employeeId={employeeId}
+								plan={plan}
+								canLog
+								canRevoke
+								students={students}
+								leaveReasons={leaveReasons}
+							/>
 						</li>
 					))}
 				</ul>

@@ -10,7 +10,8 @@ type EmployeeFinanceTableProps = {
 	employeeBasePath: string
 }
 
-function formatMoney(amount: number): string {
+function formatMoney(amount: number | null): string {
+	if (amount == null) return '—'
 	return `${amount.toLocaleString('ru-RU')} сом`
 }
 
@@ -30,7 +31,9 @@ export function EmployeeFinanceTable({
 						<th scope='col'>№</th>
 						<th scope='col'>Сотрудник</th>
 						<th scope='col'>Роль</th>
-						<th scope='col'>Оклад</th>
+						<th scope='col'>Оклад/сдельно</th>
+						<th scope='col'>Вычет за пропуски</th>
+						<th scope='col'>Доп. занятия</th>
 						<th scope='col'>Авансы за месяц</th>
 						<th scope='col'>Премии за месяц</th>
 						<th scope='col'>К выплате</th>
@@ -49,7 +52,21 @@ export function EmployeeFinanceTable({
 								</Link>
 							</td>
 							<td className={styles.role}>{row.roleLabel}</td>
-							<td className={styles.amount}>{formatMoney(row.salary)}</td>
+							<td className={styles.amount}>
+								{row.salaryType === 'piece'
+									? formatMoney(row.pieceWorkThisMonth)
+									: formatMoney(row.salary)}
+							</td>
+							<td className={styles.amount}>
+								{row.absenceDeductionThisMonth > 0
+									? formatMoney(row.absenceDeductionThisMonth)
+									: '—'}
+							</td>
+							<td className={styles.amount}>
+								{row.extraLessonsThisMonth > 0
+									? formatMoney(row.extraLessonsThisMonth)
+									: '—'}
+							</td>
 							<td className={styles.amount}>
 								{row.advancesThisMonth > 0
 									? formatMoney(row.advancesThisMonth)

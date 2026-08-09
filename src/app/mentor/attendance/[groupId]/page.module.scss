@@ -182,37 +182,37 @@
 
 .markPresent {
 	&:hover:not(:disabled) {
-		background: rgb(27 122 69 / 8%);
-		color: #1b7a45;
+		background: color-mix(in srgb, var(--status-success-text) 8%, transparent);
+		color: var(--status-success-text);
 
 		.markIcon {
-			color: #1b7a45;
+			color: var(--status-success-text);
 		}
 	}
 
 	&:active:not(:disabled) {
-		background: rgb(27 122 69 / 14%);
+		background: color-mix(in srgb, var(--status-success-text) 14%, transparent);
 	}
 }
 
 .markAbsent {
 	&:hover:not(:disabled) {
-		background: rgb(180 35 24 / 8%);
-		color: #b42318;
+		background: color-mix(in srgb, var(--status-danger-text) 8%, transparent);
+		color: var(--status-danger-text);
 
 		.markIcon {
-			color: #b42318;
+			color: var(--status-danger-text);
 		}
 	}
 
 	&:active:not(:disabled) {
-		background: rgb(180 35 24 / 14%);
+		background: color-mix(in srgb, var(--status-danger-text) 14%, transparent);
 	}
 }
 
 .markOnline {
 	&:hover:not(:disabled) {
-		background: rgb(124 77 255 / 8%);
+		background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 		color: var(--color-primary);
 
 		.markIcon {
@@ -221,7 +221,7 @@
 	}
 
 	&:active:not(:disabled) {
-		background: rgb(124 77 255 / 14%);
+		background: color-mix(in srgb, var(--color-primary) 14%, transparent);
 	}
 }
 
@@ -230,7 +230,7 @@
 	width: 18px;
 	height: 18px;
 	flex-shrink: 0;
-	color: #9aa3af;
+	color: var(--color-text-muted);
 	transition: color 0.15s ease;
 
 	svg {
@@ -240,20 +240,20 @@
 }
 
 .markPresent.markActive {
-	color: #1b7a45;
-	box-shadow: inset 0 -2px 0 #1b7a45;
+	color: var(--status-success-text);
+	box-shadow: inset 0 -2px 0 var(--status-success-text);
 
 	.markIcon {
-		color: #1b7a45;
+		color: var(--status-success-text);
 	}
 }
 
 .markAbsent.markActive {
-	color: #b42318;
-	box-shadow: inset 0 -2px 0 #b42318;
+	color: var(--status-danger-text);
+	box-shadow: inset 0 -2px 0 var(--status-danger-text);
 
 	.markIcon {
-		color: #b42318;
+		color: var(--status-danger-text);
 	}
 }
 

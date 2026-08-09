@@ -24,4 +24,11 @@ export {
 	type ExpenseActionResult,
 } from './api/expenseActions'
 
-export { expenseCategoriesMock, expenseRecordsMock } from './api/mocks'
+export type {
+	ExpenseRangeCategoryTotal,
+	ExpensesForRange,
+} from './model/calcExpensesForRange'
+export { calcExpensesForRange } from './model/calcExpensesForRange'
+export type { ExpenseSeriesPoint } from './model/calcExpenseSeriesForRange'
+export { calcExpenseSeriesForRange } from './model/calcExpenseSeriesForRange'
+

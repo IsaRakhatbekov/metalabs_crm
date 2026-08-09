@@ -1,6 +1,11 @@
 /**
  * Плановая оплата студента из ежемесячной цены группы.
  * Индивидуальные суммы (followsGroupPrice = false) не перезаписываем.
+ *
+ * getGroupById импортируется напрямую из api/groupApi, а не из барреля
+ * @/entities/group: тот баррель реэкспортирует syncGroupStudentsPaymentsAction
+ * и buildGroupStudentRows, которые сами импортируют @/entities/payment —
+ * импорт через барреля дал бы циклическую зависимость group ⇄ payment.
  */
 
 import { getGroupById } from '@/entities/group/api/groupApi'

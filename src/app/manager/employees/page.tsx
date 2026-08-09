@@ -39,7 +39,11 @@ export default async function ManagerEmployeesPage() {
 				<h1 className={styles.title}>Сотрудники</h1>
 			</header>
 
-			<EmployeesTable pairs={pairs} groupBasePath='/manager/groups' />
+			<EmployeesTable
+				pairs={pairs}
+				groupBasePath='/manager/groups'
+				showSalary={false}
+			/>
 		</section>
 	)
 }

@@ -20,4 +20,3 @@ export {
 	updateClassroomAction,
 } from './api/classroomActions'
 
-export { classroomsMock } from './api/mocks'

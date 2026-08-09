@@ -23,7 +23,17 @@ export type PendingAdvance = {
 	employeeName: string
 }
 
-export type PendingAction = PendingExpense | PendingAdvance
+export type PendingPiecePayment = {
+	kind: 'piece-payment'
+	amount: number
+	/** YYYY-MM-DD */
+	date: string
+	note: string
+	employeeId: string
+	employeeName: string
+}
+
+export type PendingAction = PendingExpense | PendingAdvance | PendingPiecePayment
 
 const pendingByChat = new Map<number, PendingAction>()
 

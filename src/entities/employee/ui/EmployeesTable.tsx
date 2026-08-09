@@ -17,6 +17,8 @@ type EmployeesTableProps = {
 	groupBasePath: string
 	/** Базовый путь карточки сотрудника, напр. /director/employees */
 	employeeBasePath?: string
+	/** Колонка «Оклад» — по умолчанию видна; менеджеру её видеть не нужно */
+	showSalary?: boolean
 }
 
 function EmployeeCells({
@@ -78,6 +80,7 @@ export function EmployeesTable({
 	pairs,
 	groupBasePath,
 	employeeBasePath,
+	showSalary = true,
 }: EmployeesTableProps) {
 	if (pairs.length === 0) {
 		return <p className={styles.empty}>Нет назначений</p>
@@ -97,7 +100,7 @@ export function EmployeesTable({
 						<th scope='col'>Дни</th>
 						<th scope='col'>Время</th>
 						<th scope='col'>Прогресс курса</th>
-						<th scope='col'>Оклад</th>
+						{showSalary ? <th scope='col'>Оклад</th> : null}
 					</tr>
 				</thead>
 				{pairs.map(pair => (
@@ -114,7 +117,7 @@ export function EmployeesTable({
 							<td rowSpan={2} className={styles.progressCell}>
 								<ProgressBar value={pair.progress} />
 							</td>
-							<SalaryCell row={pair.mentor} />
+							{showSalary ? <SalaryCell row={pair.mentor} /> : null}
 						</tr>
 						<tr>
 							<EmployeeCells
@@ -122,7 +125,7 @@ export function EmployeesTable({
 								groupBasePath={groupBasePath}
 								employeeBasePath={employeeBasePath}
 							/>
-							<SalaryCell row={pair.support} />
+							{showSalary ? <SalaryCell row={pair.support} /> : null}
 						</tr>
 					</tbody>
 				))}

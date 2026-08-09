@@ -315,13 +315,13 @@
 
 .availabilityFree {
 	background: var(--color-success-soft);
-	color: #047857;
-	border: 1px solid #a7f3d0;
+	color: var(--status-success-text);
+	border: 1px solid var(--status-success-text);
 }
 
 .availabilityBusy {
 	background: var(--color-danger-soft);
-	color: #b91c1c;
+	color: var(--status-danger-text);
 	border: 1px solid var(--color-danger-border);
 }
 
@@ -366,7 +366,7 @@
 	background: var(--color-primary);
 	border-color: var(--color-primary);
 	color: #fff;
-	box-shadow: 0 4px 10px rgb(124 77 255 / 24%);
+	box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary) 24%, transparent);
 
 	&:hover {
 		background: var(--color-primary-hover);
@@ -427,7 +427,7 @@
 	background: var(--color-primary);
 	border-color: var(--color-primary);
 	color: #fff;
-	box-shadow: 0 4px 10px rgb(124 77 255 / 24%);
+	box-shadow: 0 4px 10px color-mix(in srgb, var(--color-primary) 24%, transparent);
 
 	&:hover {
 		background: var(--color-primary-hover);

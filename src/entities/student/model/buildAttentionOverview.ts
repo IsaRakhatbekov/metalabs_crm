@@ -94,3 +94,20 @@ export function buildAttentionOverview(
 export function filterNeedsAttention(items: AttentionItem[]): AttentionItem[] {
 	return items.filter(item => item.severity !== 'ok')
 }
+
+/**
+ * Убирает студентов, чей текущий эпизод пропусков подряд уже отмечен решённым
+ * (entities/attention-resolution) — иначе сотрудники продолжают звонить тому,
+ * с кем уже разобрались. Если студент пропустит больше уроков подряд, чем было
+ * на момент отметки, — это новый эпизод, и студент снова попадёт в список.
+ */
+export function filterUnresolvedAttention(
+	items: AttentionItem[],
+	resolvedStreakByStudentId: Map<string, number>,
+): AttentionItem[] {
+	return items.filter(item => {
+		const resolvedStreak = resolvedStreakByStudentId.get(item.studentId)
+		if (resolvedStreak === undefined) return true
+		return item.consecutiveMissedLessons > resolvedStreak
+	})
+}
