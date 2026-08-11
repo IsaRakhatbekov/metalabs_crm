@@ -1,0 +1,52 @@
+.root {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.toggle {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	min-height: 32px;
+	margin: 0;
+	padding: 6px 10px;
+	border-radius: 8px;
+	border: 1px solid var(--color-border);
+	background: var(--color-surface);
+	color: var(--status-neutral-text);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	box-sizing: border-box;
+	white-space: nowrap;
+}
+
+.toggle:hover {
+	border-color: var(--color-border-strong);
+}
+
+.toggleActive {
+	border-color: var(--color-primary);
+	background: var(--status-info-bg);
+	color: var(--color-primary);
+}
+
+.reset {
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	color: var(--color-text-secondary);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: underline;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.reset:hover {
+	color: var(--color-text);
+}

@@ -1,0 +1,105 @@
+.root {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	max-width: 640px;
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 20px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+}
+
+.sectionTitle {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 700;
+}
+
+.hint {
+	margin: 0;
+	font-size: 13px;
+	color: var(--color-text-muted);
+}
+
+.photoRow {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+}
+
+.photoSlot {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	flex: 1;
+	min-width: 220px;
+}
+
+.photoLabel {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.photoPreview {
+	width: 100%;
+	max-width: 260px;
+	max-height: 160px;
+	border-radius: var(--radius-md);
+	border: 1px solid var(--color-border);
+	object-fit: contain;
+}
+
+.photoPlaceholder {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	max-width: 260px;
+	height: 120px;
+	border: 1px dashed var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface-muted);
+	color: var(--color-text-muted);
+}
+
+.fileInput {
+	display: none;
+}
+
+.formRow {
+	display: flex;
+	gap: 12px;
+
+	> * {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+.error {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--status-danger-text);
+}
+
+.success {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--status-success-text);
+}
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}

@@ -4,6 +4,7 @@
 
 import Link from 'next/link'
 import { getAttentionResolutions } from '@/entities/attention-resolution'
+import { getContracts } from '@/entities/contract'
 import { EmployeePlanSummary, getEmployeeById } from '@/entities/employee'
 import { getGroups, GROUP_STATUS_LABEL, type GroupStatus } from '@/entities/group'
 import { getHomeworks, type HomeworkFull } from '@/entities/homework'
@@ -16,6 +17,7 @@ import {
 	getStudents,
 	ResolveAttentionButton,
 	RISK_MISSED_LESSONS,
+	type ResolvedAttentionSnapshot,
 } from '@/entities/student'
 import { getCurrentUser } from '@/features/auth'
 import { AttentionIcon } from '@/shared/ui/icons'
@@ -96,6 +98,7 @@ export default async function ManagerPage() {
 		manager,
 		attentionResolutions,
 		studentLeaveReasons,
+		submittedContracts,
 	] = await Promise.all([
 		getGroups(),
 		getStudents(),
@@ -106,6 +109,7 @@ export default async function ManagerPage() {
 		user?.profileId ? getEmployeeById(user.profileId) : Promise.resolve(null),
 		getAttentionResolutions(),
 		getLeaveReasons({ targetType: 'student' }),
+		getContracts({ status: 'submitted' }),
 	])
 
 	const groupById = new Map(groups.map(group => [group.id, group]))
@@ -134,18 +138,19 @@ export default async function ManagerPage() {
 	}
 
 	/** Самая свежая отметка на студента — resolutions отсортированы по убыванию даты. */
-	const resolvedStreakByStudentId = new Map<string, number>()
+	const resolvedSnapshotByStudentId = new Map<string, ResolvedAttentionSnapshot>()
 	for (const resolution of attentionResolutions) {
-		if (resolvedStreakByStudentId.has(resolution.studentId)) continue
-		resolvedStreakByStudentId.set(
-			resolution.studentId,
-			resolution.consecutiveMissedLessonsAtResolution,
-		)
+		if (resolvedSnapshotByStudentId.has(resolution.studentId)) continue
+		resolvedSnapshotByStudentId.set(resolution.studentId, {
+			consecutiveMissedLessons: resolution.consecutiveMissedLessonsAtResolution,
+			missedLessons: resolution.missedLessonsAtResolution,
+			missedHomework: resolution.missedHomeworkAtResolution,
+		})
 	}
 
 	const missedInRow = filterUnresolvedAttention(
 		buildAttentionOverview(groups, lessonsByGroup, homeworksByGroup),
-		resolvedStreakByStudentId,
+		resolvedSnapshotByStudentId,
 	)
 		.filter(item => item.consecutiveMissedLessons >= RISK_MISSED_LESSONS)
 		.sort((a, b) => b.consecutiveMissedLessons - a.consecutiveMissedLessons)
@@ -172,6 +177,10 @@ export default async function ManagerPage() {
 
 	const lessonDateSet = new Set(allLessons.map(lesson => lesson.date))
 	const month = buildMonthGrid(today)
+
+	const contractsSorted = [...submittedContracts]
+		.sort((a, b) => (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''))
+		.slice(0, 5)
 
 	const groupStatusCounts = groups.reduce(
 		(acc, group) => {
@@ -286,6 +295,40 @@ export default async function ManagerPage() {
 							)}
 						</article>
 					</div>
+
+					<article className={styles.infoCard}>
+						<div className={styles.cardHead}>
+							<h3 className={styles.cardTitle}>Договоры</h3>
+							<Link href='/manager/contracts' className={styles.sectionLink}>
+								Все
+							</Link>
+						</div>
+
+						{contractsSorted.length === 0 ? (
+							<p className={styles.inlineMuted}>Новых договоров нет</p>
+						) : (
+							<ul className={styles.attentionList}>
+								{contractsSorted.map(item => (
+									<li key={item.id}>
+										<Link
+											href={`/manager/contracts/${item.id}`}
+											className={styles.attentionItem}
+										>
+											<div className={styles.attentionText}>
+												<p className={styles.attentionName}>{item.fullName}</p>
+												<p className={styles.attentionMeta}>{item.courseName}</p>
+											</div>
+											<div className={styles.attentionReasons}>
+												<p className={styles.attentionReasonLine}>
+													№ {item.contractNumber}
+												</p>
+											</div>
+										</Link>
+									</li>
+								))}
+							</ul>
+						)}
+					</article>
 				</div>
 
 				<aside className={styles.rightColumn}>

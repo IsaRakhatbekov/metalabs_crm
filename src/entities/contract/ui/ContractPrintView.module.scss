@@ -1,0 +1,140 @@
+@page {
+	size: A4;
+	margin: 15mm;
+}
+
+.page {
+	max-width: 210mm;
+	margin: 0 auto;
+	padding: 16mm;
+	background: #fff;
+	color: #000;
+	font-family: 'Times New Roman', Times, serif;
+	font-size: 12px;
+	line-height: 1.35;
+	box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.title {
+	margin: 0 0 3px;
+	font-family: Arial, sans-serif;
+	font-size: 17px;
+	font-weight: 700;
+	color: #1f3864;
+	text-align: center;
+}
+
+.subtitle {
+	margin: 0 0 2px;
+	font-family: Arial, sans-serif;
+	font-size: 13px;
+	font-weight: 700;
+	color: #1f3864;
+	text-align: center;
+}
+
+.courseNote {
+	margin: 0 0 12px;
+	font-family: Arial, sans-serif;
+	font-size: 11px;
+	color: #2e5fae;
+	text-align: center;
+}
+
+.dateLine {
+	margin: 0 0 12px;
+	font-size: 11px;
+	white-space: pre-wrap;
+}
+
+.body {
+	margin: 0 0 4px;
+	font-size: 11px;
+}
+
+.bodyJustify {
+	margin: 0 0 4px;
+	font-size: 12px;
+	text-align: justify;
+}
+
+.sectionHeader {
+	margin: 12px 0 3px;
+	font-size: 12px;
+	font-weight: 700;
+	color: #1f3864;
+}
+
+.divider {
+	margin: 20px 0 8px;
+	border: none;
+	border-top: 1px solid #2e5fae;
+}
+
+.item {
+	margin: 3px 0 4px;
+	font-size: 12px;
+	text-align: justify;
+
+	b {
+		font-weight: 700;
+	}
+}
+
+.subHeader {
+	margin: 0 0 3px;
+	font-size: 12px;
+	font-weight: 700;
+	text-align: justify;
+}
+
+.subHeaderBody {
+	margin: 0 0 4px;
+	font-size: 12px;
+	text-align: justify;
+}
+
+.list {
+	margin: 0 0 4px;
+	padding-left: 20px;
+	list-style-type: "— ";
+
+	li {
+		margin: 0 0 3px;
+		font-size: 12px;
+	}
+}
+
+.listDisc {
+	list-style-type: disc;
+}
+
+.table {
+	width: 100%;
+	margin: 8px 0 16px;
+	border-collapse: collapse;
+
+	td {
+		border: 1px solid #bfbfbf;
+		padding: 4px 6px;
+		font-size: 11px;
+		vertical-align: middle;
+
+		b {
+			font-weight: 700;
+		}
+	}
+}
+
+.stamp {
+	margin: 8px 0 0;
+	font-size: 11px;
+	text-align: center;
+}
+
+@media print {
+	.page {
+		box-shadow: none;
+		padding: 0;
+	}
+}

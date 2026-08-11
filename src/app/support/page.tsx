@@ -3,6 +3,7 @@
  */
 
 import Link from 'next/link'
+import { getAttentionResolutions } from '@/entities/attention-resolution'
 import { getEmployeeById } from '@/entities/employee'
 import { getGroups, GroupStatusBadge, type GroupFull } from '@/entities/group'
 import {
@@ -19,7 +20,13 @@ import {
 	type LessonFull,
 } from '@/entities/lesson'
 import { getPortfolios } from '@/entities/portfolio'
-import { buildAttentionOverview, buildUpcomingBirthdays, getStudents } from '@/entities/student'
+import {
+	buildAttentionOverview,
+	buildUpcomingBirthdays,
+	filterUnresolvedAttention,
+	getStudents,
+	type ResolvedAttentionSnapshot,
+} from '@/entities/student'
 import { getCurrentUser } from '@/features/auth'
 import { SupportOverviewCharts, type GroupProgressChart } from './SupportOverviewCharts'
 import styles from './page.module.scss'
@@ -151,13 +158,14 @@ export default async function SupportPage() {
 	const today = todayValue()
 	const user = await getCurrentUser()
 	const CURRENT_SUPPORT_ID = user?.profileId ?? ''
-	const [employee, myGroupsRaw, todayLessonsAll, pendingPortfolios, allStudents] =
+	const [employee, myGroupsRaw, todayLessonsAll, pendingPortfolios, allStudents, attentionResolutions] =
 		await Promise.all([
 			getEmployeeById(CURRENT_SUPPORT_ID),
 			getGroups({ supportId: CURRENT_SUPPORT_ID }),
 			getLessons({ date: today }),
 			getPortfolios({ status: 'pending' }),
 			getStudents(),
+			getAttentionResolutions(),
 		])
 
 	// Отчисленные не должны считаться в «текущем составе» (счётчики, дефолтные
@@ -205,10 +213,22 @@ export default async function SupportPage() {
 		myGroupIds.has(item.groupId),
 	).length
 
-	const attentionOverview = buildAttentionOverview(
-		myGroups,
-		lessonsByGroup,
-		homeworksByGroup,
+	const resolvedSnapshotByStudentId = new Map<string, ResolvedAttentionSnapshot>()
+	for (const resolution of attentionResolutions) {
+		if (resolvedSnapshotByStudentId.has(resolution.studentId)) continue
+		resolvedSnapshotByStudentId.set(resolution.studentId, {
+			consecutiveMissedLessons: resolution.consecutiveMissedLessonsAtResolution,
+			missedLessons: resolution.missedLessonsAtResolution,
+			missedHomework: resolution.missedHomeworkAtResolution,
+		})
+	}
+
+	const attentionOverview = filterUnresolvedAttention(
+		buildAttentionOverview(myGroups, lessonsByGroup, homeworksByGroup),
+		resolvedSnapshotByStudentId,
+	)
+	const phoneByStudentId = Object.fromEntries(
+		allStudents.map(student => [student.id, student.phone]),
 	)
 
 	let attendanceSum = 0
@@ -318,6 +338,7 @@ export default async function SupportPage() {
 						<SupportOverviewCharts
 							avgCourseProgress={avgCourseProgress}
 							attentionOverview={attentionOverview}
+							phoneByStudentId={phoneByStudentId}
 							missedHomework={missedHomework}
 							returnedHomework={returnedHomework}
 							okHomework={okHomework}

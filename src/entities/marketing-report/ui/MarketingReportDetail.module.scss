@@ -1,0 +1,105 @@
+.root {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 20px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+}
+
+.sectionTitle {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 700;
+}
+
+.fieldsGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	align-items: end;
+	gap: 12px 18px;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.fieldLabel {
+	font-size: 14px;
+	color: var(--color-text-muted);
+}
+
+.fieldValue {
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--color-text);
+	white-space: pre-wrap;
+}
+
+.itemCard {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface-muted);
+}
+
+.itemTitle {
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.itemMeta {
+	font-size: 14px;
+	color: var(--color-text-secondary);
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	min-height: 22px;
+	padding: 0 8px;
+	border-radius: var(--radius-pill);
+	background: var(--color-primary-soft);
+	color: var(--color-primary);
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.empty {
+	margin: 0;
+	font-size: 14px;
+	color: var(--color-text-secondary);
+}
+
+.commentForm {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.error {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--status-danger-text);
+}
+
+.success {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--status-success-text);
+}

@@ -173,6 +173,7 @@ export async function updateEmployeeAction(input: {
 					fullName,
 					phone,
 					role,
+					roles: [role],
 					status: 'active',
 					profileId: employee.id,
 				})

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
+import { CheckInButton, type EmployeeCheckInFull } from '@/entities/employee-checkin'
 import { GroupStatusBadge, type GroupFull } from '@/entities/group'
 import type { TodayAttendanceItem } from '../model/buildTodayAttendanceQueue'
 import styles from './AttendanceHub.module.scss'
@@ -28,6 +29,8 @@ type AttendanceHubProps = {
 	todayItems: TodayAttendanceItem[]
 	groups: GroupFull[]
 	groupStats?: Record<string, AttendanceGroupStat>
+	/** Свой чек-ин («Я на месте») по каждому сегодняшнему уроку, ключ — lessonId */
+	myCheckInsByLessonId?: Record<string, EmployeeCheckInFull>
 }
 
 function todayLabel(): string {
@@ -58,6 +61,7 @@ export function AttendanceHub({
 	todayItems,
 	groups,
 	groupStats,
+	myCheckInsByLessonId,
 }: AttendanceHubProps) {
 	const toMarkCount = todayItems.filter(item => !item.marked).length
 	const sortedToday = [...todayItems].sort((a, b) =>
@@ -105,49 +109,64 @@ export function AttendanceHub({
 									/>
 								</div>
 
-								<Link
-									href={`${basePath}/${item.groupId}?date=${item.date}`}
-									className={[
-										styles.lessonCard,
-										item.marked ? styles.lessonDone : styles.lessonPending,
-									].join(' ')}
-								>
-									<div className={styles.lessonMain}>
-										<h3 className={styles.lessonGroup}>{item.groupName}</h3>
-										{item.topic ? (
-											<p className={styles.lessonTopic}>{item.topic}</p>
-										) : null}
-										<p className={styles.lessonMeta}>
-											{item.studentCount} студентов
-										</p>
-									</div>
+								<div className={styles.lessonCol}>
+									<Link
+										href={`${basePath}/${item.groupId}?date=${item.date}`}
+										className={[
+											styles.lessonCard,
+											item.marked ? styles.lessonDone : styles.lessonPending,
+										].join(' ')}
+									>
+										<div className={styles.lessonMain}>
+											<h3 className={styles.lessonGroup}>{item.groupName}</h3>
+											{item.topic ? (
+												<p className={styles.lessonTopic}>{item.topic}</p>
+											) : null}
+											<p className={styles.lessonMeta}>
+												{item.studentCount} студентов
+											</p>
+										</div>
 
-									{item.marked ? (
-										<div className={styles.markedBox}>
-											<span className={styles.markedChip}>
-												<CheckIcon />
-												{item.presentCount}/{item.studentCount}
-											</span>
-											<span
-												className={styles.markedBar}
-												style={
-													{
-														'--fill': `${
-															item.studentCount === 0
-																? 0
-																: Math.round(
-																		(item.presentCount / item.studentCount) *
-																			100,
-																	)
-														}%`,
-													} as CSSProperties
-												}
+										{item.marked ? (
+											<div className={styles.markedBox}>
+												<span className={styles.markedChip}>
+													<CheckIcon />
+													{item.presentCount}/{item.studentCount}
+												</span>
+												<span
+													className={styles.markedBar}
+													style={
+														{
+															'--fill': `${
+																item.studentCount === 0
+																	? 0
+																	: Math.round(
+																			(item.presentCount / item.studentCount) *
+																				100,
+																		)
+															}%`,
+														} as CSSProperties
+													}
+												/>
+											</div>
+										) : (
+											<span className={styles.markAction}>Отметить</span>
+										)}
+									</Link>
+
+									{myCheckInsByLessonId ? (
+										<div className={styles.selfCheckInRow}>
+											<CheckInButton
+												groupId={item.groupId}
+												groupName={item.groupName}
+												lessonId={item.lessonId}
+												date={item.date}
+												scheduledTime={item.timeStart}
+												existing={myCheckInsByLessonId[item.lessonId] ?? null}
 											/>
 										</div>
-									) : (
-										<span className={styles.markAction}>Отметить</span>
-									)}
-								</Link>
+									) : null}
+								</div>
 							</li>
 						))}
 					</ol>

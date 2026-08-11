@@ -30,10 +30,17 @@ const TYPE_LABEL: Record<AbsenceType, string> = {
 	'day-off': 'Отгул',
 	substitution: 'Замена',
 	'extra-lesson': 'Доп. занятие',
+	late: 'Опоздание',
 }
 
+/**
+ * 'no-show' (Не пришёл) сознательно исключён из ручного выбора — с введением
+ * фото-отметки прихода эти записи будет создавать система автоматически по
+ * пропущенному чек-ину, а не человек руками (см. project-metalabs-employee-checkin).
+ * Тип остаётся в модели и в TYPE_LABEL — старые и будущие авто-записи всё ещё
+ * корректно отображаются в истории ниже.
+ */
 const TYPE_OPTIONS = [
-	{ value: 'no-show', label: TYPE_LABEL['no-show'] },
 	{ value: 'vacation', label: TYPE_LABEL.vacation },
 	{ value: 'day-off', label: TYPE_LABEL['day-off'] },
 	{ value: 'substitution', label: TYPE_LABEL.substitution },
@@ -61,7 +68,7 @@ export function EmployeeAbsenceBlock({
 	const [isPending, startTransition] = useTransition()
 	const [error, setError] = useState('')
 	const [form, setForm] = useState({
-		type: 'no-show' as AbsenceType,
+		type: 'vacation' as AbsenceType,
 		dateFrom: '',
 		dateTo: '',
 		substituteEmployeeId: '',
@@ -78,7 +85,7 @@ export function EmployeeAbsenceBlock({
 
 	const reset = () =>
 		setForm({
-			type: 'no-show',
+			type: 'vacation',
 			dateFrom: '',
 			dateTo: '',
 			substituteEmployeeId: '',

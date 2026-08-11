@@ -10,6 +10,7 @@ import {
 	getHomeworksByGroupId,
 } from '@/entities/homework'
 import {
+	buildTopicsToReview,
 	calcConductedLessonsCount,
 	calcConsecutiveMissedLessons,
 	calcGroupCourseProgress,
@@ -75,6 +76,7 @@ export default async function MentorStudentDetailsPage({
 		student.id,
 		groupLessons,
 	)
+	const topicsToReview = buildTopicsToReview(student.id, groupLessons)
 
 	return (
 		<section className={styles.section}>
@@ -93,6 +95,8 @@ export default async function MentorStudentDetailsPage({
 				readOnly
 				consecutiveMissedLessons={consecutiveMissedLessons}
 				attentionResolution={attentionResolution}
+				topicsToReview={topicsToReview}
+				lessonBasePath={`/mentor/groups/${group.id}/lessons`}
 			/>
 		</section>
 	)

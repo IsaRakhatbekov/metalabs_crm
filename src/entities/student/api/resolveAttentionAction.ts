@@ -1,10 +1,11 @@
 'use server'
 
 /**
- * Отмечает эпизод пропусков подряд у студента решённым: сотрудник созвонился
- * со студентом и разобрался. Пока не начнётся новый эпизод (пропусков подряд
- * станет больше, чем было на момент отметки), студент не показывается в
- * виджетах «Пропустили подряд» / «Нужно внимание».
+ * Отмечает эпизод риска у студента решённым: сотрудник созвонился со студентом
+ * (пропуски подряд, общая посещаемость или несданные ДЗ — любая причина, из-за
+ * которой он попал в «Критично»/«Внимание») и разобрался. Пока ни один из трёх
+ * показателей не станет хуже, чем был на момент отметки, студент не показывается
+ * в виджетах «Пропустили подряд» / «Нужно внимание».
  */
 
 import { revalidatePath } from 'next/cache'
@@ -13,10 +14,15 @@ import {
 	type AttentionResolutionFull,
 } from '@/entities/attention-resolution'
 import { getGroupById } from '@/entities/group'
-import { calcConsecutiveMissedLessons, getLessonsByGroupId } from '@/entities/lesson'
+import { calcMissedHomework, getHomeworksByGroupId } from '@/entities/homework'
+import {
+	calcConsecutiveMissedLessons,
+	calcStudentAttendanceCounts,
+	getLessonsByGroupId,
+} from '@/entities/lesson'
 /** getCurrentUser — напрямую из api/, не из барреля entities/user: см. комментарий в самом файле. */
 import { getCurrentUser } from '@/entities/user/api/getCurrentUser'
-import { RISK_MISSED_LESSONS } from '../model/buildAttentionOverview'
+import { RISK_MISSED_HOMEWORK, RISK_MISSED_LESSONS } from '../model/buildAttentionOverview'
 import { getStudentById } from './studentApi'
 
 export type ResolveAttentionActionResult =
@@ -54,16 +60,31 @@ export async function resolveAttentionAction(
 		}
 	}
 
-	const lessons = group ? await getLessonsByGroupId(group.id) : []
+	const [lessons, homeworks] = group
+		? await Promise.all([
+				getLessonsByGroupId(group.id),
+				getHomeworksByGroupId(group.id),
+			])
+		: [[], []]
 	const consecutiveMissedLessons = calcConsecutiveMissedLessons(studentId, lessons)
+	const attendanceCounts = calcStudentAttendanceCounts(studentId, lessons)
+	const missedLessons = attendanceCounts.total - attendanceCounts.present
+	const missedHomework = calcMissedHomework(studentId, homeworks).missed
 
-	if (consecutiveMissedLessons < RISK_MISSED_LESSONS) {
-		return { ok: false, error: 'У студента сейчас нет пропусков подряд' }
+	const isAtRisk =
+		consecutiveMissedLessons >= RISK_MISSED_LESSONS ||
+		missedLessons >= RISK_MISSED_LESSONS ||
+		missedHomework >= RISK_MISSED_HOMEWORK
+
+	if (!isAtRisk) {
+		return { ok: false, error: 'У студента сейчас нет поводов для внимания' }
 	}
 
 	const resolution = await createAttentionResolution({
 		studentId,
 		consecutiveMissedLessonsAtResolution: consecutiveMissedLessons,
+		missedLessonsAtResolution: missedLessons,
+		missedHomeworkAtResolution: missedHomework,
 		resolvedBy: reviewer.id,
 		resolvedByName: reviewer.fullName,
 		comment: null,

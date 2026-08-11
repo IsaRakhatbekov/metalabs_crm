@@ -24,6 +24,11 @@ const REPORTS = [
 		title: 'Причины ухода',
 		meta: 'Студенты и сотрудники по причинам',
 	},
+	{
+		href: '/director/reports/employee-attendance',
+		title: 'Посещаемость сотрудников',
+		meta: 'Кто пришёл, опоздал или не отметился',
+	},
 ] as const
 
 export default function DirectorReportsPage() {

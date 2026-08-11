@@ -121,6 +121,7 @@ export async function registerStudentAction(input: {
 			status: 'active',
 			enrollmentFormat: input.enrollmentFormat,
 			birthDate: null,
+			avatarUrl: null,
 		})
 
 		await ensurePaymentFromGroup(student.id, group.id)
@@ -131,6 +132,7 @@ export async function registerStudentAction(input: {
 			fullName,
 			phone,
 			role: 'student',
+			roles: ['student'],
 			status: 'active',
 			profileId: student.id,
 		})

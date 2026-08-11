@@ -125,7 +125,10 @@ export async function createAuthUser(
 export async function updateAuthUser(
 	id: string,
 	input: Partial<
-		Pick<AuthUser, 'status' | 'profileId' | 'fullName' | 'phone' | 'password'>
+		Pick<
+			AuthUser,
+			'status' | 'profileId' | 'fullName' | 'phone' | 'password' | 'role'
+		>
 	>,
 ): Promise<AuthUser | null> {
 	if (API_BASE) {
@@ -160,5 +163,27 @@ export function homePathForRole(role: AuthUser['role']): string {
 			return '/support'
 		case 'student':
 			return '/student'
+		case 'marketing':
+			return '/marketing'
+	}
+}
+
+/** Обратное соответствие: префикс раздела → роль, которой он принадлежит. */
+export function roleForPrefix(prefix: string): UserRole | null {
+	switch (prefix) {
+		case '/director':
+			return 'director'
+		case '/manager':
+			return 'manager'
+		case '/mentor':
+			return 'mentor'
+		case '/support':
+			return 'support'
+		case '/student':
+			return 'student'
+		case '/marketing':
+			return 'marketing'
+		default:
+			return null
 	}
 }

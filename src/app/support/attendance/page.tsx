@@ -1,5 +1,6 @@
 /** Посещаемость саппорта: сегодня отметить + все группы. */
 
+import { buildLatestCheckInByLessonId, getEmployeeCheckIns } from '@/entities/employee-checkin'
 import { getGroups } from '@/entities/group'
 import {
 	AttendanceHub,
@@ -20,9 +21,10 @@ function todayValue(): string {
 export default async function SupportAttendancePage() {
 	const today = todayValue()
 	const user = await getCurrentUser()
-	const [myGroups, lessons] = await Promise.all([
+	const [myGroups, lessons, myCheckIns] = await Promise.all([
 		getGroups({ supportId: user?.profileId ?? '' }),
 		getLessons(),
+		getEmployeeCheckIns({ employeeId: user?.profileId ?? '', date: today }),
 	])
 
 	const lessonsToday = lessons.filter(lesson => lesson.date === today)
@@ -32,6 +34,7 @@ export default async function SupportAttendancePage() {
 	}))
 	const todayItems = buildTodayAttendanceQueue(activeRosterGroups, lessonsToday)
 	const groupStats = calcGroupAttendanceStats(lessons)
+	const myCheckInsByLessonId = buildLatestCheckInByLessonId(myCheckIns)
 
 	return (
 		<AttendanceHub
@@ -39,6 +42,7 @@ export default async function SupportAttendancePage() {
 			todayItems={todayItems}
 			groups={myGroups}
 			groupStats={groupStats}
+			myCheckInsByLessonId={myCheckInsByLessonId}
 		/>
 	)
 }

@@ -10,6 +10,7 @@ import {
 	getHomeworksByGroupId,
 } from '@/entities/homework'
 import {
+	buildTopicsToReview,
 	calcConductedLessonsCount,
 	calcConsecutiveMissedLessons,
 	calcGroupCourseProgress,
@@ -83,6 +84,7 @@ export default async function DirectorStudentDetailsPage({
 		student.id,
 		groupLessons,
 	)
+	const topicsToReview = buildTopicsToReview(student.id, groupLessons, todayValue())
 
 	const groupOptions = groups.map(item => ({
 		id: item.id,
@@ -107,6 +109,7 @@ export default async function DirectorStudentDetailsPage({
 				leaveReasons={leaveReasons}
 				consecutiveMissedLessons={consecutiveMissedLessons}
 				attentionResolution={attentionResolution}
+				topicsToReview={topicsToReview}
 				afterHero={
 					payment ? (
 						<DirectorStudentPayment

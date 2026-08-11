@@ -60,6 +60,8 @@ export type {
 } from './model/calcGroupStats'
 export { buildGroupStudentRows } from './model/buildGroupStudentRows'
 export type { GroupStudentRow } from './model/buildGroupStudentRows'
+export { buildGroupRating } from './model/buildGroupRating'
+export type { GroupRatingRow } from './model/buildGroupRating'
 export {
 	formatGroupDisplayDate,
 	formatGroupScheduleDays,
@@ -67,6 +69,7 @@ export {
 } from './model/formatGroupDisplay'
 export { formatGroupPrice } from './model/formatGroupPrice'
 export { GroupCard } from './ui/GroupCard'
+export { GroupRatingTable } from './ui/GroupRatingTable'
 export { GroupStatusBadge } from './ui/GroupStatusBadge'
 export {
 	GroupDetailView,

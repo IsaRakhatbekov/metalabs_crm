@@ -1,0 +1,88 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+
+.header {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.title {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+}
+
+.subtitle {
+	margin: 0;
+	max-width: 560px;
+	font-size: 14px;
+	color: var(--color-text-muted);
+}
+
+.cardsRow {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: 16px;
+}
+
+.statCard {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 20px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	text-decoration: none;
+	transition: border-color 0.15s ease;
+
+	&:hover {
+		border-color: var(--color-primary);
+	}
+}
+
+.statValue {
+	font-size: 32px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.statLabel {
+	font-size: 14px;
+	color: var(--color-text-secondary);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 20px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	scroll-margin-top: 20px;
+}
+
+.cardHead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.cardTitle {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 700;
+}
+
+.cardHint {
+	font-size: 14px;
+	color: var(--color-text-muted);
+}

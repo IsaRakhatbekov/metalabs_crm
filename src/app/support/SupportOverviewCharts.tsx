@@ -5,6 +5,8 @@
 import { useState } from 'react'
 import { Chart } from '@/shared/ui/Chart'
 import { AttentionOverview, type AttentionItem } from '@/entities/student'
+import { CHART_COLORS } from '@/shared/lib/theme/chartColors'
+import { useTheme } from '@/shared/lib/theme/useTheme'
 import { CheckboxGroup } from '@/shared/ui/Checkbox'
 import { AttentionIcon } from '@/shared/ui/icons'
 import type { EChartsOption } from 'echarts'
@@ -24,6 +26,7 @@ export type GroupProgressChart = {
 type SupportOverviewChartsProps = {
 	avgCourseProgress: number
 	attentionOverview: AttentionItem[]
+	phoneByStudentId: Record<string, string>
 	missedHomework: number
 	returnedHomework: number
 	okHomework: number
@@ -113,6 +116,7 @@ function buildGroupAreaOption(
 export function SupportOverviewCharts({
 	avgCourseProgress,
 	attentionOverview,
+	phoneByStudentId,
 	missedHomework,
 	returnedHomework,
 	okHomework,
@@ -125,6 +129,9 @@ export function SupportOverviewCharts({
 	plannedCount,
 	groupCharts,
 }: SupportOverviewChartsProps) {
+	const theme = useTheme()
+	const c = CHART_COLORS[theme]
+
 	const lowestAttendanceGroup = [...groupCharts].sort(
 		(a, b) => a.avgAttendance - b.avgAttendance,
 	)[0]
@@ -214,10 +221,23 @@ export function SupportOverviewCharts({
 		],
 	}
 
-	const lessonsCalendarData: [string, number][] = lessonDates.map(date => [
-		date,
-		date <= today ? 1 : 2,
-	])
+	const [calendarVisible, setCalendarVisible] = useState({
+		done: true,
+		planned: true,
+	})
+
+	const CALENDAR_ITEMS = [
+		{ id: 'done', label: 'Пройдено', color: c.primary },
+		{ id: 'planned', label: 'Запланировано', color: c.notPlanned },
+	] as const
+
+	const lessonsCalendarData = lessonDates
+		.map((date): [string, number] => [date, date <= today ? 1 : 2])
+		.filter(
+			([, kind]) =>
+				(kind === 1 && calendarVisible.done) ||
+				(kind === 2 && calendarVisible.planned),
+		)
 
 	const lessonsCalendarOption: EChartsOption = {
 		tooltip: {
@@ -232,18 +252,11 @@ export function SupportOverviewCharts({
 			},
 		},
 		visualMap: {
-			show: true,
+			show: false,
 			type: 'piecewise',
-			orient: 'horizontal',
-			left: 'center',
-			bottom: 0,
-			itemSymbol: 'roundRect',
-			itemWidth: 14,
-			itemHeight: 14,
-			textStyle: { color: '#6b7280', fontSize: 12 },
 			pieces: [
-				{ value: 1, label: 'Пройдено', color: '#7c4dff' },
-				{ value: 2, label: 'Запланировано', color: '#d8dbe6' },
+				{ value: 1, color: c.primary },
+				{ value: 2, color: c.notPlanned },
 			],
 		},
 		calendar: {
@@ -255,12 +268,12 @@ export function SupportOverviewCharts({
 			cellSize: ['auto', 16],
 			itemStyle: {
 				borderWidth: 2,
-				borderColor: '#fff',
-				color: '#f3f4f8',
+				borderColor: c.surface,
+				color: c.surfaceMuted,
 			},
 			splitLine: {
 				show: true,
-				lineStyle: { color: '#e8eaf0', width: 1 },
+				lineStyle: { color: c.border, width: 1 },
 			},
 			yearLabel: { show: false },
 			monthLabel: {
@@ -278,13 +291,13 @@ export function SupportOverviewCharts({
 					'Ноя',
 					'Дек',
 				],
-				color: '#6b7280',
+				color: c.textSecondary,
 				fontSize: 11,
 			},
 			dayLabel: {
 				firstDay: 1,
 				nameMap: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
-				color: '#9ca3af',
+				color: c.textMuted,
 				fontSize: 10,
 			},
 		},
@@ -334,6 +347,7 @@ export function SupportOverviewCharts({
 				<AttentionOverview
 					items={attentionOverview}
 					studentBasePath='/support/students'
+					phoneByStudentId={phoneByStudentId}
 				/>
 			</article>
 
@@ -384,6 +398,14 @@ export function SupportOverviewCharts({
 					{formatRuDate(courseStart)} — {formatRuDate(courseEnd)} ·{' '}
 					{lessonDates.length} занятий
 				</p>
+				<CheckboxGroup
+					aria-label='Календарь занятий'
+					items={[...CALENDAR_ITEMS]}
+					checked={calendarVisible}
+					onCheckedChange={(id, next) =>
+						setCalendarVisible(current => ({ ...current, [id]: next }))
+					}
+				/>
 				<Chart option={lessonsCalendarOption} height={220} />
 			</article>
 

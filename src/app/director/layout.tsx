@@ -1,15 +1,18 @@
-import { LogoutButton } from '@/features/auth'
+import { getCurrentUser, LogoutButton } from '@/features/auth'
 import { BrandLogo } from '@/shared/ui/BrandLogo'
 import { PortfolioLink } from '@/shared/ui/PortfolioLink'
+import { RoleSwitcher } from '@/shared/ui/RoleSwitcher'
 import { ThemeToggle } from '@/shared/ui/ThemeToggle'
 import { DirectorNav } from './DirectorNav'
 import styles from './layout.module.scss'
 
-export default function DirectorLayout({
+export default async function DirectorLayout({
 	children,
 }: {
 	children: React.ReactNode
 }) {
+	const user = await getCurrentUser()
+
 	return (
 		<div className={styles.shell}>
 			<aside className={styles.aside}>
@@ -19,6 +22,9 @@ export default function DirectorLayout({
 				</div>
 				<DirectorNav />
 				<div className={styles.asideFooter}>
+					{user ? (
+						<RoleSwitcher roles={user.roles} activeRole={user.role} />
+					) : null}
 					<PortfolioLink />
 					<ThemeToggle />
 					<LogoutButton />

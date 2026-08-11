@@ -1,0 +1,63 @@
+.empty {
+	margin: 0;
+	padding: 18px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	font-size: 15px;
+	color: var(--color-text-secondary);
+}
+
+.tableFrame {
+	overflow-x: auto;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+
+	th,
+	td {
+		padding: 12px 10px;
+		text-align: left;
+		border-bottom: 1px solid var(--color-border);
+		vertical-align: middle;
+	}
+
+	th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--color-text-secondary);
+		white-space: nowrap;
+		background: var(--color-surface-muted);
+	}
+
+	td {
+		color: var(--color-text);
+	}
+
+	tbody tr:last-child td {
+		border-bottom: none;
+	}
+}
+
+.placeCell {
+	width: 64px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	color: var(--color-text-secondary);
+}
+
+.scoreCell {
+	font-weight: 700;
+	color: var(--color-primary);
+}
+
+.highlight td {
+	background: var(--status-info-bg);
+}

@@ -3,17 +3,23 @@
 import { Suspense } from 'react'
 import {
 	CalendarMonth,
+	CalendarPaymentDateFilter,
 	CalendarScopeFilters,
+	filterCalendarByPaymentDateRange,
 	filterCalendarByScope,
 	getCalendar,
 	getMonthRange,
 	getWeekRange,
 	getYearRange,
 	parseCalendarScopeIds,
+	type CalendarPaymentItem,
 	type CalendarViewMode,
 } from '@/entities/calendar'
 import { getClassrooms } from '@/entities/classroom'
 import { getGroups } from '@/entities/group'
+import { getPayments, resolveEffectivePaymentAmount } from '@/entities/payment'
+import { getStudents } from '@/entities/student'
+import { ManagerCalendarLayers } from './ManagerCalendarLayers'
 import styles from './page.module.scss'
 
 type ManagerCalendarPageProps = {
@@ -22,9 +28,45 @@ type ManagerCalendarPageProps = {
 		year?: string
 		month?: string
 		date?: string
+		layers?: string
 		groups?: string
 		classrooms?: string
+		paymentsFrom?: string
+		paymentsTo?: string
 	}>
+}
+
+type CalendarLayers = {
+	lessons: boolean
+	payments: boolean
+	param: string
+}
+
+/** По умолчанию только уроки; оплаты включаются чекбоксом. */
+function resolveLayers(layersParam?: string): CalendarLayers {
+	if (!layersParam?.trim()) {
+		return { lessons: true, payments: false, param: 'lessons' }
+	}
+
+	const parts = new Set(
+		layersParam
+			.split(',')
+			.map(part => part.trim())
+			.filter(Boolean),
+	)
+
+	const lessons = parts.has('lessons')
+	const payments = parts.has('payments')
+
+	if (!lessons && !payments) {
+		return { lessons: true, payments: false, param: 'lessons' }
+	}
+
+	const param = [lessons ? 'lessons' : null, payments ? 'payments' : null]
+		.filter(Boolean)
+		.join(',')
+
+	return { lessons, payments, param }
 }
 
 function resolveView(viewParam?: string): CalendarViewMode {
@@ -71,6 +113,7 @@ export default async function ManagerCalendarPage({
 	const params = await searchParams
 	const mode = resolveView(params.view)
 	const { year, month, date } = resolveDateParts(params)
+	const layers = resolveLayers(params.layers)
 	const scopeGroupIds = parseCalendarScopeIds(params.groups)
 	const scopeClassroomIds = parseCalendarScopeIds(params.classrooms)
 
@@ -81,17 +124,43 @@ export default async function ManagerCalendarPage({
 				? getWeekRange(date)
 				: getMonthRange(year, month)
 
-	const [groups, classrooms] = await Promise.all([
+	const [groups, classrooms, payments, students] = await Promise.all([
 		getGroups(),
 		getClassrooms(),
+		getPayments(),
+		getStudents(),
 	])
+	const studentsById = new Map(students.map(student => [student.id, student]))
+	const groupsById = new Map(groups.map(group => [group.id, group.name]))
+	const groupPriceById = new Map(groups.map(group => [group.id, group.price]))
+
+	const calendarPayments: CalendarPaymentItem[] = payments.map(payment => {
+		const student = studentsById.get(payment.studentId)
+		const groupId = student?.groupId ?? ''
+		const groupPrice = groupId ? groupPriceById.get(groupId) : undefined
+		const amount = resolveEffectivePaymentAmount(
+			payment,
+			groupPrice,
+			payment.nextPlannedDate,
+		).amount
+		return {
+			studentId: payment.studentId,
+			studentName: student?.fullName ?? payment.studentId,
+			plannedDate: payment.nextPlannedDate,
+			status: payment.status,
+			amount,
+			groupId,
+			groupName: groupId ? (groupsById.get(groupId) ?? groupId) : '—',
+		}
+	})
 
 	const calendarRaw = await getCalendar({
 		mode,
 		range,
+		payments: calendarPayments,
 	})
 
-	const calendar = filterCalendarByScope(calendarRaw, {
+	const scoped = filterCalendarByScope(calendarRaw, {
 		groupIds: scopeGroupIds,
 		classroomIds: scopeClassroomIds,
 		groupClassroomById: new Map(
@@ -99,10 +168,21 @@ export default async function ManagerCalendarPage({
 		),
 	})
 
-	const queryExtras: Record<string, string> = {}
+	const calendar = filterCalendarByPaymentDateRange(scoped, {
+		from: params.paymentsFrom,
+		to: params.paymentsTo,
+	})
+
+	const queryExtras: Record<string, string> = { layers: layers.param }
 	if (params.groups?.trim()) queryExtras.groups = params.groups.trim()
 	if (params.classrooms?.trim()) {
 		queryExtras.classrooms = params.classrooms.trim()
+	}
+	if (params.paymentsFrom?.trim()) {
+		queryExtras.paymentsFrom = params.paymentsFrom.trim()
+	}
+	if (params.paymentsTo?.trim()) {
+		queryExtras.paymentsTo = params.paymentsTo.trim()
 	}
 
 	return (
@@ -123,12 +203,20 @@ export default async function ManagerCalendarPage({
 				weekDate={date}
 				calendar={calendar}
 				basePath='/manager/calendar'
-				showPayments={false}
+				showLessons={layers.lessons}
+				showPayments={layers.payments}
 				showLegend={false}
 				queryExtras={queryExtras}
+				studentProfileBasePath='/manager/students'
 				toolbarEnd={
 					<Suspense fallback={null}>
 						<CalendarScopeFilters
+							beforeContent={
+								<>
+									<ManagerCalendarLayers />
+									<CalendarPaymentDateFilter />
+								</>
+							}
 							groups={groups.map(group => ({
 								id: group.id,
 								label: group.name,

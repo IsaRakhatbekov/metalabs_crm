@@ -7,18 +7,30 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { buildWhatsAppHref } from '@/shared/lib/buildWhatsAppHref'
+import { pluralizeRu } from '@/shared/lib/pluralizeRu'
+import { WhatsAppIcon } from '@/shared/ui/icons'
 import type { AttentionItem, AttentionSeverity } from '../model/buildAttentionOverview'
+import { ResolveAttentionButton } from './ResolveAttentionButton'
 import styles from './AttentionOverview.module.scss'
 
 type AttentionOverviewProps = {
 	items: AttentionItem[]
 	studentBasePath: string
+	/** Телефон студента по id — если есть, в таблице появится кнопка WhatsApp. */
+	phoneByStudentId?: Record<string, string>
+}
+
+function buildAttentionWhatsAppHref(phone: string, item: AttentionItem): string {
+	const lessonsWord = pluralizeRu(item.missedLessons, 'урок', 'урока', 'уроков')
+	const message = `Здравствуйте, ${item.studentName}!\nВы пропустили ${item.missedLessons} ${lessonsWord} в группе «${item.groupName}». Всё ли хорошо?\nЕсли есть трудности напишите нам, поможем разобраться!`
+	return buildWhatsAppHref(phone, message)
 }
 
 const SEVERITY_LABEL: Record<AttentionSeverity, string> = {
 	critical: 'Критично',
 	warning: 'Внимание',
-	ok: 'Норм',
+	ok: 'Нормально',
 }
 
 const SEVERITY_BADGE_CLASS: Record<AttentionSeverity, string> = {
@@ -38,6 +50,7 @@ const SEVERITIES: AttentionSeverity[] = ['critical', 'warning', 'ok']
 export function AttentionOverview({
 	items,
 	studentBasePath,
+	phoneByStudentId,
 }: AttentionOverviewProps) {
 	const [selected, setSelected] = useState<AttentionSeverity>('critical')
 
@@ -86,43 +99,66 @@ export function AttentionOverview({
 								<th scope='col'>Студент</th>
 								<th scope='col'>Группа</th>
 								<th scope='col'>Посещаемость</th>
-								<th scope='col'>Пропущено уроков</th>
 								<th scope='col'>Не сдано ДЗ</th>
 								<th scope='col'>Уровень</th>
+								<th scope='col'></th>
+								{phoneByStudentId ? <th scope='col'></th> : null}
 							</tr>
 						</thead>
 						<tbody>
-							{rows.map((item, index) => (
-								<tr key={item.studentId}>
-									<td className={styles.tableIndex}>{index + 1}</td>
-									<td>
-										<Link
-											href={`${studentBasePath}/${item.studentId}`}
-											className={styles.nameLink}
-										>
-											{item.studentName}
-										</Link>
-									</td>
-									<td>{item.groupName}</td>
-									<td>
-										{item.attendanceCounts.total === 0
-											? '—'
-											: `${item.attendanceCounts.present}/${item.attendanceCounts.total}`}
-									</td>
-									<td>{item.missedLessons}</td>
-									<td>{item.missedHomework}</td>
-									<td>
-										<span
-											className={[
-												styles.badge,
-												SEVERITY_BADGE_CLASS[item.severity],
-											].join(' ')}
-										>
-											{SEVERITY_LABEL[item.severity]}
-										</span>
-									</td>
-								</tr>
-							))}
+							{rows.map((item, index) => {
+								const phone = phoneByStudentId?.[item.studentId]
+								return (
+									<tr key={item.studentId}>
+										<td className={styles.tableIndex}>{index + 1}</td>
+										<td>
+											<Link
+												href={`${studentBasePath}/${item.studentId}`}
+												className={styles.nameLink}
+											>
+												{item.studentName}
+											</Link>
+										</td>
+										<td>{item.groupName}</td>
+										<td>
+											{item.attendanceCounts.total === 0
+												? '—'
+												: `${item.attendanceCounts.present}/${item.attendanceCounts.total}`}
+										</td>
+										<td>{item.missedHomework}</td>
+										<td>
+											<span
+												className={[
+													styles.badge,
+													SEVERITY_BADGE_CLASS[item.severity],
+												].join(' ')}
+											>
+												{SEVERITY_LABEL[item.severity]}
+											</span>
+										</td>
+										<td>
+											{item.severity !== 'ok' ? (
+												<ResolveAttentionButton studentId={item.studentId} />
+											) : null}
+										</td>
+										{phoneByStudentId ? (
+											<td>
+												{phone ? (
+													<a
+														href={buildAttentionWhatsAppHref(phone, item)}
+														target='_blank'
+														rel='noopener noreferrer'
+														className={styles.whatsappButton}
+														title='Написать в WhatsApp'
+													>
+														<WhatsAppIcon size={18} />
+													</a>
+												) : null}
+											</td>
+										) : null}
+									</tr>
+								)
+							})}
 						</tbody>
 					</table>
 				</div>

@@ -156,9 +156,17 @@ export default async function StudentPage() {
 				{/* Left: profile + personal */}
 				<div className={styles.leftColumn}>
 					<article className={styles.profileCard}>
-						<div className={styles.avatar} aria-hidden>
-							{getInitials(student.fullName)}
-						</div>
+						{student.avatarUrl ? (
+							<img
+								src={student.avatarUrl}
+								alt={student.fullName}
+								className={styles.avatarPhoto}
+							/>
+						) : (
+							<div className={styles.avatar} aria-hidden>
+								{getInitials(student.fullName)}
+							</div>
+						)}
 						<h2 className={styles.profileName}>{student.fullName}</h2>
 						{group ? <p className={styles.profileRole}>{group.name}</p> : null}
 

@@ -24,4 +24,4 @@ export {
 } from './api/employeeAttendanceActions'
 export type { CreateAbsenceRecordActionResult } from './api/employeeAttendanceActions'
 
-export { ExtraLessonsBoard } from './ui/ExtraLessonsBoard'
+export { LogExtraLessonButton } from './ui/LogExtraLessonButton'

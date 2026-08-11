@@ -27,9 +27,17 @@ export function StudentCard({ student, groupName }: StudentCardProps) {
 		<article className={styles.card}>
 			<div className={styles.header}>
 				<span className={styles.avatarWrap}>
-					<span className={styles.avatar} aria-hidden>
-						{getInitials(student.fullName)}
-					</span>
+					{student.avatarUrl ? (
+						<img
+							src={student.avatarUrl}
+							alt={student.fullName}
+							className={styles.avatarPhoto}
+						/>
+					) : (
+						<span className={styles.avatar} aria-hidden>
+							{getInitials(student.fullName)}
+						</span>
+					)}
 				</span>
 			</div>
 

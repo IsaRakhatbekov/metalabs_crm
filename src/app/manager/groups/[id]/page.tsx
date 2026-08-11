@@ -86,6 +86,13 @@ export default async function ManagerGroupDetailsPage({
 		group.support,
 	)
 
+	const groupMemberIds = new Set(
+		[group.mentor.id, group.support.id].filter(id => id !== 'unassigned'),
+	)
+	const extraLessonEmployees = employees
+		.filter(employee => groupMemberIds.has(employee.id) && employee.salaryType === 'lesson')
+		.map(employee => ({ id: employee.id, fullName: employee.fullName }))
+
 	return (
 		<GroupDetailsClient
 			group={group}
@@ -100,6 +107,7 @@ export default async function ManagerGroupDetailsPage({
 			supportOptions={supportOptions}
 			classrooms={classrooms}
 			canArchive={canArchive}
+			extraLessonEmployees={extraLessonEmployees}
 		/>
 	)
 }

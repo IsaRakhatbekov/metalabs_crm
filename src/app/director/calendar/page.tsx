@@ -3,7 +3,9 @@
 import { Suspense } from 'react'
 import {
 	CalendarMonth,
+	CalendarPaymentDateFilter,
 	CalendarScopeFilters,
+	filterCalendarByPaymentDateRange,
 	filterCalendarByScope,
 	getCalendar,
 	getMonthRange,
@@ -31,6 +33,8 @@ type DirectorCalendarPageProps = {
 		layers?: string
 		groups?: string
 		classrooms?: string
+		paymentsFrom?: string
+		paymentsTo?: string
 	}>
 }
 
@@ -188,16 +192,27 @@ export default async function DirectorCalendarPage({
 		advances: calendarAdvances,
 	})
 
-	const calendar = filterCalendarByScope(calendarRaw, {
+	const scoped = filterCalendarByScope(calendarRaw, {
 		groupIds: scopeGroupIds,
 		classroomIds: scopeClassroomIds,
 		groupClassroomById,
+	})
+
+	const calendar = filterCalendarByPaymentDateRange(scoped, {
+		from: params.paymentsFrom,
+		to: params.paymentsTo,
 	})
 
 	const queryExtras: Record<string, string> = { layers: layers.param }
 	if (params.groups?.trim()) queryExtras.groups = params.groups.trim()
 	if (params.classrooms?.trim()) {
 		queryExtras.classrooms = params.classrooms.trim()
+	}
+	if (params.paymentsFrom?.trim()) {
+		queryExtras.paymentsFrom = params.paymentsFrom.trim()
+	}
+	if (params.paymentsTo?.trim()) {
+		queryExtras.paymentsTo = params.paymentsTo.trim()
 	}
 
 	return (
@@ -228,7 +243,12 @@ export default async function DirectorCalendarPage({
 				toolbarEnd={
 					<Suspense fallback={null}>
 						<CalendarScopeFilters
-							beforeContent={<DirectorCalendarLayers />}
+							beforeContent={
+								<>
+									<DirectorCalendarLayers />
+									<CalendarPaymentDateFilter />
+								</>
+							}
 							groups={groups.map(group => ({
 								id: group.id,
 								label: group.name,

@@ -95,19 +95,30 @@ export function filterNeedsAttention(items: AttentionItem[]): AttentionItem[] {
 	return items.filter(item => item.severity !== 'ok')
 }
 
+export type ResolvedAttentionSnapshot = {
+	consecutiveMissedLessons: number
+	missedLessons: number
+	missedHomework: number
+}
+
 /**
- * Убирает студентов, чей текущий эпизод пропусков подряд уже отмечен решённым
+ * Убирает студентов, чей текущий эпизод риска уже отмечен решённым
  * (entities/attention-resolution) — иначе сотрудники продолжают звонить тому,
- * с кем уже разобрались. Если студент пропустит больше уроков подряд, чем было
- * на момент отметки, — это новый эпизод, и студент снова попадёт в список.
+ * с кем уже разобрались. Если хоть один из трёх показателей (пропуски подряд,
+ * пропуски всего, несданные ДЗ) станет хуже, чем был на момент отметки, — это
+ * новый эпизод, и студент снова попадёт в список.
  */
 export function filterUnresolvedAttention(
 	items: AttentionItem[],
-	resolvedStreakByStudentId: Map<string, number>,
+	resolvedSnapshotByStudentId: Map<string, ResolvedAttentionSnapshot>,
 ): AttentionItem[] {
 	return items.filter(item => {
-		const resolvedStreak = resolvedStreakByStudentId.get(item.studentId)
-		if (resolvedStreak === undefined) return true
-		return item.consecutiveMissedLessons > resolvedStreak
+		const resolved = resolvedSnapshotByStudentId.get(item.studentId)
+		if (!resolved) return true
+		return (
+			item.consecutiveMissedLessons > resolved.consecutiveMissedLessons ||
+			item.missedLessons > resolved.missedLessons ||
+			item.missedHomework > resolved.missedHomework
+		)
 	})
 }

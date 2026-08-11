@@ -2,9 +2,10 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import type { StudentFull } from '@/entities/student'
+import { AvatarUpload, type StudentFull } from '@/entities/student'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
+import { updateMyAvatarAction } from './updateMyAvatarAction'
 import { updateMyProfileAction } from './updateMyProfileAction'
 import styles from './page.module.scss'
 
@@ -22,6 +23,18 @@ export function StudentSettingsForm({ student }: StudentSettingsFormProps) {
 	const [parentPhone, setParentPhone] = useState(student.parentContacts.phone)
 	const [error, setError] = useState<string | null>(null)
 	const [success, setSuccess] = useState(false)
+
+	const handleAvatarUpload = async (dataUrl: string) => {
+		const result = await updateMyAvatarAction(dataUrl)
+		if (result.ok) router.refresh()
+		return result.ok
+	}
+
+	const handleAvatarRemove = async () => {
+		const result = await updateMyAvatarAction(null)
+		if (result.ok) router.refresh()
+		return result.ok
+	}
 
 	const handleSubmit = () => {
 		setError(null)
@@ -54,6 +67,18 @@ export function StudentSettingsForm({ student }: StudentSettingsFormProps) {
 				handleSubmit()
 			}}
 		>
+			<section className={styles.section}>
+				<h2 className={styles.sectionTitle}>Фото профиля</h2>
+				<AvatarUpload
+					avatarUrl={student.avatarUrl}
+					fullName={student.fullName}
+					editable
+					size={72}
+					onUpload={handleAvatarUpload}
+					onRemove={handleAvatarRemove}
+				/>
+			</section>
+
 			<section className={styles.section}>
 				<h2 className={styles.sectionTitle}>Мои данные</h2>
 				<div className={styles.formRow}>

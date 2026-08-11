@@ -4,9 +4,9 @@ import {
 	CalendarIcon,
 	EmployeesIcon,
 	ExpenseIcon,
+	FeedbackIcon,
 	FolderIcon,
 	GridViewIcon,
-	LessonIcon,
 	OverviewIcon,
 	PaymentIcon,
 	PersonIcon,
@@ -58,12 +58,6 @@ const NAV_ITEMS: {
 		Icon: PaymentIcon,
 	},
 	{
-		href: '/director/extra-lessons',
-		label: 'Доп. занятия',
-		match: path => path.startsWith('/director/extra-lessons'),
-		Icon: LessonIcon,
-	},
-	{
 		href: '/director/finance',
 		label: 'Финансы',
 		match: path => path.startsWith('/director/finance'),
@@ -85,6 +79,24 @@ const NAV_ITEMS: {
 		href: '/director/reports',
 		label: 'Отчёты',
 		match: path => path.startsWith('/director/reports'),
+		Icon: ReportsIcon,
+	},
+	{
+		href: '/director/feedback',
+		label: 'Отзывы',
+		match: path => path.startsWith('/director/feedback'),
+		Icon: FeedbackIcon,
+	},
+	{
+		href: '/director/events',
+		label: 'События',
+		match: path => path.startsWith('/director/events'),
+		Icon: CalendarIcon,
+	},
+	{
+		href: '/director/marketing-reports',
+		label: 'Отчёты СММ',
+		match: path => path.startsWith('/director/marketing-reports'),
 		Icon: ReportsIcon,
 	},
 	{

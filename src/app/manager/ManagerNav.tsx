@@ -5,12 +5,14 @@ import { usePathname } from 'next/navigation'
 import type { ComponentType } from 'react'
 import {
 	CalendarIcon,
+	DeadlineIcon,
 	EmployeesIcon,
+	FeedbackIcon,
 	FolderIcon,
-	LessonIcon,
 	OverviewIcon,
 	PaymentIcon,
 	PersonIcon,
+	ReportsIcon,
 	SettingsIcon,
 	type IconProps,
 } from '@/shared/ui/icons'
@@ -55,10 +57,28 @@ const NAV_ITEMS: {
 		Icon: PaymentIcon,
 	},
 	{
-		href: '/manager/extra-lessons',
-		label: 'Доп. занятия',
-		match: path => path.startsWith('/manager/extra-lessons'),
-		Icon: LessonIcon,
+		href: '/manager/contracts',
+		label: 'Договоры',
+		match: path => path.startsWith('/manager/contracts'),
+		Icon: ReportsIcon,
+	},
+	{
+		href: '/manager/feedback',
+		label: 'Отзывы',
+		match: path => path.startsWith('/manager/feedback'),
+		Icon: FeedbackIcon,
+	},
+	{
+		href: '/manager/events',
+		label: 'События',
+		match: path => path.startsWith('/manager/events'),
+		Icon: CalendarIcon,
+	},
+	{
+		href: '/manager/marketing-tasks',
+		label: 'Задачи СММ',
+		match: path => path.startsWith('/manager/marketing-tasks'),
+		Icon: DeadlineIcon,
 	},
 	{
 		href: '/manager/calendar',

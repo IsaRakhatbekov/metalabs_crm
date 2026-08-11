@@ -14,6 +14,7 @@ export {
 	getUserByProfileId,
 	getUsers,
 	homePathForRole,
+	roleForPrefix,
 	updateAuthUser,
 } from './api/userApi'
 export type { GetUsersParams } from './api/userApi'

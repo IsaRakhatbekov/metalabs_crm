@@ -143,9 +143,17 @@ export function StudentsBoard({
 											href={`${studentBasePath}/${student.id}`}
 											className={styles.studentLink}
 										>
-											<span className={styles.avatar} aria-hidden>
-												{getInitials(student.fullName)}
-											</span>
+											{student.avatarUrl ? (
+												<img
+													src={student.avatarUrl}
+													alt={student.fullName}
+													className={styles.avatarPhoto}
+												/>
+											) : (
+												<span className={styles.avatar} aria-hidden>
+													{getInitials(student.fullName)}
+												</span>
+											)}
 											<span className={styles.studentName}>
 												{student.fullName}
 											</span>

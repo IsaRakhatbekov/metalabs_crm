@@ -158,6 +158,18 @@
 	box-shadow: 0 0 0 4px var(--color-success-soft);
 }
 
+.lessonCol {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.selfCheckInRow {
+	display: flex;
+	justify-content: flex-end;
+}
+
 .lessonCard {
 	display: flex;
 	align-items: center;

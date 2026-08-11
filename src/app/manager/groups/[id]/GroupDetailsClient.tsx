@@ -9,6 +9,7 @@ import {
 	findEmployeeOptionLabel,
 	type EmployeeSelectOption,
 } from '@/entities/employee'
+import { LogExtraLessonButton } from '@/entities/employee-attendance'
 import {
 	GROUP_STATUS_OPTIONS,
 	GroupDetailView,
@@ -130,6 +131,8 @@ type GroupDetailsClientProps = {
 	classrooms: ClassroomFull[]
 	/** false — кнопка архивирования скрыта (менеджер с ограниченным доступом) */
 	canArchive?: boolean
+	/** Ментор/саппорт этой группы на почасовой ставке — кандидаты на «Провели доп. урок» */
+	extraLessonEmployees: Array<{ id: string; fullName: string }>
 }
 
 export function GroupDetailsClient({
@@ -145,6 +148,7 @@ export function GroupDetailsClient({
 	supportOptions,
 	classrooms,
 	canArchive = true,
+	extraLessonEmployees,
 }: GroupDetailsClientProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -490,6 +494,13 @@ export function GroupDetailsClient({
 					studentRows={studentRows}
 					headerActions={
 						<div className={styles.headerActions}>
+							<LogExtraLessonButton
+								employees={extraLessonEmployees}
+								students={students.map(student => ({
+									id: student.id,
+									fullName: student.fullName,
+								}))}
+							/>
 							<Button onClick={() => setIsEditing(true)}>Редактировать</Button>
 							{canArchive && group.status !== 'archived' ? (
 								<DeleteButton

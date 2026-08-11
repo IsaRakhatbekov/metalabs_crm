@@ -16,6 +16,7 @@ export {
 	filterCalendarByScope,
 	parseCalendarScopeIds,
 } from './model/filterCalendarByScope'
+export { filterCalendarByPaymentDateRange } from './model/filterCalendarByPaymentDateRange'
 
 export type { MonthGridCell, WeekGridCell } from './model/getMonthGrid'
 export {
@@ -42,6 +43,7 @@ export { getCalendar } from './api/calendarApi'
 export { CalendarMonth } from './ui/CalendarMonth'
 export { CalendarScopeFilters } from './ui/CalendarScopeFilters'
 export type { CalendarScopeFilterOption } from './ui/CalendarScopeFilters'
+export { CalendarPaymentDateFilter } from './ui/CalendarPaymentDateFilter'
 
 export type { CalendarLegendItem } from './ui/groupTones'
 export {

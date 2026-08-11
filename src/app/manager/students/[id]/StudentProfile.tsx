@@ -7,21 +7,23 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 import type { AttentionResolutionFull } from '@/entities/attention-resolution'
 import type { ScoreCounts } from '@/entities/homework'
-import type { AttendanceCounts } from '@/entities/lesson'
+import type { AttendanceCounts, TopicToReview } from '@/entities/lesson'
 import type { LeaveReasonFull } from '@/entities/leave-reason'
 import {
 	AttentionStatusPanel,
+	AvatarUpload,
 	expelStudentAction,
 	updateStudentAction,
 	type EnrollmentFormat,
 	type StudentFull,
 	type StudentStatus,
 } from '@/entities/student'
+import { buildWhatsAppHref } from '@/shared/lib/buildWhatsAppHref'
 import { Button } from '@/shared/ui/Button'
 import { DateField } from '@/shared/ui/DateField'
 import { DeleteButton } from '@/shared/ui/DeleteButton'
 import { IconLabel } from '@/shared/ui/IconLabel'
-import { EmailIcon, PhoneIcon } from '@/shared/ui/icons'
+import { EmailIcon, PhoneIcon, WhatsAppIcon } from '@/shared/ui/icons'
 import { Input } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
 import { Select } from '@/shared/ui/Select'
@@ -86,6 +88,10 @@ type StudentProfileProps = {
 	consecutiveMissedLessons?: number
 	/** Последняя отметка о решении проблемы с пропусками подряд, если была. */
 	attentionResolution?: AttentionResolutionFull | null
+	/** Темы пропущенных уроков — та же логика, что в «Рекомендуем повторить» у самого студента. */
+	topicsToReview?: TopicToReview[]
+	/** Префикс ссылки на урок (без id), напр. `/mentor/groups/<groupId>/lessons`. null/не передан — без ссылки, просто текст. */
+	lessonBasePath?: string | null
 }
 
 function formatRatioHint(
@@ -102,15 +108,6 @@ function formatRuDate(value: string): string {
 	const [year, month, day] = value.split('-')
 	if (!year || !month || !day) return value
 	return `${day}.${month}.${year}`
-}
-
-function getInitials(fullName: string) {
-	return fullName
-		.split(' ')
-		.slice(0, 2)
-		.map(part => part[0])
-		.join('')
-		.toUpperCase()
 }
 
 function RingStat({
@@ -168,6 +165,8 @@ export function StudentProfile({
 	canDelete = true,
 	consecutiveMissedLessons = 0,
 	attentionResolution = null,
+	topicsToReview = [],
+	lessonBasePath = null,
 }: StudentProfileProps) {
 	const router = useRouter()
 	const [isPending, startTransition] = useTransition()
@@ -266,6 +265,20 @@ export function StudentProfile({
 			setIsEditing(false)
 			router.refresh()
 		})
+	}
+
+	const handleAvatarUpload = async (dataUrl: string) => {
+		const updated = await updateStudentAction(student.id, {
+			avatarUrl: dataUrl,
+		})
+		if (updated) router.refresh()
+		return Boolean(updated)
+	}
+
+	const handleAvatarRemove = async () => {
+		const updated = await updateStudentAction(student.id, { avatarUrl: null })
+		if (updated) router.refresh()
+		return Boolean(updated)
 	}
 
 	const closeDeleteModal = () => {
@@ -429,9 +442,14 @@ export function StudentProfile({
 		<div className={styles.profile}>
 			<header className={styles.heroCard}>
 				<div className={styles.header}>
-					<span className={styles.avatar} aria-hidden>
-						{getInitials(student.fullName)}
-					</span>
+					<AvatarUpload
+						avatarUrl={student.avatarUrl}
+						fullName={student.fullName}
+						editable={!readOnly}
+						size={64}
+						onUpload={handleAvatarUpload}
+						onRemove={handleAvatarRemove}
+					/>
 					<div className={styles.headerText}>
 						<p className={styles.eyebrow}>Профиль студента</p>
 						<h1 className={styles.title}>{student.fullName}</h1>
@@ -475,9 +493,25 @@ export function StudentProfile({
 						<h2 className={styles.cardTitle}>Контакты</h2>
 						<div className={styles.fieldsGrid}>
 							<Field label='Телефон'>
-								<IconLabel icon={<PhoneIcon size={18} />}>
-									{student.phone}
-								</IconLabel>
+								<div className={styles.phoneRow}>
+									<IconLabel icon={<PhoneIcon size={18} />}>
+										{student.phone}
+									</IconLabel>
+									{student.phone ? (
+										<a
+											href={buildWhatsAppHref(
+												student.phone,
+												`Здравствуйте, ${student.fullName}!`,
+											)}
+											target='_blank'
+											rel='noopener noreferrer'
+											className={styles.whatsappButton}
+											title='Написать в WhatsApp'
+										>
+											<WhatsAppIcon size={16} />
+										</a>
+									) : null}
+								</div>
 							</Field>
 							<Field label='Gmail'>
 								<IconLabel icon={<EmailIcon size={18} />}>
@@ -586,6 +620,41 @@ export function StudentProfile({
 					</article>
 				</aside>
 			</div>
+
+			<article className={styles.card}>
+				<div className={styles.cardHeadRow}>
+					<h2 className={styles.cardTitle}>Рекомендуем повторить</h2>
+					<span className={styles.reviewCount}>{topicsToReview.length}</span>
+				</div>
+				{topicsToReview.length === 0 ? (
+					<p className={styles.reviewEmpty}>Пропусков нет — повторять пока нечего</p>
+				) : (
+					<ul className={styles.reviewList}>
+						{topicsToReview.map(item =>
+							lessonBasePath ? (
+								<li key={item.lessonId}>
+									<Link
+										href={`${lessonBasePath}/${item.lessonId}`}
+										className={styles.reviewItem}
+									>
+										<span className={styles.reviewTopic}>{item.topic}</span>
+										<span className={styles.reviewDate}>
+											пропущено {formatRuDate(item.date)}
+										</span>
+									</Link>
+								</li>
+							) : (
+								<li key={item.lessonId} className={styles.reviewItemStatic}>
+									<span className={styles.reviewTopic}>{item.topic}</span>
+									<span className={styles.reviewDate}>
+										пропущено {formatRuDate(item.date)}
+									</span>
+								</li>
+							),
+						)}
+					</ul>
+				)}
+			</article>
 
 			<Modal open={isDeleteOpen} onClose={closeDeleteModal} title='Отчислить студента?'>
 				<p className={styles.modalText}>

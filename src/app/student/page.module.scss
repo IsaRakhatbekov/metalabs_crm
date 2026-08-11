@@ -83,6 +83,15 @@
 	letter-spacing: -0.02em;
 }
 
+.avatarPhoto {
+	width: 96px;
+	height: 96px;
+	margin-bottom: 16px;
+	border-radius: 50%;
+	object-fit: cover;
+	box-shadow: 0 10px 24px color-mix(in srgb, var(--color-primary) 28%, transparent);
+}
+
 .profileName {
 	margin: 0 0 4px;
 	font-size: 22px;

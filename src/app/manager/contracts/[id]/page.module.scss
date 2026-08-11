@@ -1,0 +1,25 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.toolbar {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.buttons {
+	display: flex;
+	gap: 8px;
+}
+
+.printButton {
+	width: auto;
+}
+
+@media print {
+	.toolbar {
+		display: none;
+	}
+}

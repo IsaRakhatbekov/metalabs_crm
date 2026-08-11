@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { ensurePaymentFromGroup } from '@/entities/payment'
 /** getCurrentUser — напрямую из api/, не из барреля entities/user: см. комментарий в самом файле. */
 import { getCurrentUser } from '@/entities/user/api/getCurrentUser'
+import { validateAvatarDataUrl } from '../model/validateAvatarDataUrl'
 import { getStudentById, updateStudent } from './studentApi'
 import type { UpdateStudentInput } from '../model/types'
 
@@ -17,6 +18,10 @@ export async function updateStudentAction(
 		!reviewer ||
 		(reviewer.role !== 'director' && reviewer.role !== 'manager')
 	) {
+		return null
+	}
+
+	if (input.avatarUrl != null && !validateAvatarDataUrl(input.avatarUrl)) {
 		return null
 	}
 

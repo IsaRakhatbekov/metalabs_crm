@@ -2,10 +2,13 @@
 
 import {
 	CalendarIcon,
+	FeedbackIcon,
+	FolderIcon,
 	LessonIcon,
 	OverviewIcon,
 	PaymentIcon,
 	PortfolioIcon,
+	ReportsIcon,
 	SettingsIcon,
 	type IconProps,
 } from '@/shared/ui/icons'
@@ -47,10 +50,28 @@ const NAV_ITEMS: {
 		Icon: PortfolioIcon,
 	},
 	{
+		href: '/student/rating',
+		label: 'Рейтинг',
+		match: path => path.startsWith('/student/rating'),
+		Icon: ReportsIcon,
+	},
+	{
 		href: '/student/payment',
 		label: 'Оплата',
 		match: path => path.startsWith('/student/payment'),
 		Icon: PaymentIcon,
+	},
+	{
+		href: '/student/contract',
+		label: 'Договор',
+		match: path => path.startsWith('/student/contract'),
+		Icon: FolderIcon,
+	},
+	{
+		href: '/student/feedback',
+		label: 'Отзывы',
+		match: path => path.startsWith('/student/feedback'),
+		Icon: FeedbackIcon,
 	},
 	{
 		href: '/student/settings',

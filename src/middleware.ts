@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { getUserById, homePathForRole } from '@/entities/user'
+import { getUserById, homePathForRole, roleForPrefix } from '@/entities/user'
 
 const SESSION_COOKIE = 'ml_session'
 
@@ -12,6 +12,7 @@ const ROLE_PREFIXES = [
 	'/mentor',
 	'/support',
 	'/student',
+	'/marketing',
 ] as const
 
 export async function middleware(request: NextRequest) {
@@ -48,13 +49,26 @@ export async function middleware(request: NextRequest) {
 			return response
 		}
 
-		// Кука валидна, но роль не совпадает с разделом (напр. менеджер зашёл
-		// на /director/*) — раньше middleware это пропускал, показывая чужой
-		// кабинет; действия там всё равно отказывали через getCurrentUser(),
-		// но незаметно для пользователя. Теперь сразу уводим в свой кабинет.
-		const expectedPrefix = homePathForRole(user.role)
-		if (cabinetPrefix !== expectedPrefix) {
-			return NextResponse.redirect(new URL(expectedPrefix, request.url))
+		// Кука валидна, но раздел не принадлежит ни одной из ролей пользователя
+		// (напр. менеджер зашёл на /director/*) — раньше middleware это
+		// пропускал, показывая чужой кабинет; действия там всё равно отказывали
+		// через getCurrentUser(), но незаметно для пользователя. Теперь сразу
+		// уводим в свой кабинет.
+		//
+		// Проверяем по `roles` (весь набор ролей логина), а не по `role`
+		// (активная роль сейчас) — важно для мультиролевых пользователей
+		// (R1): middleware выполняется в отдельном процессе/окружении и не
+		// видит мутации `role`/`profileId`, которые делает switchActiveRoleAction
+		// в основном серверном процессе (моки — in-memory массив без общего
+		// хранилища). `roles` при переключении не меняется, поэтому проверка
+		// по нему остаётся корректной даже со устаревшим снимком данных.
+		const requiredRole = roleForPrefix(cabinetPrefix)
+		const roles = user.roles?.length ? user.roles : [user.role]
+		if (requiredRole && !roles.includes(requiredRole)) {
+			const fallbackRole = roles.includes(user.role) ? user.role : roles[0]
+			return NextResponse.redirect(
+				new URL(homePathForRole(fallbackRole), request.url),
+			)
 		}
 	}
 
@@ -72,5 +86,6 @@ export const config = {
 		'/mentor/:path*',
 		'/support/:path*',
 		'/student/:path*',
+		'/marketing/:path*',
 	],
 }

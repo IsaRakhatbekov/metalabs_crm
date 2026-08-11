@@ -167,6 +167,23 @@
 	color: var(--status-success-text);
 }
 
+.whatsappButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--radius-pill);
+	background: #25d366;
+	color: #fff;
+	text-decoration: none;
+	transition: opacity 0.15s ease;
+
+	&:hover {
+		opacity: 0.85;
+	}
+}
+
 .empty {
 	margin: 0;
 	padding: 20px;

@@ -28,6 +28,11 @@ export type StudentFull = {
 	statusChangedAt: string | null
 	/** Дата рождения YYYY-MM-DD; null — не указана. Для карточки дней рождения у ментора/саппорта. */
 	birthDate: string | null
+	/**
+	 * Фото студента как data URL (base64) — нет файлового хранилища, храним строку целиком в моке.
+	 * null — фото не загружено, показываются инициалы.
+	 */
+	avatarUrl: string | null
 }
 
 /**

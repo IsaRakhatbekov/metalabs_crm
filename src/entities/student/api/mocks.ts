@@ -18,6 +18,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-02-01',
 		statusChangedAt: null,
 		birthDate: '2008-08-03',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st2',
@@ -32,6 +33,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-02-03',
 		statusChangedAt: null,
 		birthDate: '2007-08-04',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st3',
@@ -46,6 +48,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-02-05',
 		statusChangedAt: null,
 		birthDate: '2009-03-14',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st4',
@@ -60,6 +63,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-07-01',
 		statusChangedAt: null,
 		birthDate: '2008-11-22',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st5',
@@ -74,6 +78,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-07-02',
 		statusChangedAt: null,
 		birthDate: '2007-06-05',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st6',
@@ -88,6 +93,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2025-09-01',
 		statusChangedAt: '2026-02-28',
 		birthDate: '2009-01-30',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st7',
@@ -102,6 +108,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2025-09-02',
 		statusChangedAt: '2026-02-28',
 		birthDate: '2008-09-17',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st8',
@@ -116,6 +123,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2025-09-03',
 		statusChangedAt: '2026-02-27',
 		birthDate: '2007-12-01',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st9',
@@ -130,6 +138,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2025-09-04',
 		statusChangedAt: '2026-02-26',
 		birthDate: '2009-05-19',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st10',
@@ -144,6 +153,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-02-08',
 		statusChangedAt: null,
 		birthDate: '2008-02-27',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st11',
@@ -158,6 +168,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-02-10',
 		statusChangedAt: null,
 		birthDate: '2007-10-09',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st12',
@@ -172,6 +183,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-07-03',
 		statusChangedAt: null,
 		birthDate: '2009-07-15',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st13',
@@ -186,6 +198,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-07-05',
 		statusChangedAt: null,
 		birthDate: '2008-04-03',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st14',
@@ -200,6 +213,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2025-09-05',
 		statusChangedAt: '2026-02-25',
 		birthDate: '2007-08-08',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st15',
@@ -214,6 +228,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2025-09-08',
 		statusChangedAt: '2026-02-28',
 		birthDate: '2009-12-25',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st16',
@@ -228,6 +243,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-06-01',
 		statusChangedAt: null,
 		birthDate: '2008-06-30',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st17',
@@ -242,6 +258,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-06-02',
 		statusChangedAt: null,
 		birthDate: '2007-03-11',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st18',
@@ -256,6 +273,7 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-06-04',
 		statusChangedAt: null,
 		birthDate: '2009-09-02',
+		avatarUrl: null,
 	},
 	{
 		id: 'user-st19',
@@ -270,5 +288,6 @@ export const studentsMock: StudentFull[] = [
 		enrolledAt: '2026-06-05',
 		statusChangedAt: null,
 		birthDate: '2008-01-05',
+		avatarUrl: null,
 	},
 ]

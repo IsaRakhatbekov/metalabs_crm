@@ -183,6 +183,14 @@
 	font-weight: 700;
 }
 
+.avatarPhoto {
+	flex-shrink: 0;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
 .studentName {
 	font-weight: 700;
 	color: var(--color-text);

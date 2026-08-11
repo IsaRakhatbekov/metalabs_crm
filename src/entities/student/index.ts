@@ -34,7 +34,11 @@ export { buildStudentsDashboard } from './model/buildStudentsDashboard'
 export type { UpcomingBirthdayItem } from './model/buildUpcomingBirthdays'
 export { buildUpcomingBirthdays } from './model/buildUpcomingBirthdays'
 
-export type { AttentionItem, AttentionSeverity } from './model/buildAttentionOverview'
+export type {
+	AttentionItem,
+	AttentionSeverity,
+	ResolvedAttentionSnapshot,
+} from './model/buildAttentionOverview'
 export {
 	buildAttentionOverview,
 	filterNeedsAttention,
@@ -61,6 +65,7 @@ export { resolveAttentionAction } from './api/resolveAttentionAction'
 export type { ResolveAttentionActionResult } from './api/resolveAttentionAction'
 export { AttentionOverview } from './ui/AttentionOverview'
 export { AttentionStatusPanel } from './ui/AttentionStatusPanel'
+export { AvatarUpload } from './ui/AvatarUpload'
 export { ResolveAttentionButton } from './ui/ResolveAttentionButton'
 export { StudentCard } from './ui/StudentCard'
 export { StudentsBoard } from './ui/StudentsBoard'

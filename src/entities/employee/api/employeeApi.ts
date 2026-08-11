@@ -187,6 +187,7 @@ export async function createEmployee(
 			fullName: employee.fullName,
 			phone: employee.phone,
 			role: employee.role,
+			roles: [employee.role],
 			status: 'active',
 			profileId: employee.id,
 		})

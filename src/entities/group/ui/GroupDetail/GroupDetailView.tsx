@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { BackLink } from '@/shared/ui/BackLink'
+import { buildGroupRating } from '../../model/buildGroupRating'
 import type { GroupStudentRow } from '../../model/buildGroupStudentRows'
 import type { GroupMonthLessonPoint } from '../../model/calcGroupStats'
 import {
@@ -10,6 +11,7 @@ import {
 } from '../../model/formatGroupDisplay'
 import { formatGroupPrice } from '../../model/formatGroupPrice'
 import type { GroupFull } from '../../model/types'
+import { GroupRatingTable } from '../GroupRatingTable'
 import { GroupStatusBadge } from '../GroupStatusBadge'
 import { CopyGroupCode } from './CopyGroupCode'
 import { CourseProgressPie } from './CourseProgressPie'
@@ -60,6 +62,7 @@ export function GroupDetailView({
 	footer,
 }: GroupDetailViewProps) {
 	const scheduleDays = formatGroupScheduleDays(group.schedule.days)
+	const rating = buildGroupRating(studentRows)
 
 	return (
 		<section className={styles.section}>
@@ -189,6 +192,16 @@ export function GroupDetailView({
 						showPayment={showPayments}
 					/>
 				)}
+			</div>
+
+			<div className={styles.studentsBlock}>
+				<div className={styles.studentsHeader}>
+					<div className={styles.studentsTitleGroup}>
+						<h2 className={styles.studentsTitle}>Рейтинг</h2>
+					</div>
+				</div>
+
+				<GroupRatingTable rows={rating} />
 			</div>
 
 			{footer}

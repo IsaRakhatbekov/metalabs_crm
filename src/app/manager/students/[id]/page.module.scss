@@ -41,22 +41,6 @@
 	min-width: 0;
 }
 
-.avatar {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 64px;
-	height: 64px;
-	flex-shrink: 0;
-	border-radius: 50%;
-	background: var(--color-primary-soft);
-	border: none;
-	color: var(--color-primary);
-	font-size: 20px;
-	font-weight: 700;
-	letter-spacing: 0.02em;
-}
-
 .headerText {
 	display: flex;
 	flex-direction: column;
@@ -326,4 +310,99 @@
 	font-size: 14px;
 	font-weight: 600;
 	color: var(--color-danger);
+}
+
+.cardHeadRow {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.reviewCount {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--color-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.reviewEmpty {
+	margin: 0;
+	font-size: 13px;
+	color: var(--color-text-secondary);
+}
+
+.reviewList {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.reviewItem {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 14px;
+	border-radius: var(--radius-lg);
+	background: var(--color-surface-muted);
+	text-decoration: none;
+	color: inherit;
+	transition: background 0.15s ease;
+
+	&:hover {
+		background: var(--color-primary-soft);
+	}
+}
+
+.reviewItemStatic {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 14px;
+	border-radius: var(--radius-lg);
+	background: var(--color-surface-muted);
+}
+
+.reviewTopic {
+	font-size: 15px;
+	font-weight: 700;
+	color: var(--color-text);
+}
+
+.reviewDate {
+	flex-shrink: 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+	white-space: nowrap;
+}
+
+.phoneRow {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.whatsappButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	flex-shrink: 0;
+	border-radius: var(--radius-pill);
+	background: #25d366;
+	color: #fff;
+	text-decoration: none;
+	transition: opacity 0.15s ease;
+
+	&:hover {
+		opacity: 0.85;
+	}
 }
